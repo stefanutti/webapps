@@ -56,7 +56,8 @@
 
   .thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--bg-2)}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.4,0,.2,1);opacity:.94}
-  .card:hover .thumb img{transform:scale(1.05)}
+  .thumb .thumb-logo{width:100%;height:100%;display:block;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+  .card:hover .thumb img,.card:hover .thumb .thumb-logo{transform:scale(1.05)}
   .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(13,16,23,.55),transparent 55%)}
 
   .body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -173,7 +174,20 @@
 
       <article class="card card--clay">
         <div class="thumb">
-          <img src="assets/thumb-big-o-simulator.png" alt="Log-scale chart of algorithm growth curves, with the red exponential line rising far above the linear and quadratic curves.">
+          <svg class="thumb-logo" viewBox="0 0 320 200" role="img" aria-label="Big O logo.">
+            <defs>
+              <linearGradient id="bigo-ink" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f4a56f"/>
+                <stop offset="1" stop-color="#e0704a"/>
+              </linearGradient>
+              <radialGradient id="bigo-glow" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#e0704a" stop-opacity=".22"/>
+                <stop offset="1" stop-color="#e0704a" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="320" height="200" fill="#141924"/>
+            <ellipse cx="160" cy="104" rx="150" ry="86" fill="url(#bigo-glow)"/>
+            <text x="160" y="126" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="68" fill="#eef2f6">Big <tspan font-style="italic" font-size="80" fill="url(#bigo-ink)">O</tspan></text>          </svg>
         </div>
         <div class="body">
           <span class="tag">Computer science &middot; Interactive</span>
