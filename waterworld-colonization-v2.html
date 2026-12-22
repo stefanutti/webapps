@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waterworld colonization: colour studio</title>
+<style>
+  :root{
+    --serif:"Iowan Old Style","Palatino Nova",Palatino,"Palatino Linotype","URW Palladio L",Georgia,serif;
+    --sans:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --studio-w:316px; --gap:16px;
+  }
+  /* Two rooms to look at the globe in. Magenta is the annotation ink of nautical charts: here it
+     marks what you have selected and what the page is pointing at, and nothing else. */
+  body[data-scene="night"]{
+    color-scheme:dark;
+    --bg:#071a1f; --card:rgba(10,33,38,.82); --card-solid:#0d2a30; --line:rgba(196,230,222,.15);
+    --line-2:rgba(196,230,222,.32); --ink:#eaf2ed; --ink-2:#a3bcb7; --fill:rgba(196,230,222,.08);
+    --fill-2:rgba(196,230,222,.15); --mark:#ff86bd; --on-mark:#34081d; --bad:#ffa38f; --ok:#93dbb4;
+    --shadow:0 18px 50px -18px rgba(0,0,0,.7);
+  }
+  body[data-scene="chart"]{
+    color-scheme:light;
+    --bg:#dfe6e4; --card:rgba(251,252,250,.88); --card-solid:#fbfcfa; --line:rgba(20,48,56,.16);
+    --line-2:rgba(20,48,56,.36); --ink:#14303a; --ink-2:#55707a; --fill:rgba(20,48,56,.06);
+    --fill-2:rgba(20,48,56,.12); --mark:#b01c69; --on-mark:#fff; --bad:#b0341c; --ok:#1c7a4c;
+    --shadow:0 18px 44px -22px rgba(20,48,56,.45);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.4;
+       overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #over{touch-action:none;outline:none;cursor:grab}
+  #over.grabbing{cursor:grabbing}
+  #over.paint,#over.fill,#over.erase{cursor:crosshair}
+  #over.pick{cursor:copy}
+  button,select,input{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  button:disabled{opacity:.38;cursor:default}
+  :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+  [hidden]{display:none!important}
+  svg.i{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;
+        stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  .card{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:14px;
+        box-shadow:var(--shadow);backdrop-filter:blur(16px) saturate(1.2);
+        -webkit-backdrop-filter:blur(16px) saturate(1.2)}
+
+  /* ---------- log ---------- */
+  #log{top:var(--gap);left:var(--gap);width:232px;padding:12px 15px 9px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin}
+  #log h1{font-family:var(--serif);font-weight:500;font-size:18.5px;line-height:1.15;white-space:nowrap}
+  #log .big{display:flex;gap:16px;margin-top:9px}
+  #log .big div:first-child{flex:1.25} #log .big div{flex:1;white-space:nowrap}
+  #log .big b{display:block;font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.1;
+              font-variant-numeric:tabular-nums lining-nums}
+  #log .big span{color:var(--ink-2);font-size:11.5px}
+  #log dl{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:grid;
+          grid-template-columns:1fr auto;gap:3px 12px;font-variant-numeric:tabular-nums}
+  #log dt{color:var(--ink-2)} #log dd{text-align:right}
+  #log .euler{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;
+              display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+  #log .euler .ok{color:var(--ok)} #log .euler .bad{color:var(--bad)}
+  .corners{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+  .corners p{color:var(--ink-2);margin-bottom:7px}
+  .corners div{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+  .chip{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);
+        border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums;transition:background .15s,border-color .15s}
+  .chip:hover{border-color:var(--line-2)}
+  .chip span{color:var(--ink-2)}
+  .chip[aria-pressed="true"]{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 16%,transparent)}
+  #logMore{margin-top:5px;color:var(--ink-2);display:flex;align-items:center;gap:5px;padding:2px 0}
+  #logMore:hover{color:var(--ink)}
+  #logMore svg{width:14px;height:14px;transition:transform .2s}
+  #log.open #logMore svg{transform:rotate(180deg)}
+  #log:not(.open) .more{display:none}
+
+  /* ---------- transport ---------- */
+  #dock{position:fixed;left:var(--gap);right:calc(var(--studio-w) + var(--gap)*2);bottom:var(--gap);
+        display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:right .3s}
+  body.solo #dock{right:var(--gap)}
+  #dock>*{pointer-events:auto}
+  #transport{position:relative;display:flex;align-items:center;gap:4px;padding:6px}
+  .ib{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink);
+      transition:background .15s,color .15s}
+  .ib:hover:not(:disabled){background:var(--fill-2)}
+  .ib[aria-pressed="true"],.ib[aria-checked="true"]{color:var(--mark);background:color-mix(in srgb,var(--mark) 15%,transparent)}
+  #btnRun{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--card-solid)}
+  #btnRun:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 88%,var(--mark))}
+  #transport .sep{width:1px;height:22px;background:var(--line);margin:0 6px}
+  #transport .pace{display:flex;align-items:center;gap:8px;padding:0 6px;color:var(--ink-2)}
+  #transport .pace input{width:92px}
+  .btn{border:1px solid var(--line);border-radius:9px;padding:7px 12px;white-space:nowrap;
+       transition:background .15s,border-color .15s}
+  .btn:hover:not(:disabled){background:var(--fill);border-color:var(--line-2)}
+  .btn.strong{background:var(--ink);color:var(--card-solid);border-color:var(--ink)}
+  .btn.strong:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 88%,var(--mark))}
+  .check{display:inline-flex;align-items:center;gap:7px;color:var(--ink-2);cursor:pointer;padding:0 8px;white-space:nowrap}
+  .check input{width:15px;height:15px;accent-color:var(--mark)}
+  #toast{position:relative;padding:9px 14px;max-width:min(520px,100%);text-align:center;
+         opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+  #toast.show{opacity:1;transform:none}
+
+  /* ---------- studio ---------- */
+  #studio{top:var(--gap);right:var(--gap);bottom:var(--gap);width:var(--studio-w);display:flex;
+          flex-direction:column;overflow:hidden;transition:transform .3s cubic-bezier(.3,.8,.3,1),opacity .2s,visibility .3s}
+  body.solo #studio{transform:translateX(calc(100% + var(--gap)*2));opacity:0;visibility:hidden}
+  #tabs{display:flex;align-items:center;gap:2px;padding:8px 8px 0 12px;border-bottom:1px solid var(--line);flex:none}
+  #tabs [role=tab]{padding:7px 9px 10px;color:var(--ink-2);position:relative;font-weight:500}
+  #tabs [role=tab]:hover{color:var(--ink)}
+  #tabs [role=tab][aria-selected="true"]{color:var(--ink)}
+  #tabs [role=tab][aria-selected="true"]::after{content:"";position:absolute;left:9px;right:9px;bottom:-1px;height:2px;background:var(--mark)}
+  #tabs .ib{margin-left:auto;margin-bottom:4px;width:32px;height:32px}
+  .pane{overflow-y:auto;padding:14px 16px 18px;flex:1;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+  .pane section+section{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .pane h2{font-family:var(--serif);font-weight:500;font-size:16px;line-height:1.2;margin-bottom:9px;
+           display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hint{color:var(--ink-2);margin-top:8px;text-wrap:pretty}
+  #openStudio{top:var(--gap);right:var(--gap);padding:9px 14px;display:flex;align-items:center;gap:8px}
+  body:not(.solo) #openStudio{display:none}
+  body.bare .card,body.bare #dock{display:none}
+
+  .schemes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .scheme{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px 6px;border-radius:10px;
+          border:1px solid transparent;color:var(--ink-2);line-height:1.2;transition:background .15s,color .15s,border-color .15s}
+  .scheme:hover{background:var(--fill);color:var(--ink)}
+  .scheme[aria-checked="true"]{border-color:var(--mark);color:var(--ink);background:var(--fill)}
+  .scheme i{width:30px;height:30px;border-radius:50%;box-shadow:inset -4px -5px 9px rgba(0,0,0,.28),inset 3px 3px 6px rgba(255,255,255,.22)}
+  .g-four{background:conic-gradient(var(--s1) 0 25%,var(--s0) 0 50%,var(--s2) 0 75%,var(--s3) 0)}
+  .g-degree{background:conic-gradient(from 20deg,var(--s1) 0 44%,var(--s2) 0 72%,var(--s3) 0 90%,var(--s4) 0)}
+  .g-age{background:radial-gradient(circle at 50% 50%,var(--r0) 0 18%,var(--r1) 0 36%,var(--r2) 0 54%,var(--r3) 0 74%,var(--r4) 0)}
+  .g-depth{background:linear-gradient(160deg,var(--r4) 0 22%,var(--r3) 0 42%,var(--r2) 0 60%,var(--r1) 0 78%,var(--r0) 0)}
+  .g-mosaic{background:conic-gradient(var(--s4) 0 14%,var(--s1) 0 31%,var(--s6) 0 46%,var(--s2) 0 63%,var(--s5) 0 82%,var(--s3) 0)}
+  .g-blank{background:var(--sn)}
+
+  #bench{flex:none;padding:10px 16px 13px;border-top:1px solid var(--line);background:var(--fill)}
+  .tools{display:flex;gap:2px}
+  .tools .gapper{flex:1}
+  .inks{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}
+  .ink{position:relative;height:26px;border-radius:7px;border:1px solid var(--line-2);background:var(--c)}
+  .ink[aria-checked="true"]{outline:2px solid var(--mark);outline-offset:2px}
+  .ink.custom::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:15px;
+                     color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+  .ink input,.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .field{display:grid;grid-template-columns:104px 1fr 34px;align-items:center;gap:10px;margin-top:9px;color:var(--ink-2)}
+  .field output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--line-2)}
+  input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--line-2)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    margin-top:-5.5px;background:var(--ink);border:2px solid var(--card-solid);box-shadow:0 0 0 1px var(--line-2)}
+  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--ink);border:2px solid var(--card-solid)}
+
+  .legend{display:grid;gap:1px}
+  .lrow{display:grid;grid-template-columns:26px 1fr 58px 28px;align-items:center;gap:9px;min-height:30px;border-radius:8px}
+  .sw{position:relative;width:26px;height:20px;border-radius:6px;background:var(--c);border:1px solid var(--line-2);display:block;overflow:hidden}
+  .lrow .bar{position:relative;height:20px;display:flex;align-items:center}
+  .lrow .bar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:1px;background:var(--fill-2)}
+  .lrow .bar::after{content:"";position:absolute;left:0;bottom:0;height:2px;border-radius:1px;width:var(--w,0%);background:var(--c);transition:width .3s}
+  .lrow .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .lrow .eye{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--ink-2)}
+  .lrow .eye:hover{background:var(--fill-2);color:var(--ink)}
+  .lrow .eye svg{width:16px;height:16px}
+  .lrow.off .sw{filter:saturate(.1);opacity:.45}
+  .ramp{height:18px;border-radius:6px;border:1px solid var(--line-2)}
+  .ends{display:flex;justify-content:space-between;color:var(--ink-2);margin-top:4px}
+  .status{border-radius:9px;background:var(--fill);padding:9px 11px;display:flex;gap:9px;align-items:flex-start}
+  .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);margin-top:5px;flex:none}
+  .status.bad::before{background:var(--bad)} .status.todo::before{background:transparent;box-shadow:inset 0 0 0 2px var(--ink-2)}
+  .rowbtn{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;cursor:pointer}
+  .switch input{appearance:none;-webkit-appearance:none;width:32px;height:19px;border-radius:10px;background:var(--line-2);
+                position:relative;flex:none;cursor:pointer;transition:background .15s}
+  .switch input::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;
+                       background:var(--card-solid);transition:transform .15s}
+  .switch input:checked{background:var(--mark)} .switch input:checked::after{transform:translateX(13px)}
+  .pairs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:9px}
+  .pair{height:30px;border-radius:8px;border:1px solid var(--line-2);background:linear-gradient(115deg,var(--a) 50%,var(--b) 50.5%)}
+  .pair[aria-pressed="true"]{outline:2px solid var(--mark);outline-offset:2px}
+  .palettes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pal{border-radius:9px;padding:6px 7px 5px;text-align:left;border:1px solid transparent;position:relative;min-width:0}
+  .pal:hover{background:var(--fill)}
+  .pal[aria-checked="true"]{border-color:var(--mark);background:var(--fill)}
+  .pal i{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .pal i b{flex:1} .pal i b:first-child{flex:1.7}
+  .pal span{display:block;margin-top:4px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pal[aria-checked="true"] span{color:var(--ink)}
+  .palwrap{position:relative;display:grid}
+  .palwrap .del{position:absolute;right:2px;bottom:1px;width:24px;height:24px;border-radius:6px;color:var(--ink-2);display:grid;place-items:center}
+  .palwrap .del:hover{color:var(--bad);background:var(--fill-2)} .palwrap .del svg{width:13px;height:13px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:10px;padding:3px;gap:2px}
+  .seg button{padding:6px 4px;border-radius:7px;color:var(--ink-2)}
+  .seg button:hover{color:var(--ink)}
+  .seg button[aria-checked="true"]{background:var(--card-solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.22)}
+  .tait{display:grid;gap:5px;margin-top:9px}
+  .tait div{display:flex;align-items:center;gap:9px;color:var(--ink-2)}
+  .tait i{width:26px;height:4px;border-radius:2px;border:1px solid var(--line-2);box-sizing:content-box}
+  select{background:var(--fill);border:1px solid var(--line);border-radius:9px;padding:7px 9px;width:100%}
+  select option{color:#14303a;background:#fff}
+  .stack{display:grid;gap:8px} .stack .btn{width:100%;text-align:center}
+
+  /* ---------- region card and hover tip ---------- */
+  #region{width:224px;padding:12px 13px;z-index:5}
+  #region h3{font-family:var(--serif);font-weight:500;font-size:16px}
+  #region p{color:var(--ink-2);margin-top:2px}
+  #region .inks{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  #region .rowbtn .btn{padding:5px 9px}
+  #tip{position:fixed;pointer-events:none;padding:4px 9px;border-radius:7px;background:var(--card-solid);
+       border:1px solid var(--line);white-space:nowrap;z-index:4}
+  #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:15px}
+
+  @media (max-width:980px) and (min-width:761px){
+    :root{--studio-w:290px;--gap:12px}
+    #transport .pace input{width:64px}
+    #log{width:200px;padding:11px 13px 8px} #log h1{font-size:16.5px}
+  }
+  @media (max-width:760px){
+    :root{--gap:8px}
+    #log{width:auto;max-width:calc(100vw - 16px);padding:10px 12px}
+    #log h1{font-size:17px} #log .big{margin-top:6px;gap:14px} #log .big b{font-size:16px}
+    #log.open{max-height:46vh;overflow-y:auto}
+    body:not(.solo) #log{display:none}
+    #logMore{margin-top:5px}
+    #dock,body.solo #dock{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+    #transport{flex-wrap:wrap;justify-content:center;gap:2px 2px;padding:5px}
+    #transport .sep{display:none}
+    #transport .pace input{width:70px}
+    .check{padding:0 5px}
+    #studio{top:auto;left:8px;right:8px;width:auto;bottom:calc(var(--dock-h,104px) + 16px);height:44vh}
+    body.solo #studio{transform:translateY(40px)}
+    #openStudio{top:8px;right:8px}
+    #bench{order:1;border-top:0;border-bottom:1px solid var(--line);padding:8px 12px 10px} #bench .hint{display:none}
+    #tabs{order:0} .pane{order:2} .ink{height:32px}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition-duration:.01ms!important} }
+</style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body data-scene="night">
+<canvas id="gl"></canvas>
+<canvas id="over" tabindex="0" aria-label="The globe. Drag to turn it, scroll to zoom, click a region to colour it."></canvas>
+
+<section id="log" class="card" aria-label="Ship's log">
+  <h1>Waterworld colonization</h1>
+  <div class="big">
+    <div><b id="sF">2</b><span>regions + ocean</span></div>
+    <div><b id="sC">1</b><span>ocean sides</span></div>
+  </div>
+  <div class="more">
+    <dl id="logRows"></dl>
+    <div class="euler"><span>&Sigma;(6&minus;n)F<sub>n</sub> &minus; C</span><span id="sInv"></span></div>
+    <div class="corners">
+      <p>Mark junctions where these three regions meet</p>
+      <div id="cornerChips"></div>
+    </div>
+  </div>
+  <button id="logMore" aria-expanded="false"><span>Full log</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+</section>
+
+<div id="dock">
+  <div id="toast" class="card" role="status" aria-live="polite"></div>
+  <div id="transport" class="card" role="group" aria-label="Growth">
+    <button class="ib" id="btnReset" data-i="restart" title="Restart from a bare ocean"></button>
+    <button class="ib" id="btnPrev" data-i="prev" title="Step back (left arrow)"></button>
+    <button id="btnRun" class="ib" title="Grow (space)"></button>
+    <button class="ib" id="btnNext" data-i="next" title="Step forward (right arrow)"></button>
+    <label class="pace" title="Growth speed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14l4-5M4.5 18a9 9 0 1 1 15 0"/></svg>
+      <input id="speed" type="range" min="1" max="40" value="9" step="1" aria-label="Growth speed"></label>
+    <span class="sep"></span>
+    <button class="btn" id="btnClose">Close map</button>
+    <label class="check" title="When closing, keep the ocean as large as possible"><input id="largeOcean" type="checkbox" checked>Large ocean</label>
+    <span class="sep"></span>
+    <button class="ib" id="btnFrame" data-i="frame" title="Follow the island (F)" aria-pressed="true"></button>
+    <button class="ib" id="btnSpin" data-i="spin" title="Keep the globe turning" aria-pressed="false"></button>
+  </div>
+</div>
+
+<button id="openStudio" class="card" aria-controls="studio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.4.3-2.6 1.9-2.6H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="11" cy="7.4" r=".9"/><circle cx="15.8" cy="8.6" r=".9"/></svg>Colour studio</button>
+
+<aside id="studio" class="card" aria-label="Colour studio">
+  <div id="tabs" role="tablist">
+    <button role="tab" id="tabColour" aria-controls="paneColour" aria-selected="true">Colour</button>
+    <button role="tab" id="tabFinish" aria-controls="paneFinish" aria-selected="false">Finish</button>
+    <button role="tab" id="tabExport" aria-controls="paneExport" aria-selected="false">Export</button>
+    <button class="ib" id="closeStudio" data-i="hide" title="Hide the studio"></button>
+  </div>
+
+  <div class="pane" id="paneColour" role="tabpanel" aria-labelledby="tabColour">
+    <section>
+      <div class="schemes" id="schemes" role="radiogroup" aria-label="Colour scheme"></div>
+      <p class="hint" id="schemeHint"></p>
+    </section>
+    <section id="legendBox"></section>
+    <section>
+      <h2>Palettes</h2>
+      <div class="palettes" id="palettes" role="radiogroup" aria-label="Palette"></div>
+      <div class="rowbtn">
+        <button class="btn" id="palShuffle" title="Hand the same colours to different classes">Shuffle</button>
+        <button class="btn" id="palRandom" title="Mix a new palette">Mix a new one</button>
+        <button class="btn" id="palSave" title="Keep the current colours in this browser">Save</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="bench">
+    <div class="tools" id="tools" role="radiogroup" aria-label="Paint tool"></div>
+    <div class="inks" id="inks" role="radiogroup" aria-label="Ink"></div>
+    <label class="field" id="reachField">Brush reach <input id="reach" type="range" min="0" max="4" step="1" value="0"><output id="reachOut">1</output></label>
+    <p class="hint" id="toolHint"></p>
+  </div>
+
+  <div class="pane" id="paneFinish" role="tabpanel" aria-labelledby="tabFinish" hidden>
+    <section>
+      <h2>Room</h2>
+      <div class="seg" id="sceneSeg" role="radiogroup" aria-label="Room"></div>
+    </section>
+    <section>
+      <h2>Borders</h2>
+      <div class="seg" id="borderSeg" role="radiogroup" aria-label="Borders"></div>
+      <div id="taitBox" hidden></div>
+      <label class="field">Width <input id="fWidth" type="range" min="0.4" max="4" step="0.1"><output></output></label>
+    </section>
+    <section>
+      <h2>Surface</h2>
+      <div id="surface"></div>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <label class="switch">Number of sides on each region<input type="checkbox" id="fLabels"></label>
+      <label class="switch">Meridians and parallels<input type="checkbox" id="fGrat"></label>
+      <label class="switch">Colour ring around the globe<input type="checkbox" id="fRing"></label>
+      <div class="rowbtn"><button class="btn" id="finishReset">Reset finish</button></div>
+    </section>
+  </div>
+
+  <div class="pane" id="paneExport" role="tabpanel" aria-labelledby="tabExport" hidden>
+    <section>
+      <h2>Picture</h2>
+      <div class="stack">
+        <select id="pngSize" aria-label="Picture size">
+          <option value="1080">Square, 1080 px</option>
+          <option value="2160" selected>Square, 2160 px</option>
+          <option value="4096">Square, 4096 px</option>
+          <option value="view">What you see now, double size</option>
+        </select>
+        <label class="switch" style="margin:2px 0 4px">Transparent background<input type="checkbox" id="pngClear"></label>
+        <button class="btn strong" id="exPng">Save PNG</button>
+        <button class="btn" id="exSvg">Save SVG</button>
+      </div>
+      <p class="hint">SVG keeps flat colours, borders and coast as vector shapes, ready for print.</p>
+    </section>
+    <section>
+      <h2>Data</h2>
+      <div class="stack">
+        <button class="btn" id="exMap">Save map JSON</button>
+        <button class="btn" id="exColours">Save colouring JSON</button>
+      </div>
+      <p class="hint">The map file lists the directed edges of every face, ocean last. The colouring file adds one colour per face in the same order.</p>
+    </section>
+  </div>
+</aside>
+
+<div id="region" class="card" role="dialog" aria-label="Region" hidden></div>
+<div id="tip" hidden></div>
+<div id="nogl" hidden><p>This version draws with WebGL 2, which this browser has turned off or does not have.<br>
+<a href="waterworld-colonization.html" style="color:var(--mark)">Open the original version</a></p></div>
+
+<script>
+"use strict";
+/* ============================================================
+   WATERWORLD COLONIZATION, v2: the colour studio
+
+   The construction is the one in waterworld-colonization.html, move for move: a cubic planar map
+   grown on a fixed sphere by coastal moves that never bury a face with fewer than five sides, with
+   the ocean counted as a face of degree C. The long notes on why each rule is what it is live in
+   that file. What is new here is everything that happens after a region exists:
+
+   - Drawing. A region's shape is fixed the moment it is founded: a band between the old coast below
+     and one arc above, over one stretch of longitude. So each region is meshed once, appended to a
+     GPU buffer and never touched again; stepping back just draws a shorter prefix of the buffer.
+     Colours live in a small texture with one texel per region.
+   - Colouring. Six schemes, among them a real four-colouring of the whole map, ocean included,
+     found with Kempe chains and kept valid while the island grows.
+   - Painting. Brush, bucket, dropper and eraser, all undoable. In the four-colour scheme the brush
+     flips the Kempe chain through the region, so painting can never break the colouring.
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- constants of the construction ---------- */
+const DELTA = 3;                   // radial step between successive shells
+const R0 = 50;                     // initial face radius (planar), independent from DELTA
+const PHI_MAX = 2.85;              // cap edge: how close to the antipodal point we allow
+const Rs = 620;                    // FIXED sphere radius (world units), never rescaled
+const RMAX = Rs * PHI_MAX;         // max planar radius the construction may reach
+const ZOOM_MIN = 0.4, ZOOM_MAX = 1120;
+
+/* ---------- camera ----------
+   The orientation is a 3x3 rotation carrying a world unit vector into the screen frame (x right,
+   y down, z towards the viewer). A matrix has no preferred axis, so a drag can simply rotate the
+   grabbed point onto the pointer and the globe turns under the finger without sliding. */
+let zoom=1;
+let m0=1,m1=0,m2=0, m3=0,m4=1,m5=0, m6=0,m7=0,m8=1;
+function camSet(m){ m0=m[0];m1=m[1];m2=m[2]; m3=m[3];m4=m[4];m5=m[5]; m6=m[6];m7=m[7];m8=m[8]; dirty=true; }
+function camGet(){ return [m0,m1,m2, m3,m4,m5, m6,m7,m8]; }
+function camApply(u){ return [m0*u[0]+m1*u[1]+m2*u[2], m3*u[0]+m4*u[1]+m5*u[2], m6*u[0]+m7*u[1]+m8*u[2]]; }
+function camMul(A,B){                        // A·B, both row-major
+  const C=new Array(9);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++)
+    C[r*3+c]=A[r*3]*B[c] + A[r*3+1]*B[3+c] + A[r*3+2]*B[6+c];
+  return C;
+}
+const transpose=m=>[m[0],m[3],m[6], m[1],m[4],m[7], m[2],m[5],m[8]];
+function rotAxis(k,angle){                   // Rodrigues about a unit axis
+  const c=Math.cos(angle), s=Math.sin(angle), t=1-c, [x,y,z]=k;
+  return [c+x*x*t, x*y*t-z*s, x*z*t+y*s,  y*x*t+z*s, c+y*y*t, y*z*t-x*s,  z*x*t-y*s, z*y*t+x*s, c+z*z*t];
+}
+function axisAngle(R){                       // the turn a rotation matrix makes, as {k, angle}
+  const v=[R[7]-R[5], R[2]-R[6], R[3]-R[1]], s=Math.hypot(...v);
+  if(s<1e-9) return {k:[0,0,1], angle:0};
+  return {k:v.map(x=>x/s), angle:Math.atan2(s/2, (R[0]+R[4]+R[8]-1)/2)};
+}
+function rotBetween(a,b){                    // the rotation carrying unit vector a onto unit vector b
+  const v=[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const s=Math.hypot(...v), c=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  if(s<1e-9) return [1,0,0, 0,1,0, 0,0,1];   // already aligned; no drag step is ever antipodal
+  return rotAxis(v.map(x=>x/s), Math.atan2(s,c));
+}
+function camTidy(){                          // long spins accumulate rounding: square the matrix up again
+  const n=(a)=>{const l=Math.hypot(...a);return a.map(x=>x/l);};
+  const x=n([m0,m1,m2]); let y=[m3,m4,m5]; const d=x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+  y=n(y.map((v,i)=>v-d*x[i]));
+  camSet([...x,...y, x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2], x[0]*y[1]-x[1]*y[0]]);
+}
+
+/* ---------- state of the construction ---------- */
+let dirty=true;                    // something on screen changed: draw on the next frame
+let version=0;                     // bumped by every change of the map itself
+let coast, faces, sumLand, moves, maxR, invOK, running=false, full=false;
+let fallbackCount;                 // how many times attemptMove() hit the F3 fallback
+let closing, closeDone, closingMaximizeOcean=true;
+let moveLog=[], logIdx=-1;         // one snapshot per state, logIdx = where we currently stand
+const ocean={isOcean:true, color:null, c4:0};   // a face of the map like any other, only never founded
+
+function reset(){
+  faces=[]; moves=0; maxR=R0; full=false; fallbackCount=0; closing=false; closeDone=false;
+  const NA=48, circle=[];
+  for(let i=0;i<NA;i++){ const t=-Math.PI/2 - 2*Math.PI*i/NA;
+    circle.push({x:R0*Math.cos(t), y:R0*Math.sin(t)}); }
+  const seed=circle[0];
+  const f0={n:0,coastCount:1,sealed:false,interior:[],color:null,vertices:[seed],geo:{S:null,O:[...circle,seed]}};
+  faces.push(f0);
+  coast=[ {a:seed, b:seed, pts:circle.slice(1), face:f0} ];   // one land face, one self-closing loop
+  sumLand=6;
+  check();                         // sumLand-C = 5: the identity can't hold with a single land face,
+                                   // firstMove() is what fixes that
+  running=false;
+  ocean.color=null; ocean.c4=0;
+  resetLog();                      // the seed is the one state you can never step back past
+}
+function setFull(){
+  if(full) return;
+  full=true; running=false; version++;
+  say('The island has reached the far side of the globe. Restart to grow a new one.');
+}
+function finishClose(){            // nothing is buried: the ocean and its coast faces stay open forever
+  closing=false; closeDone=true; running=false; version++;
+  say('Map closed. Every region, the ocean included, has at least five sides.');
+}
+
+/* ---------- polyline helpers (planar construction) ---------- */
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ptsOf=e=>[e.a,...e.pts,e.b];
+function polyLen(P){ let s=0; for(let i=1;i<P.length;i++) s+=dist(P[i-1],P[i]); return s; }
+function edgeLen(e){ return polyLen(ptsOf(e)); }
+function splitPoly(P,t){
+  const L=polyLen(P)*t; let s=0;
+  for(let i=1;i<P.length;i++){
+    const d=dist(P[i-1],P[i]);
+    if(s+d>=L || i===P.length-1){
+      const u=d? Math.min(1,Math.max(0,(L-s)/d)) : 0;
+      const p={x:P[i-1].x+(P[i].x-P[i-1].x)*u, y:P[i-1].y+(P[i].y-P[i-1].y)*u};
+      return {p, A:P.slice(0,i).concat([p]), B:[p].concat(P.slice(i))};
+    }
+    s+=d;
+  }
+}
+function splitEdge(e,t){
+  const r=splitPoly(ptsOf(e),t);
+  return {p:r.p,
+    gA:{a:r.A[0], pts:r.A.slice(1,-1), b:r.A[r.A.length-1]},
+    gB:{a:r.B[0], pts:r.B.slice(1,-1), b:r.B[r.B.length-1]}};
+}
+const angOf=p=>Math.atan2(p.y,p.x);
+function sweepOf(P){
+  let s=0;
+  for(let i=1;i<P.length;i++){
+    let d=angOf(P[i])-angOf(P[i-1]);
+    while(d> Math.PI) d-=2*Math.PI;
+    while(d<-Math.PI) d+=2*Math.PI;
+    s+=d;
+  }
+  return s;
+}
+
+function firstMove(){              // the seed's one special move: cuts the bare loop into a theta graph
+  const f=faces[0], e=coast[0];
+  const s1=splitOnArc(e);
+  const s2=splitOnArc(s1.gB);
+  const p=s1.p, q=s2.p;
+  const O=shellBorder(p,q, ptsOf(s2.gA));
+  f.n+=2; sumLand-=2;
+  const nf={n:2,coastCount:1,sealed:false,interior:[],color:null,vertices:[p,q]}; sumLand+=4;
+  nf.geo={S:ptsOf(s2.gA), O:[p,...O,q]};
+  faces.push(nf);
+  f.vertices=[p,q];      // the seed's lone (a===b) vertex stops being one — p,q replace it
+  pairInterior(f, {a:p,b:q,pts:s2.gA.pts}, nf); // the old middle arc becomes the f/nf wall
+  // e.a===e.b (the loop's one seam point) so the two cut pieces rejoin into a single coast
+  // edge instead of splitting in two — that's what keeps this a 2-vertex theta graph, not 3
+  coast=[ {a:q, b:p, pts:s2.gB.pts.concat([e.a], s1.gA.pts), face:f},
+          {a:p, b:q, pts:O, face:nf} ];
+  moves++; check();
+}
+
+/* ---------- the shell border: ray out, arc, ray back ----------
+   Projection maps points, not lines, so a long straight ray would render as a chord cutting under
+   the surface. Rays are sampled every RAY_STEP units, like the arc, so they hug the sphere. The returned polyline still runs from just after p to just before q —
+   the caller appends p and q itself, exactly as before. */
+const RAY_STEP = 12;
+function shellBorder(p, q, S){
+  let R = 0;
+  for(const pt of S) R = Math.max(R, Math.hypot(pt.x,pt.y));
+  R += DELTA;
+  if(R>maxR) maxR=R;
+  const ap=angOf(p), sweep=sweepOf(S), aq=ap+sweep;   // ap+sweep lands on q's angle (mod 2π)
+  const pts=[];
+  const rp=Math.hypot(p.x,p.y), ca=Math.cos(ap), sa=Math.sin(ap);
+  const nOut=Math.max(1, Math.ceil((R-rp)/RAY_STEP));
+  for(let i=1;i<=nOut;i++){ const r=rp+(R-rp)*i/nOut;
+    pts.push({x:r*ca, y:r*sa}); }
+  const nSeg=Math.max(2, Math.ceil(Math.abs(sweep)*R/6));
+  for(let i=1;i<=nSeg;i++){ const t=ap+sweep*i/nSeg;
+    pts.push({x:R*Math.cos(t), y:R*Math.sin(t)}); }
+  const rq=Math.hypot(q.x,q.y), cb=Math.cos(aq), sb=Math.sin(aq);
+  const nBack=Math.max(1, Math.ceil((R-rq)/RAY_STEP));
+  for(let i=1;i<nBack;i++){ const r=R-(R-rq)*i/nBack;
+    pts.push({x:r*cb, y:r*sb}); }
+  return pts;
+}
+
+/* ---------- walls ----------
+   A wall is shared by two faces and recorded on both the moment it is created, each copy oriented
+   for its own side. Every copy knows the face across it, so the list of walls doubles as the
+   adjacency of the dual graph, which is what the colouring code runs on. */
+function pairInterior(fA, e, fB){
+  fA.interior.push({...e, other:fB, fwd:true});
+  fB.interior.push({a:e.b, b:e.a, pts:[...e.pts].reverse(), other:fA, fwd:false});
+}
+function sealFace(f){ f.sealed=true; }
+
+
+/* ---------- live per-face vertex cycle ----------
+   f.vertices is the face's combinatorial boundary — its true graph vertices (the shared point
+   objects returned by splitEdge), not the intermediate arc points used only for drawing — kept in
+   cyclic order (clockwise in the fixed planar (x,y) construction, matching how the seed circle
+   itself was swept: increasing index = decreasing angle). It is complete and correct at every
+   move, coastal or interior, not just once a face seals: every move that grows a face inserts its
+   new vertex/vertices at the exact point of the edge it splits, so f.vertices always has exactly
+   f.n entries. insertVertices relies on u,v being adjacent in the list — true by construction,
+   since the edge being split has always had no vertex between its two endpoints yet. */
+function insertVertices(vertices, u, v, extra){
+  const n=vertices.length;
+  for(let i=0;i<n;i++){
+    if(vertices[i]===u && vertices[(i+1)%n]===v){
+      vertices.splice(i+1, 0, ...extra);
+      return;
+    }
+  }
+}
+
+/* ---------- move machinery ---------- */
+function perimeter(){ let s=0; for(const e of coast) s+=edgeLen(e); return s; }
+
+function pickIndex(){
+  const C=coast.length; let best=(Math.random()*C)|0, bs=1e9;
+  for(let s=0;s<6;s++){ const r=(Math.random()*C)|0; const f=coast[r].face;
+    const sc=(f.n<5? f.n : 9)+Math.random();
+    if(sc<bs){bs=sc;best=r;} }
+  return best;
+}
+
+const SPLIT_MARGIN = 24;           // keep split points well clear of existing vertices (was 8)
+function spreadT(L){
+  const t = Math.min(0.4, SPLIT_MARGIN/L);
+  const r = (Math.random()+Math.random())/2;   // triangular: drawn toward the middle of the edge
+  return t + r*(1-2*t);
+}
+
+/* ---------- cut the coast on its arcs, never on its radial legs ----------
+   Every border here is either exactly radial or exactly circular, and a new face's shell leaves each
+   of its two feet radially outward (shellBorder: ray out, arc, ray back). Cut a coast edge on one of
+   its RADIAL legs and that foot's ray sets off along the very leg it just cut — the two run collinear
+   from the split point out to the corner, so the new face is pinched to zero width along that stretch
+   and its vertex looks glued onto the neighbouring border instead of sitting somewhere on the coast.
+   And the fault fed itself: cutting a radial leg leaves a purely radial coast edge behind, which can
+   only ever be cut radially again. Measured over 200 moves of the old code: 60% of the coast's length
+   had gone radial, 40 of 114 coast edges had no arc left at all, and 47% of new faces carried one of
+   those zero-width spikes.
+   Cutting an ARC instead stands the foot's ray perpendicular to the boundary it leaves — a clean T —
+   and it sustains itself, since cutting an arc leaves an arc on either side: every coast edge keeps
+   an arc to offer, so the choice below is always available (spreadT stays as the defensive fallback
+   for an edge with no circular run at all). Same SPLIT_MARGIN clearance and same triangular bias
+   toward the middle as before, only measured along that run rather than the whole edge. Geometry
+   only: which point of an edge is cut, never which edge or how the faces are counted. */
+const RADIAL_FRAC = 0.5;           // a step that spends most of its length changing radius is radial
+function longestArcRun(P){         // the longest circular stretch, as an arclength span along P
+  let best=null, run=null, s=0, rPrev=Math.hypot(P[0].x,P[0].y);
+  const wider=(a,b)=>!b || a.s1-a.s0 > b.s1-b.s0;
+  for(let i=1;i<P.length;i++){
+    const d=dist(P[i-1],P[i]), r=Math.hypot(P[i].x,P[i].y);
+    if(d>0 && Math.abs(r-rPrev) < RADIAL_FRAC*d){ if(!run) run={s0:s,s1:s}; run.s1=s+d; }
+    else if(run){ if(wider(run,best)) best=run; run=null; }
+    s+=d; rPrev=r;
+  }
+  return (run && wider(run,best)) ? run : best;
+}
+function arcSplitT(e){
+  const P=ptsOf(e), L=polyLen(P), run=longestArcRun(P);
+  if(!run) return spreadT(L);
+  const w=run.s1-run.s0, m=Math.min(SPLIT_MARGIN, 0.4*w);
+  const r=(Math.random()+Math.random())/2;
+  return (run.s0 + m + r*(w-2*m))/L;
+}
+function splitOnArc(e){ return splitEdge(e, arcSplitT(e)); }
+
+function sampleK(){
+  const C=coast.length, avg=perimeter()/C;
+  let w;
+  if(avg>34)      w=[['F2',.08],[0,.52],[1,.16],[2,.14],[3,.10]];
+  else if(avg<20) w=[[0,.14],[1,.14],[2,.36],[3,.30],['well',.06]];
+  else            w=[['F2',.04],[0,.34],[1,.18],[2,.24],[3,.17],['well',.03]];
+  let r=Math.random(), acc=0, pick=0;
+  for(const [k,p] of w){ acc+=p; if(r<=acc){pick=k;break;} }
+  if(pick==='well') return C>30 ? 5+((Math.random()*5)|0) : 2;
+  return pick==='F2' ? -1 : pick;
+}
+
+/* the k whole coast edges a standard move (see execStandardMove) would fully swallow */
+function wholesOf(i,k){
+  const C=coast.length, w=[]; for(let s=1;s<=k;s++) w.push(coast[(i+s)%C]);
+  return w;
+}
+function canSealWholes(wholes){                  /* L1 — never bury a face with n<5 */
+  const cnt=new Map();
+  for(const w of wholes) cnt.set(w.face,(cnt.get(w.face)||0)+1);
+  for(const [f,c] of cnt) if(c===f.coastCount && f.n<5) return false;
+  return true;
+}
+/* standard move: split coast[i] and coast[(i+k+1)%C], bury the k edges between
+   them into one new face of n=k+3. Caller must have already checked canSealWholes.
+   sp/sq may be passed precomputed so the caller can inspect the splits first;
+   when omitted (e.g. the closing endgame) they are drawn here, and the move never fails */
+function execStandardMove(i,k,spGiven,sqGiven){
+  const C=coast.length, j=(i+k+1)%C, wholes=wholesOf(i,k);
+  const eP=coast[i], eQ=coast[j], fP=eP.face, fQ=eQ.face;
+  const sp=spGiven||splitOnArc(eP), p=sp.p;
+  const sq=sqGiven||splitOnArc(eQ), q=sq.p;
+  fP.n++; fQ.n++; sumLand-=2;
+
+  const n=k+3;
+  const nf={n,coastCount:1,sealed:false,interior:[],color:null}; sumLand+=6-n;
+  // nf is always the "reversed" side of every pairInterior call below, so its cyclic order
+  // runs the opposite way from fP/fQ/wholes' — walk the coastal edge (p->q) forward, then back
+  // through the wholes tail-to-head (their .a, nearest whole first) down to eP.b
+  nf.vertices=[p, q, eQ.a, ...[...wholes].reverse().map(w=>w.a)];
+  insertVertices(fP.vertices, eP.a, eP.b, [p]);
+  insertVertices(fQ.vertices, eQ.a, eQ.b, [q]);
+  // wholes' own faces keep their existing vertices unchanged — burying a coast edge only
+  // reclassifies it as interior, its two endpoints were already adjacent in that face's cycle
+
+  // the inner path from p to q (fP's remnant, each buried whole, fQ's remnant) is nf's wall
+  // against whatever it just buried — record it on both sides before the wholes' faces might seal
+  pairInterior(fP, {a:p,b:eP.b,pts:sp.gB.pts}, nf);
+  for(const w of wholes) pairInterior(w.face, {a:w.a,b:w.b,pts:w.pts}, nf);
+  pairInterior(fQ, {a:eQ.a,b:q,pts:sq.gA.pts}, nf);
+
+  const cnt=new Map();
+  for(const w of wholes) cnt.set(w.face,(cnt.get(w.face)||0)+1);
+  for(const [f,c] of cnt){ f.coastCount-=c; if(f.coastCount===0) sealFace(f); }
+
+  let S=ptsOf(sp.gB);
+  for(const w of wholes) S=S.concat(ptsOf(w).slice(1));
+  S=S.concat(ptsOf(sq.gA).slice(1));
+  const O=shellBorder(p,q,S);
+  nf.geo={S, O:[p,...O,q]};
+  faces.push(nf);
+
+  const keep=[]; let m=(j+1)%C;
+  for(let s=0;s<C-(k+2);s++){ keep.push(coast[m]); m=(m+1)%C; }
+  coast=[ {a:eP.a,b:p,pts:sp.gA.pts,face:fP},
+          {a:p,b:q,pts:O,face:nf},
+          {a:q,b:eQ.b,pts:sq.gB.pts,face:fQ}, ...keep ];
+  moves++; check();
+}
+
+function doMove(){
+  const C=coast.length, k0=sampleK();
+
+  if(k0===-1){                                   /* F2: same edge */
+    const i=pickIndex(), e=coast[i], f=e.face;
+    if(edgeLen(e)<24) return false;
+    const s1=splitOnArc(e);
+    const s2=splitOnArc(s1.gB);
+    const p=s1.p, q=s2.p;
+    // on a radial stretch of coast p and q share their angle, so the shell border would
+    // degenerate into two nearly coincident rays — skip, the draw simply falls elsewhere
+    if(Math.abs(sweepOf(ptsOf(s2.gA)))<0.05) return false;
+    f.n+=2; sumLand-=2;
+    const nf={n:2,coastCount:1,sealed:false,interior:[],color:null,vertices:[p,q]}; sumLand+=4;
+    const O=shellBorder(p,q,ptsOf(s2.gA));
+    nf.geo={S:ptsOf(s2.gA), O:[p,...O,q]};
+    faces.push(nf); f.coastCount+=1;
+    insertVertices(f.vertices, e.a, e.b, [p,q]);   // p,q now sit between e's old endpoints
+    pairInterior(f, {a:p,b:q,pts:s2.gA.pts}, nf);   // the buried middle arc walls f off from nf
+    coast.splice(i,1,
+      {a:e.a,b:p,pts:s1.gA.pts,face:f},
+      {a:p,b:q,pts:O,face:nf},
+      {a:q,b:e.b,pts:s2.gB.pts,face:f});
+    moves++; check(); return true;
+  }
+
+  const k=k0;                                    /* standard: n = k+3 */
+  if(k+2>C || C+1-k<2) return false;
+  const i=pickIndex();
+  if(!canSealWholes(wholesOf(i,k))) return false;
+  // same degenerate-ray guard as the F2 above — if the stretch this move would bury is
+  // radial (near-zero angular sweep), the new border would double it; retry elsewhere
+  const eP=coast[i], eQ=coast[(i+k+1)%C];
+  const sp=splitOnArc(eP), sq=splitOnArc(eQ);
+  let S=ptsOf(sp.gB);
+  for(const w of wholesOf(i,k)) S=S.concat(ptsOf(w).slice(1));
+  S=S.concat(ptsOf(sq.gA).slice(1));
+  if(Math.abs(sweepOf(S))<0.05) return false;
+  execStandardMove(i,k,sp,sq);
+  return true;
+}
+
+/* ---------- "Close map" — promote every small face; the ocean is never buried ---------- */
+/* A standard insertion splits two distinct coast edges, adding two cubic vertices.
+   C' = C+1-k and n = k+3, hence C'=5 forces k=C-4 and n=C-1.
+   Every legal single-face insertion of this type has that same maximal degree.
+   Endpoint faces gain one side each (two if identical); other faces cannot improve.
+   Plan without mutation, rejecting any small face that would remain anywhere. */
+function closeF5Candidate(){
+  const C=coast.length, k=C-4;
+  if(C<6) return {index:-1, reason:'Close F5 needs an ocean with at least 6 sides to add a face of at least 5 sides.'};
+  const deficient=faces.filter(f=>f.n<5);
+  if(deficient.length<=2){
+    for(let i=0;i<C;i++){
+      const a=coast[i].face, b=coast[(i+k+1)%C].face;
+      if(deficient.every(f=>f.n+Number(f===a)+Number(f===b)>=5)) return {index:i,k};
+    }
+  }
+  return {index:-1, reason:'Close F5 cannot leave every face with at least 5 sides. Use Close map first.'};
+}
+function pickInsertionIndex(){   /* k=0 endpoints are coast[i] and coast[i+1]: aim both at deficient faces */
+  const C=coast.length; let best=0, bs=-1;
+  for(let x=0;x<C;x++){
+    const d=(coast[x].face.n<5?1:0)+(coast[(x+1)%C].face.n<5?1:0);
+    if(d>bs){ bs=d; best=x; }
+  }
+  return best;
+}
+function tryPromotionMove(maximizeOcean=true){
+  const C=coast.length;
+  const deficient=[], defFaces=new Set();
+  for(let x=0;x<C;x++) if(coast[x].face.n<5){ deficient.push(x); defFaces.add(coast[x].face); }
+  let points=0; for(const f of defFaces) points+=5-f.n;   // promotions still owed to coast faces
+  const shores=new Set(); for(const e of coast) shores.add(e.face);
+  if(points===0 && C>=5 && shores.size>=2){
+    if(maximizeOcean || C===5) return true;
+    execStandardMove(0,C-4);                    // minimum mode: one final safe face leaves ocean F5
+    return false;
+  }
+
+  /* headroom rule: a k-move shrinks the coast to C+1-k, and each of the points still owed will
+     need one shrinking move of its own before the end — so never shrink past C' = 4+points, or
+     the final promotions would have to mint new small faces and the endgame would cycle forever */
+  const maxK=C-3-points;
+
+  /* A standard k>=2 move is born safe. Maximum mode tries the least coast-consuming move first;
+     minimum mode starts at the largest move allowed by the headroom rule. */
+  if(deficient.length && maxK>=2){
+    const start=(Math.random()*deficient.length)|0;
+    for(let turn=0;turn<=maxK-2;turn++){
+      const k=maximizeOcean ? 2+turn : maxK-turn;
+      for(let s=0;s<deficient.length;s++){
+        const d=deficient[(start+s)%deficient.length];
+        for(const i of [d, (d-k-1+C)%C]){          // deficient face as either endpoint
+          if(canSealWholes(wholesOf(i,k))){ execStandardMove(i,k); return false; }
+        }
+      }
+    }
+  }
+
+  /* Use k=1 only when no safe k>=2 move exists. It is an emergency unlock for young coasts where
+     safe faces never sit side by side; mature maps therefore never create a temporary F4 during
+     closing, while small maps can still reach a closable topology instead of getting stuck. */
+  if(deficient.length && C>=3){
+    for(const i of deficient){
+      if(coast[(i+2)%C].face.n<5 && canSealWholes(wholesOf(i,1))){ execStandardMove(i,1); return false; }
+    }
+  }
+
+  /* last resort (not enough headroom, or every buriable stretch still deficient): insert an F3 —
+     always legal, +1 to both endpoint faces, C grows by one. Aimed at two deficient neighbors it
+     keeps the owed points constant while buying the headroom the shrinking moves need */
+  execStandardMove(pickInsertionIndex(),0);
+  return false;
+}
+
+function closeStep(){
+  if(closeDone) return;
+  const firstNewFace=faces.length;
+  do{
+    if(tryPromotionMove(closingMaximizeOcean)){ finishClose(); return; }
+    /* k=0/k=1 are emergency unlocks for very young coasts and are born as F3/F4. Keep advancing
+       inside this same visible/history step until every face introduced by the unlock is at least
+       F5, so an invalid intermediate face is never rendered or stored in the move log. */
+  }while(faces.slice(firstNewFace).some(f=>f.n<5));
+}
+
+function attemptMove(){
+  if(maxR>=RMAX){ setFull(); return; }
+  if(moves===0){ firstMove(); return; }   // the bare loop has no second coast edge to fall back onto
+  for(let t=0;t<40;t++) if(doMove()) return;
+  fallbackCount++;
+  const C=coast.length, i=pickIndex(), j=(i+1)%C;   /* F3 fallback, always legal */
+  const eP=coast[i], eQ=coast[j], fP=eP.face, fQ=eQ.face;
+  const sp=splitOnArc(eP), sq=splitOnArc(eQ), p=sp.p, q=sq.p;
+  fP.n++; fQ.n++; sumLand-=2;
+  const nf={n:3,coastCount:1,sealed:false,interior:[],color:null}; sumLand+=3;
+  nf.vertices=[p, q, eQ.a];   // same k=0 shape as execStandardMove's nf.vertices (reversed side)
+  insertVertices(fP.vertices, eP.a, eP.b, [p]);
+  insertVertices(fQ.vertices, eQ.a, eQ.b, [q]);
+  pairInterior(fP, {a:p,b:eP.b,pts:sp.gB.pts}, nf);   // same inner-wall bookkeeping as execStandardMove
+  pairInterior(fQ, {a:eQ.a,b:q,pts:sq.gA.pts}, nf);
+  const S=ptsOf(sp.gB).concat(ptsOf(sq.gA).slice(1));
+  const O=shellBorder(p,q,S);
+  nf.geo={S, O:[p,...O,q]};
+  faces.push(nf);
+  const keep=[]; let m=(j+1)%C;
+  for(let s=0;s<C-2;s++){ keep.push(coast[m]); m=(m+1)%C; }
+  coast=[ {a:eP.a,b:p,pts:sp.gA.pts,face:fP},
+          {a:p,b:q,pts:O,face:nf},
+          {a:q,b:eQ.b,pts:sq.gB.pts,face:fQ}, ...keep ];
+  moves++; check();
+}
+function check(){   /* the ocean counts as one face of degree C, so Σ(6−n)Fn − C = 6 ⇔ Σ = 12 over all faces */
+  invOK = (sumLand - coast.length === 6);
+  version++;
+}
+function largestFaceDegree(){
+  let largest=coast.length;                     // the ocean is a face too
+  for(const f of faces) if(f.n>largest) largest=f.n;
+  return largest;
+}
+const VERTEX_CONFIGURATION_TYPES=['555','556','557','558','559','566','567'];
+function shipLogStatistics(){
+  const degrees=faces.map(f=>f.n); degrees.push(coast.length);   // include the ocean everywhere
+  const faceCounts={f2:0,f3:0,f4:0,f5:0,f6:0,above6:0};
+  for(const n of degrees){
+    if(n>=2 && n<=6) faceCounts['f'+n]++;
+    else if(n>6) faceCounts.above6++;
+  }
+
+  const vertexSet=new Set();
+  for(const f of faces) for(const v of f.vertices) vertexSet.add(v);
+  for(const e of coast){ vertexSet.add(e.a); vertexSet.add(e.b); }
+  const vertexCounts=Object.fromEntries(VERTEX_CONFIGURATION_TYPES.map(type=>[type,0]));
+  for(const {signature} of vertexConfigurations()){
+    if(Object.prototype.hasOwnProperty.call(vertexCounts,signature)) vertexCounts[signature]++;
+  }
+  const totalFaces=faces.length+1;
+  return {
+    faceCounts,
+    vertices:vertexSet.size,
+    edges:Math.max(0,vertexSet.size+totalFaces-2),       // Euler: V - E + F = 2
+    internalFaces:faces.filter(f=>f.sealed).length,
+    vertexCounts
+  };
+}
+function vertexConfigurations(){
+  const adjacent=new Map(), oceanFace={};
+  function add(vertex,face,degree){
+    let at=adjacent.get(vertex);
+    if(!at){ at=new Map(); adjacent.set(vertex,at); }
+    at.set(face,degree);
+  }
+  for(const f of faces) for(const vertex of f.vertices) add(vertex,f,f.n);
+  for(const edge of coast) add(edge.a,oceanFace,coast.length);
+  const result=[];
+  for(const [vertex,at] of adjacent){
+    if(at.size!==3) continue;
+    const degrees=[...at.values()].sort((a,b)=>a-b);
+    result.push({vertex,degrees,signature:degrees.join('')});
+  }
+  return result;
+}
+
+/* ---------- stepping back and forward through the growth ----------
+   A move is not reversible in itself — it splits edges into fresh point objects, rebuilds `coast`,
+   pushes a new face and mutates the faces around it — so going back means restoring the state as it
+   stood before. What makes that cheap is that almost nothing the construction produces is ever
+   mutated after creation: points, arcs and edge descriptors ({a,pts,b}) are written once and only
+   ever read afterwards. Only the CONTAINERS (`coast`, `faces`) and
+   a handful of per-face fields change, so a snapshot is a shallow copy of those containers plus one
+   small record per face — the shared geometry underneath is never copied, and restoring is exactly
+   as cheap as taking the snapshot.
+
+   moveLog[i] is the state after i recorded steps; logIdx says which one we are standing in. Going
+   forward at the tip runs a real move and appends its snapshot; going forward anywhere else simply
+   restores the snapshot already recorded ahead, so backtracking and moving on again retraces the
+   very same moves rather than drawing new random ones — which is also what Start does after a step
+   back: it replays the recorded future first, then keeps growing from the tip.
+
+   Colours (f.color, f.c4, f.mos) are deliberately left out of the records: they belong to the
+   viewer, not to the move, so they survive any amount of stepping. */
+const LOG_MAX = 240;           // how many moves back one can step; oldest states are dropped
+
+/* Every field a move can touch is here, so a record differing in none of them is a face untouched
+   since the previous snapshot and can be shared with it instead of copied again — which keeps a
+   snapshot O(faces) cheap comparisons plus copies for the two or three faces the move really hit. */
+function faceRec(f, prev){
+  if(prev && prev.f===f && prev.n===f.n && prev.coastCount===f.coastCount && prev.sealed===f.sealed
+     && prev.interior.length===f.interior.length
+     && prev.vertices.length===f.vertices.length) return prev;
+  return {f, n:f.n, coastCount:f.coastCount, sealed:f.sealed,
+          interior:f.interior.slice(), vertices:f.vertices.slice()};
+}
+function snapshot(){
+  const prev=moveLog[logIdx];
+  return {
+    recs: faces.map((f,i)=>faceRec(f, prev && prev.recs[i])),
+    faces: faces.slice(), coast: coast.slice(),
+    sumLand, moves, maxR, invOK, full, closing, closeDone, closingMaximizeOcean, fallbackCount
+  };
+}
+function restore(s){
+  faces=s.faces.slice(); coast=s.coast.slice();
+  for(const r of s.recs){                        // records are shared between snapshots: copy out
+    const f=r.f;
+    f.n=r.n; f.coastCount=r.coastCount; f.sealed=r.sealed;
+    f.interior=r.interior.slice(); f.vertices=r.vertices.slice();
+  }
+  sumLand=s.sumLand; moves=s.moves; maxR=s.maxR; invOK=s.invOK;
+  full=s.full; closing=s.closing; closeDone=s.closeDone;
+  closingMaximizeOcean=s.closingMaximizeOcean;
+  if(s.closing || s.closeDone) $('largeOcean').checked=closingMaximizeOcean;
+  fallbackCount=s.fallbackCount;
+  version++;
+}
+function resetLog(){ moveLog=[]; logIdx=-1; moveLog.push(snapshot()); logIdx=0; }
+function dropFuture(){ moveLog.length=logIdx+1; }   // for actions that must not replay the old one
+function canStepForward(){ return logIdx<moveLog.length-1 || closing || !full; }
+function stepForward(){
+  if(logIdx<moveLog.length-1){
+    restore(moveLog[++logIdx]);
+    if(closeDone && !closing) running=false;   // replay must not cross a completed closure by itself
+    return true;                               // retrace, don't redraw
+  }
+  if(!(closing || !full)) return false;
+  const m=moves, d=closeDone;
+  if(closing) closeStep();
+  else{
+    if(closeDone){                             // an explicit growth step makes this closure stale
+      closeDone=false;
+    }
+    attemptMove();
+  }
+  if(moves===m && closeDone===d) return false;   // the move failed or the globe just filled up
+  dropFuture(); moveLog.push(snapshot());
+  if(moveLog.length>LOG_MAX) moveLog.shift();
+  logIdx=moveLog.length-1;
+  return true;
+}
+function stepBack(){
+  if(logIdx<=0) return false;
+  restore(moveLog[--logIdx]);
+  return true;
+}
+/* ============================================================
+   GEOMETRY FOR THE GPU
+   ============================================================ */
+function unit(p){                  // planar point -> unit sphere, cached on the point (points never move)
+  if(p.ux===undefined){
+    const r=Math.hypot(p.x,p.y), phi=Math.min(3.12,r/Rs), s=r?Math.sin(phi)/r:0;
+    p.ux=s*p.x; p.uy=s*p.y; p.uz=Math.cos(phi);
+  }
+  return p;
+}
+class Stream{                      // a typed array that grows, mirrored in a GL buffer; only new data is sent
+  constructor(Type,cap){ this.a=new Type(cap); this.len=0; this.sent=0; this.fresh=true; this.buf=null; }
+  room(n){ if(this.len+n<=this.a.length) return;
+    const b=new this.a.constructor(Math.max(this.a.length*2,this.len+n)); b.set(this.a.subarray(0,this.len)); this.a=b; this.fresh=true; }
+  cut(len){ this.len=len; this.sent=Math.min(this.sent,len); }
+  send(gl,target){
+    if(!this.buf){ this.buf=gl.createBuffer(); this.fresh=true; }
+    gl.bindBuffer(target,this.buf);
+    if(this.fresh){ gl.bufferData(target,this.a.byteLength,gl.DYNAMIC_DRAW); this.sent=0; this.fresh=false; }
+    if(this.sent<this.len) gl.bufferSubData(target,this.sent*this.a.BYTES_PER_ELEMENT,this.a,this.sent,this.len-this.sent);
+    this.sent=this.len;
+  }
+}
+const landV=new Stream(Float32Array,1<<18), landI=new Stream(Uint32Array,1<<18), wallL=new Stream(Float32Array,1<<17);
+const coastL=new Stream(Float32Array,1<<13), taitL=new Stream(Float32Array,1<<13);
+const meshed=[], meshEnd=[];       // the faces already in the buffers, and where each one's data stops
+
+/* A border point list as steps of a function radius(sweep), sweep measured from the first point in
+   the direction the coast runs. Radial legs have no width in sweep, so they drop out by themselves. */
+function sweepSteps(P, a0, dir){
+  const out=[]; let s=0, prev=a0, r=Math.hypot(P[0].x,P[0].y);
+  for(let i=1;i<P.length;i++){
+    let d=angOf(P[i])-prev; prev+=d;
+    while(d>Math.PI) d-=2*Math.PI; while(d<=-Math.PI) d+=2*Math.PI;
+    const s1=Math.max(s,s+d*dir), r1=Math.hypot(P[i].x,P[i].y);
+    if(s1-s>1e-9) out.push({s0:s,s1,r0:r,r1});
+    s=s1; r=r1;
+  }
+  return out;
+}
+function radiusAt(e,u){            // where the chord from (r0,s0) to (r1,s1) crosses the ray at u
+  if(e.r0===0 && e.r1===0) return 0;
+  const d=e.r0*Math.sin(u-e.s0)+e.r1*Math.sin(e.s1-u);
+  return d>1e-12 ? e.r0*e.r1*Math.sin(e.s1-e.s0)/d : e.r0;
+}
+function meshFace(f,id){
+  const {S,O}=f.geo, a0=angOf(O[0]), dir=Math.sign(sweepOf(S||O))||1;
+  const U=sweepSteps(O,a0,dir), total=U[U.length-1].s1;
+  const D=S ? sweepSteps(S,a0,dir) : [{s0:0,s1:total,r0:0,r1:0}];
+  const runs=[]; let R=0, last=null;
+  const vertex=(r,a)=>{ const phi=Math.min(3.12,r/Rs), sp=Math.sin(phi), i=landV.len/4;
+    landV.a[landV.len++]=sp*Math.cos(a); landV.a[landV.len++]=sp*Math.sin(a);
+    landV.a[landV.len++]=Math.cos(phi);  landV.a[landV.len++]=id; return i; };
+  for(let i=0,j=0,s=0; i<D.length && j<U.length;){
+    const e=Math.min(D[i].s1,U[j].s1);
+    if(e-s>1e-10){
+      const l0=radiusAt(D[i],s), l1=radiusAt(D[i],e), h0=radiusAt(U[j],s), h1=radiusAt(U[j],e);
+      const rows=Math.max(1,Math.ceil((Math.max(h0,h1)-Math.min(l0,l1))/14));
+      landV.room((rows+1)*8); landI.room(rows*6);
+      let left;
+      if(last && last.rows===rows && Math.abs(last.lo-l0)<1e-6) left=last.first;
+      else{ left=landV.len/4; for(let k=0;k<=rows;k++) vertex(l0+(h0-l0)*k/rows, a0+dir*s); }
+      const right=landV.len/4; for(let k=0;k<=rows;k++) vertex(l1+(h1-l1)*k/rows, a0+dir*e);
+      for(let k=0;k<rows;k++) for(const v of [left+k,left+k+1,right+k, right+k,left+k+1,right+k+1]) landI.a[landI.len++]=v;
+      last={rows,lo:l1,first:right};
+      R=Math.max(R,h0,h1);
+      const run=runs[runs.length-1];
+      if(run && Math.abs(run.lo-l0)<.3) run.s1=e; else runs.push({s0:s,s1:e,lo:l0});
+    }
+    s=e;
+    if(D[i].s1<=e+1e-12) i++;
+    if(U[j] && U[j].s1<=e+1e-12) j++;
+  }
+  f.polar={a0,dir,total,R,runs,low:Math.min(...runs.map(r=>r.lo))};
+  wallL.room(O.length*6);
+  for(let k=1;k<O.length;k++) pushSegment(wallL,O[k-1],O[k]);
+}
+function pushSegment(st,p,q){
+  unit(p); unit(q); const a=st.a; let n=st.len;
+  a[n++]=p.ux;a[n++]=p.uy;a[n++]=p.uz;a[n++]=q.ux;a[n++]=q.uy;a[n++]=q.uz; st.len=n;
+}
+/* `faces` is always a prefix of a creation order, so the buffers only ever need cutting back when a
+   step back is followed by a different future; a plain step back just draws fewer of them. */
+function syncMeshes(){
+  let m=Math.min(meshed.length,faces.length);
+  if(m && meshed[m-1]!==faces[m-1]){
+    while(m && meshed[m-1]!==faces[m-1]) m--;
+    meshed.length=m; meshEnd.length=m;
+    const e=meshEnd[m-1]||{v:0,i:0,w:0}; landV.cut(e.v); landI.cut(e.i); wallL.cut(e.w);
+  }
+  for(let i=meshed.length;i<faces.length;i++){
+    const f=faces[i]; meshFace(f,i); meshed.push(f); meshEnd.push({v:landV.len,i:landI.len,w:wallL.len});
+    if(f.rnd===undefined) f.rnd=Math.random();
+  }
+  coastL.cut(0); coastL.sent=0;
+  for(const e of coast){ const P=ptsOf(e); coastL.room(P.length*6); for(let k=1;k<P.length;k++) pushSegment(coastL,P[k-1],P[k]); }
+}
+
+/* ---------- picking: the region under a screen point ---------- */
+function toPlanar(clientX,clientY){          // screen -> {r, a} in the planar construction, or null off the globe
+  const X=(clientX-cam.x)/(cam.s*Rs), Y=(clientY-cam.y)/(cam.s*Rs), rr=X*X+Y*Y;
+  if(rr>1) return null;
+  const Z=Math.sqrt(1-rr);                   // camᵀ: a rotation's inverse
+  return {r:Math.acos(clamp(m2*X+m5*Y+m8*Z,-1,1))*Rs, a:Math.atan2(m1*X+m4*Y+m7*Z, m0*X+m3*Y+m6*Z)};
+}
+const TAU=2*Math.PI;
+function regionAt(clientX,clientY){
+  const p=toPlanar(clientX,clientY);
+  if(!p) return null;
+  for(const f of faces){
+    const q=f.polar; if(!q || p.r>q.R || p.r<q.low) continue;
+    const s=(((p.a-q.a0)*q.dir)%TAU+TAU)%TAU;
+    if(s>q.total) continue;
+    for(const run of q.runs) if(s<=run.s1){ if(p.r>=run.lo) return f; break; }
+  }
+  return ocean;
+}
+/* the roomiest spot of a region for its number: the best box standing on one of its lower steps */
+function labelSpot(f){
+  if(f.lab) return f.lab;
+  const q=f.polar; let best=null;
+  if(!f.geo.S) return f.lab={p:unit({x:0,y:0}),w:R0*1.7,h:R0*1.7};
+  for(let i=0;i<q.runs.length;i++){
+    const lo=q.runs[i].lo; let a=i,b=i;
+    while(a>0 && q.runs[a-1].lo<=lo+.3) a--;
+    while(b<q.runs.length-1 && q.runs[b+1].lo<=lo+.3) b++;
+    const s0=q.runs[a].s0, s1=q.runs[b].s1, rm=(lo+q.R)/2, w=(s1-s0)*rm, h=q.R-lo, score=Math.min(h*1.6,w);
+    if(!best || score>best.score){ const t=q.a0+q.dir*(s0+s1)/2; best={score,w,h,t,rm}; }
+  }
+  return f.lab={p:unit({x:best.rm*Math.cos(best.t),y:best.rm*Math.sin(best.t)}),w:best.w,h:best.h};
+}
+
+/* ============================================================
+   WEBGL
+   ============================================================ */
+const glc=$('gl'), over=$('over'), ctx=over.getContext('2d');
+const gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'high-performance'});
+const TEXW=256, TEXH=128, CAP=TEXW*TEXH;       // room for 32 768 regions; a full globe has about 9 300
+
+const GLSL_COMMON=`#version 300 es
+precision highp float; precision highp int;
+const vec3 SUN=vec3(-.501,.581,.641);
+float hash(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+uniform vec2 uC,uRes; uniform float uRad,uU,uLight,uRim,uInkW,uInkHalf; uniform vec3 uShade,uAtm,uInk;
+uniform mat3 uRot; uniform sampler2D uMask;
+vec3 lit(vec3 c, vec3 n){                        // cool shadow side, warm lit side, air at the limb
+  float day=smoothstep(-.5,.86,dot(n,SUN));
+  c=mix(c,mix(c*uShade,c*1.06+.012,day),uLight);
+  return mix(c,uAtm,pow(1.-n.z,3.2)*uRim*(.3+.7*day)); }
+float inkLine(float m,float reach,float w){      // a mask value back to a crisp line of width w
+  return m<=0. ? 0. : clamp(w*.5-(1.-m)*reach+.5,0.,1.); }
+`;
+const VS_FULL=`#version 300 es
+void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`;
+
+/* everything that is not land: the room, the air round the globe, and the water with its shoals */
+const FS_SPACE=GLSL_COMMON+`
+uniform float uShelf,uShoal,uGrat,uGlow,uStars,uClear,uSeaE,uDrop; uniform vec3 uSea,uShal,uLine,uBg0,uBg1;
+out vec4 o;
+void main(){
+  vec2 f=gl_FragCoord.xy, p=(f-uC)/uRad; float len=length(p);
+  vec3 bg=mix(uBg0,uBg1,smoothstep(0.,1.05,length((f-uC)/uRes.y)));
+  if(uStars>0.){ vec2 g=f/(uU*74.), c=floor(g); float h=hash(vec3(c,3.));
+    if(h>.42){ vec2 s=vec2(hash(vec3(c,7.)),hash(vec3(c,11.)))*.8+.1; float r=(.35+hash(vec3(c,5.))*.75)*uU;
+      bg+=vec3(.72,.9,.88)*clamp(r-length((g-c-s)*uU*74.)+.5,0.,1.)*(h-.35)*uStars; } }
+  float d=max(len-1.,0.), side=.22+.78*smoothstep(-.9,.9,dot(p/max(len,1e-4),normalize(SUN.xy)));
+  bg+=uAtm*uGlow*(exp(-d*6.)*.34+exp(-d*30.)*.5)*side;
+  bg*=1.-uDrop*smoothstep(1.28,.74,length(p-vec2(.09,-.13)));
+  o=vec4(bg,1.)*(1.-uClear);
+  float edge=clamp((1.-len)*uRad+.5,0.,1.);
+  if(edge<=0.) return;
+  vec3 n=vec3(p,sqrt(max(0.,1.-dot(p,p)))), w=transpose(uRot)*vec3(p.x,-p.y,n.z);
+  vec3 c=uSea*(1.+(noise(w*6.)*.6+noise(w*17.)*.4-.5)*.13);
+  if(uGrat>0.){                                  // every 15 degrees, thinning out towards the poles
+    float st=.2617994, lat=acos(clamp(w.z,-1.,1.))/st, la=atan(w.y,w.x)/st, lb=atan(w.y,-w.x)/st, sn=length(w.xy);
+    float gl1=1.-clamp(abs(fract(lat-.5)-.5)/max(fwidth(lat),1e-6)/uU*.9,0.,1.);
+    float gl2=1.-clamp(abs(fract(la-.5)-.5)/max(min(fwidth(la),fwidth(lb)),1e-6)/uU*.9,0.,1.);
+    c=mix(c,uLine,max(gl1,gl2*smoothstep(.12,.3,sn))*uGrat*smoothstep(.02,.3,n.z)); }
+  vec4 m=texelFetch(uMask,ivec2(f),0);
+  if(m.r>0.){                                    // shallow water, then the engraver's lines along the shore
+    c=mix(c,uShal,pow(m.r,1.7)*.62*uShoal);
+    float sp=uShelf/4.5, q=(1.-m.r)*uShelf/sp, near=abs(fract(q)-.5)*sp;
+    c=mix(c,uLine,(1.-smoothstep(.3*uU,1.05*uU,near))*smoothstep(.0,.5,m.r)*.55*uShoal); }
+  float gl=pow(max(dot(normalize(n+vec3(noise(w*11.)-.5,noise(w*11.+9.)-.5,0.)*.10),normalize(SUN+vec3(0,0,1))),0.),70.);
+  c=lit(c,n)+gl*.13*uLight;
+  c=mix(c,uInk,inkLine(m.b,uInkHalf,uInkW));
+  c=mix(mix(vec3(dot(c,vec3(.3,.6,.1))),uBg0,.72),c,uSeaE);
+  o=mix(o,vec4(c,1.),edge);
+}`;
+
+const VS_LAND=`#version 300 es
+precision highp float;
+layout(location=0) in vec4 a; uniform mat3 uRot; uniform vec2 uC,uRes; uniform float uRad;
+out vec3 vW; out float vZ; flat out int vId;
+void main(){ vec3 s=uRot*a.xyz; vW=a.xyz; vZ=s.z; vId=int(a.w+.5);
+  gl_Position=vec4((uC+vec2(s.x,-s.y)*uRad)/uRes*2.-1.,0.,1.); }`;
+const FS_LAND=GLSL_COMMON+`
+uniform sampler2D uFaces; uniform float uFar,uRelief,uHalf,uWallW,uWallA,uGrain,uWash; uniform vec3 uWall,uBg0,uPaper;
+in vec3 vW; in float vZ; flat in int vId; out vec4 o;
+float g(ivec2 p){ return texelFetch(uMask,p,0).g; }
+void main(){
+  if((uFar>0.)==(vZ>=0.)) discard;
+  vec4 t=texelFetch(uFaces,ivec2(vId%${TEXW},vId/${TEXW}),0);
+  vec2 p=(gl_FragCoord.xy-uC)/uRad; float len=length(p), edge=clamp((1.-len)*uRad+.5,0.,1.);
+  vec3 c=mix(t.rgb,uPaper,uWash);
+  if(uFar>0.){ o=vec4(c,1.)*uFar*edge; return; }
+  vec3 n=vec3(p,sqrt(max(0.,1.-dot(p,p))));
+  c*=1.+uGrain*((noise(vW*24.)-.5)*.05+(noise(vW*410.)-.5)*.06+(noise(vW*1300.)-.5)*.07);
+  ivec2 q=ivec2(gl_FragCoord.xy); int e=max(1,int(uU+.5));
+  vec4 m=texelFetch(uMask,q,0);
+  if(uRelief>0.){                                // the border mask is a height field: light it from the sun
+    vec2 k=vec2(g(q+ivec2(e,0))-g(q-ivec2(e,0)), g(q+ivec2(0,e))-g(q-ivec2(0,e)))*uHalf/(2.*float(e));
+    c*=1.+clamp(dot(k,normalize(SUN.xy)),-1.,1.)*.34*uRelief; }
+  float em=t.a*2.-1.;                            // -1 sent to the back, 0 as it is, 1 lifted out
+  if(em>0.) c=mix(c,vec3(1.),em*.34);
+  c=mix(c,uWall,inkLine(m.g,uHalf,uWallW)*uWallA);
+  c=lit(c,n);
+  if(em<0.) c=mix(c,mix(vec3(dot(c,vec3(.3,.6,.1))),uBg0,.72),-em);
+  c=mix(c,uInk,inkLine(m.b,uInkHalf,uInkW));
+  o=vec4(c,1.)*edge;
+}`;
+
+/* one instanced quad per border segment; the fragment shader measures the distance to the segment */
+const VS_LINE=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in float k;
+uniform mat3 uRot; uniform vec2 uC,uRes; uniform float uRad,uReach;
+out vec2 vP; flat out vec2 vA,vB; flat out int vK;
+void main(){
+  vec3 A=uRot*a, B=uRot*b;
+  if(A.z<0.&&B.z<0.){ gl_Position=vec4(3.,3.,3.,1.); vP=vA=vB=vec2(0); vK=0; return; }
+  vA=vec2(A.x,-A.y)*uRad; vB=vec2(B.x,-B.y)*uRad;
+  vec2 d=vB-vA; float l=length(d); d=l>1e-5?d/l:vec2(1,0);
+  float t=float(gl_VertexID&1), s=float(gl_VertexID>>1)*2.-1.;
+  vP=mix(vA,vB,t)+(d*(t*2.-1.)+vec2(-d.y,d.x)*s)*uReach; vK=int(k+.5);
+  gl_Position=vec4((uC+vP)/uRes*2.-1.,0.,1.); }`;
+const FS_LINE_HEAD=`#version 300 es
+precision highp float; in vec2 vP; flat in vec2 vA,vB; flat in int vK; uniform float uReach; out vec4 o;
+float dist(){ vec2 d=vB-vA; float h=clamp(dot(vP-vA,d)/max(dot(d,d),1e-9),0.,1.); return length(vP-vA-d*h); }
+`;
+const FS_MASK=FS_LINE_HEAD+`uniform vec4 uCh; void main(){ o=uCh*max(0.,1.-dist()/uReach); }`;
+const FS_TAIT=FS_LINE_HEAD+`uniform vec3 uT[4]; uniform float uW,uRad;
+void main(){ float a=clamp(uW*.5-dist()+.5,0.,1.)*smoothstep(1.,.96,length(vP)/uRad); o=vec4(uT[vK],1.)*a; }`;
+
+let P={}, vao={}, tex={}, maskSize=[0,0];
+function program(vs,fs){
+  const p=gl.createProgram();
+  for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(p,sh);
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){ const name=gl.getActiveUniform(p,i).name; u[name.replace('[0]','')]=gl.getUniformLocation(p,name); }
+  return {p,u};
+}
+function initGL(){
+  P={space:program(VS_FULL,FS_SPACE), land:program(VS_LAND,FS_LAND), mask:program(VS_LINE,FS_MASK), tait:program(VS_LINE,FS_TAIT)};
+  for(const s of [landV,landI,wallL,coastL,taitL]){ s.buf=null; s.fresh=true; }
+  for(const k of ['land','wall','coast','tait','none']) vao[k]=gl.createVertexArray();
+  tex.faces=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex.faces);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,TEXW,TEXH);
+  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+  tex.mask=null; tex.fbo=gl.createFramebuffer(); maskSize=[0,0]; texDirty=true;
+}
+function lineVao(name,stream,stride){
+  gl.bindVertexArray(vao[name]); stream.send(gl,gl.ARRAY_BUFFER);
+  for(let i=0;i<2;i++){ gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,3,gl.FLOAT,false,stride*4,i*12); gl.vertexAttribDivisor(i,1); }
+  if(stride===7){ gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,1,gl.FLOAT,false,28,24); gl.vertexAttribDivisor(2,1); }
+}
+function set(prog,values){
+  gl.useProgram(prog.p);
+  for(const k in values){ const loc=prog.u[k], v=values[k]; if(loc===undefined) continue;
+    if(k==='uRot') gl.uniformMatrix3fv(loc,true,v);
+    else if(k==='uMask'||k==='uFaces') gl.uniform1i(loc,v);
+    else if(k==='uT') gl.uniform3fv(loc,v);
+    else if(typeof v==='number') gl.uniform1f(loc,v);
+    else if(v.length===2) gl.uniform2fv(loc,v); else if(v.length===3) gl.uniform3fv(loc,v); else gl.uniform4fv(loc,v); }
+}
+
+/* `view` is what draw() renders into, in device pixels; exports swap in one of their own */
+const cam={x:innerWidth/2,y:innerHeight/2,s:1};   // on-screen centre and scale, CSS px
+let view={w:1,h:1,u:1,cx:0,cy:0,s:1};
+const f3=c=>[c[0]/255,c[1]/255,c[2]/255];
+
+function draw(clear=0){
+  const {w,h,u,cx,cy,s}=view, rad=Rs*s, px=s/u;       // px: CSS pixels per world unit
+  if(glc.width!==w||glc.height!==h){ glc.width=w; glc.height=h; }
+  if(maskSize[0]!==w||maskSize[1]!==h){
+    if(tex.mask) gl.deleteTexture(tex.mask);
+    tex.mask=gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex.mask);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,tex.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex.mask,0);
+    maskSize=[w,h];
+  }
+  const sc=SCENES[look.scene], N=faces.length, end=meshEnd[N-1];
+  const tait=look.border==='tait', near=clamp((px*DELTA-.8)/6,0,1);   // how much room a thin tile has for detail
+  const half=clamp(px*DELTA*.42,1.1,7)*u, wallW=Math.min(look.width,px*DELTA*.34+.12)*u;
+  const shelf=clamp(px*30,16,70)*u, inkW=(1.5+1.3*clamp(Math.log2(Math.max(1,zoom))/4,0,1))*u, inkHalf=inkW*.5+2*u;
+  const border=BORDERS[look.border];
+  const base={uRot:camGet(),uC:[cx,h-cy],uRes:[w,h],uRad:rad,uU:u,uMask:0,uFaces:1,uLight:look.light,uRim:look.light*sc.rim,
+    uShade:sc.shade,uAtm:f3(sc.air),uInk:f3(sc.coast),uInkW:inkW,uInkHalf:inkHalf,uBg0:f3(sc.bg[0]),uBg1:f3(sc.bg[1])};
+
+  // 1. distances to the borders and to the coast, kept as the nearest one per pixel
+  gl.bindVertexArray(vao.land); landV.send(gl,gl.ARRAY_BUFFER); landI.send(gl,gl.ELEMENT_ARRAY_BUFFER);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,tex.fbo); gl.viewport(0,0,w,h);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE,gl.ONE);
+  lineVao('wall',wallL,6); set(P.mask,{...base,uReach:half,uCh:[0,1,0,0]});
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,end.w/6);
+  lineVao('coast',coastL,6);
+  set(P.mask,{uReach:shelf,uCh:[1,0,0,0]});   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,coastL.len/6);
+  set(P.mask,{uReach:inkHalf,uCh:[0,0,1,0]}); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,coastL.len/6);
+
+  // 2. the room and the water
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,w,h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex.mask);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,tex.faces);
+  if(texDirty){ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,TEXW,TEXH,gl.RGBA,gl.UNSIGNED_BYTE,texBytes); texDirty=false; }
+  gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindVertexArray(vao.none);
+  const sea=seaCol.map(v=>v/255), lightSea=luma(seaCol)>150;
+  set(P.space,{...base,uShelf:shelf,uShoal:look.shoals,uGrat:look.grat?.2:0,uGlow:sc.glow,uStars:sc.stars,uDrop:sc.drop,uClear:clear,
+    uSea:sea,uSeaE:seaEmph,uShal:lightSea?sea.map(v=>v*.86):sea.map((v,i)=>v+([.86,.97,.93][i]-v)*.5),
+    uLine:lightSea?sea.map(v=>v*.45):sea.map(v=>v+(1-v)*.72)});
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  // 3. the land: through the globe first, then the near side
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vao.land);
+  const land={...base,uFar:0,uRelief:look.relief*near,uHalf:half,uWallW:wallW,uWallA:tait?0:border.alpha,uWall:f3(border.rgb||[0,0,0]),
+    uGrain:look.pigment*1.4,uWash:tait?.5:0,uPaper:f3(sc.paper)};
+  if(look.glass>0){ set(P.land,{...land,uFar:look.glass*.7}); gl.drawElements(gl.TRIANGLES,end.i,gl.UNSIGNED_INT,0); }
+  set(P.land,land); gl.drawElements(gl.TRIANGLES,end.i,gl.UNSIGNED_INT,0);
+  if(tait){
+    const wT=clamp(px*DELTA*.55,.7,look.width*2.4)*u;
+    lineVao('tait',taitL,7);
+    set(P.tait,{...base,uReach:wT*.5+u,uW:wT,uT:[...f3(sc.bad),...TAIT.flatMap(f3)]});
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,taitL.len/7);
+  }
+  gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  drawOverlay();
+}
+glc.addEventListener('webglcontextlost',e=>e.preventDefault());
+glc.addEventListener('webglcontextrestored',()=>{ initGL(); dirty=true; });
+
+/* ============================================================
+   COLOUR
+   ============================================================ */
+const hexRGB=h=>{const v=parseInt(h.slice(1),16);return [v>>16&255,v>>8&255,v&255];};
+const rgbHex=c=>'#'+c.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const luma=c=>.3*c[0]+.59*c[1]+.11*c[2];
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
+const gam=v=>255*(v<=.0031308?12.92*v:1.055*Math.max(0,v)**(1/2.4)-.055);
+function rgbLab([r,g,b]){          // OKLab: equal steps look equal, so ramps and distances behave
+  r=lin(r);g=lin(g);b=lin(b);
+  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b), m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),
+        s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return [.2104542553*l+.793617785*m-.0040720468*s, 1.9779984951*l-2.428592205*m+.4505937099*s, .0259040371*l+.7827717662*m-.808675766*s];
+}
+function labRGB([L,a,b]){
+  const l=(L+.3963377774*a+.2158037573*b)**3, m=(L-.1055613458*a-.0638541728*b)**3, s=(L-.0894841775*a-1.291485548*b)**3;
+  return [gam(4.0767416621*l-3.3077115913*m+.2309699292*s), gam(-1.2684380046*l+2.6097574011*m-.3413193965*s),
+          gam(-.0041960863*l-.7034186147*m+1.707614701*s)].map(v=>clamp(v,0,255));
+}
+const labGap=(p,q)=>{const a=rgbLab(p),b=rgbLab(q);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);};
+
+/* Slot 0 is always the sea. The first four slots are the four-colour set, so they have to hold their
+   own against each other; all seven serve the other schemes. */
+const PALETTES=[
+  ['Lagoon',      '#1d7480 #f3d79c #e8694a #7c2f50 #f0a13c #9fc7a4 #3d3f63'],
+  ['Admiralty',   '#b9d9e6 #efdba2 #8fb58a #bd5088 #f0b083 #7a91a8 #6a4d72'],
+  ['Regatta',     '#17426f #f6f0e1 #e04036 #f5b638 #2f9b77 #82b8dc #101f38'],
+  ['Reef',        '#0e8587 #ff8d7b #fbe2cf #5a2c84 #ffc247 #c3d56d #2c3b66'],
+  ['Caldera',     '#27394a #d5432b #f39b38 #f2e2c2 #7d2024 #8f6d5f #55647a'],
+  ['Fjord',       '#33566b #dbe4e2 #c77a55 #8bada5 #efc684 #55756c #1f303e'],
+  ['Kelp',        '#134a40 #ccd56c #f0eac6 #d98a35 #6d9d4a #2f7c60 #75482b'],
+  ['Aurora',      '#1c2553 #5fdfb1 #8a6cea #f3f5c4 #40a6d4 #e568ae #2f5d8d'],
+  ['Delft',       '#eef3f4 #17386f #6a92c6 #bcd3e7 #0c1f45 #91aed2 #d6a044'],
+  ['Woodblock',   '#1f4f7a #e9dcbf #c6452f #7f9f88 #e2a656 #2b2a2b #9db7cb'],
+  ['Sorbet',      '#9fd6df #ffaea1 #ffe39c #b795e6 #b2dcab #ff8da2 #8ba4e6'],
+  ['Ink',         '#f3f1ea #1e2429 #858e94 #c3c8c8 #464f56 #a0a7ab #dfe0dc'],
+  ['Colour-blind safe','#0072b2 #f0e442 #d55e00 #cc79a7 #56b4e9 #009e73 #e69f00'],
+  ['Original',    '#dceffa #ff2e2e #22e04a #2e7dff #2e7dff #2e7dff #2e7dff'],
+].map(([name,s])=>({name,slots:s.split(' ')}));
+
+const SCENES={
+  night:{label:'Night watch', bg:[[17,58,65],[4,17,21]], air:[126,214,214], rim:.62, glow:1, stars:.9, drop:0,
+    shade:[.30,.40,.50], coast:[4,18,23], bad:[255,92,120], paper:[226,236,230], ring:'#ff86bd', text:'#a3bcb7'},
+  chart:{label:'Chart table', bg:[[240,244,241],[211,221,219]], air:[255,255,255], rim:.42, glow:0, stars:0, drop:.34,
+    shade:[.52,.60,.68], coast:[18,40,48], bad:[214,30,70], paper:[250,250,245], ring:'#b01c69', text:'#55707a'},
+};
+const BORDERS={none:{label:'None',alpha:0}, light:{label:'Light',alpha:.85,rgb:[245,250,246]},
+  ink:{label:'Ink',alpha:.9,rgb:[10,28,34]}, tait:{label:'Tait',alpha:0}};
+const TAIT=[[255,255,255],[13,30,38],[226,48,134]];        // one line colour per way of pairing A B C D
+
+const SCHEMES={
+  four:  {label:'Four colours', hint:'No two regions that share a border are alike, the ocean included.'},
+  degree:{label:'Sides',        hint:'Each region by how many sides it has. Each class has its own colour below.'},
+  age:   {label:'Age',          hint:'From the first region founded to the latest.'},
+  depth: {label:'Inland',       hint:'How many borders lie between a region and the ocean.'},
+  mosaic:{label:'Mosaic',       hint:'Palette colours scattered at random, never twice side by side where it can be helped.'},
+  blank: {label:'Blank',        hint:'A bare map to paint by hand.'},
+};
+
+/* everything the viewer can choose about the look, remembered between visits */
+const LOOK0={scene:'night',border:'light',width:1,inland:.9,relief:.6,light:.8,pigment:.35,shoals:.7,glass:0,labels:false,grat:true,ring:true};
+const look={...LOOK0}, pal={name:'Lagoon',slots:PALETTES[0].slots.slice(),edited:false};
+let saved=[], scheme='four', oceanBySides=false, rampFlip=false, rampBands=0;
+const muted=new Set();             // 'scheme:class' keys switched off in the legend
+const STORE='waterworld-v2';
+try{
+  const s=JSON.parse(localStorage.getItem(STORE)||'null');
+  if(s){ for(const k in LOOK0) if(typeof s.look?.[k]===typeof LOOK0[k]) look[k]=s.look[k];
+    if(!SCENES[look.scene]) look.scene='night'; if(!BORDERS[look.border]) look.border='light';
+    const ok=p=>p&&typeof p.name==='string'&&Array.isArray(p.slots)&&p.slots.length===7&&p.slots.every(c=>/^#[0-9a-f]{6}$/i.test(c));
+    if(ok(s.pal)) Object.assign(pal,{name:s.pal.name,slots:s.pal.slots.slice(),edited:!!s.pal.edited});
+    if(Array.isArray(s.saved)) saved=s.saved.filter(ok);
+    if(SCHEMES[s.scheme]) scheme=s.scheme; }
+}catch{ /* storage blocked or damaged: start from the defaults */ }
+function remember(){ try{ localStorage.setItem(STORE,JSON.stringify({look,pal,saved,scheme})); }catch{ /* private window: nothing to keep */ } }
+
+let slotRGB=[], neutral=[0,0,0], ramp=[];
+function syncPalette(){
+  slotRGB=pal.slots.map(hexRGB);
+  const sea=slotRGB[0];
+  neutral=luma(sea)<135 ? mix(sea,[252,251,243],.86) : mix(sea,[250,250,246],.55);
+  if(luma(sea)>215) neutral=mix(sea,[120,135,140],.16);
+  const labs=[...new Set(pal.slots.slice(1))].map(h=>rgbLab(hexRGB(h))).sort((a,b)=>a[0]-b[0]);
+  if(labs.length===1) labs.push([.95,0,0]);
+  ramp=[]; for(let i=0;i<256;i++){ const t=i/255*(labs.length-1), k=Math.min(labs.length-2,t|0), u=t-k;
+    ramp.push(labRGB(labs[k].map((v,j)=>v+(labs[k+1][j]-v)*u))); }
+  const st=document.body.style;
+  pal.slots.forEach((c,i)=>st.setProperty('--s'+i,c)); st.setProperty('--sn',rgbHex(neutral));
+  for(let i=0;i<5;i++) st.setProperty('--r'+i,rgbHex(rampAt(i/4)));
+}
+function rampAt(t){
+  if(rampBands>1) t=Math.min(rampBands-1,Math.floor(t*rampBands))/(rampBands-1);
+  return ramp[Math.round(clamp(rampFlip?1-t:t,0,1)*255)];
+}
+
+/* ---------- the dual graph: which region touches which, the ocean being vertex N-1 ---------- */
+let graphCache=null, graphVersion=-1;
+function graph(){
+  if(graphVersion===version) return graphCache;
+  const n=faces.length, off=new Int32Array(n+2);
+  faces.forEach((f,i)=>{ f.idx=i; });
+  faces.forEach((f,i)=>{ off[i+1]+=f.interior.length; });
+  for(const e of coast){ off[e.face.idx+1]++; off[n+1]++; }
+  for(let i=0;i<=n;i++) off[i+1]+=off[i];
+  const at=off.slice(0,n+1), nbr=new Int32Array(off[n+1]);
+  faces.forEach((f,i)=>{ for(const w of f.interior) nbr[at[i]++]=w.other.idx; });
+  for(const e of coast){ nbr[at[e.face.idx]++]=n; nbr[at[n]++]=e.face.idx; }
+  graphVersion=version;
+  return graphCache={N:n+1,ocean:n,off,nbr};
+}
+const regionByIdx=i=>i===faces.length?ocean:faces[i];
+const idxOf=r=>r===ocean?faces.length:r.idx;
+
+/* ---------- four colours ----------
+   A Kempe chain is a connected patch of regions wearing just two of the colours. Trading those two
+   colours inside one chain leaves every border legal, which is the only trick needed here. A region
+   goes in by taking a free colour; if its neighbours use all four, some chain is traded to free one;
+   if every useful chain is locked (Heawood's case, the hole in Kempe's 1879 proof), a random chain
+   nearby is traded and the attempt repeats. No guarantee, but on maps like these it always gets there. */
+let mark=new Int32Array(1024), stamp=0;
+function chain(G,c,seeds,a,b){
+  if(mark.length<G.N) mark=new Int32Array(G.N*2);
+  stamp++; const out=[];
+  for(const s of seeds) if(mark[s]!==stamp && (c[s]===a||c[s]===b)){ mark[s]=stamp; out.push(s); }
+  for(let h=0;h<out.length;h++) for(let k=G.off[out[h]];k<G.off[out[h]+1];k++){
+    const w=G.nbr[k]; if(mark[w]!==stamp && (c[w]===a||c[w]===b)){ mark[w]=stamp; out.push(w); } }
+  return out;
+}
+function trade(c,list,a,b){ for(const v of list) c[v]=c[v]===a?b:a; }
+function tradeAshore(G,c,list,a,b){  // same trade, but if it reached the ocean swap the two names back everywhere,
+  const sea=c[G.ocean];             // so the solver never repaints the water under the viewer
+  trade(c,list,a,b);
+  if(c[G.ocean]!==sea) for(let v=0;v<c.length;v++) if(c[v]===a||c[v]===b) c[v]=c[v]===a?b:a;
+}
+const PAIRS=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+function insertRegion(G,c,v,count,gentle=false,pins=null){   // gentle: weigh every trade and make the smallest, sparing pinned regions
+  const cost=l=>{ if(!pins) return l.length; let n=l.length; for(const w of l) n+=pins[w]*1000; return n; };
+  for(let attempt=0;attempt<600;attempt++){
+    let used=0; const by=[[],[],[],[]];
+    for(let k=G.off[v];k<G.off[v+1];k++){ const w=G.nbr[k]; if(c[w]>=0){ used|=1<<c[w]; by[c[w]].push(w); } }
+    if(used!==15){                                // take the free colour used least so far, to keep the four in balance
+      let best=-1; for(let x=0;x<4;x++) if(!(used>>x&1) && (best<0||count[x]<count[best])) best=x;
+      c[v]=best; count[best]++; return true;
+    }
+    const start=(Math.random()*6)|0;
+    let spare=null, small=null;                   // spare: a trade that would recolour the ocean, only if nothing else works
+    for(let t=0;t<6;t++){
+      const [a,b]=PAIRS[(start+t)%6], fromA=chain(G,c,by[a],a,b);
+      if(by[b].some(w=>mark[w]===stamp)) continue;   // locked: the two colours meet round the back
+      const dryA=mark[G.ocean]!==stamp;
+      if(dryA && (!small||cost(fromA)<cost(small[0]))) small=[fromA,a,b,a];
+      if(!dryA||gentle){ const fromB=chain(G,c,by[b],a,b);
+        if(mark[G.ocean]!==stamp){ if(!small||cost(fromB)<cost(small[0])) small=[fromB,a,b,b]; } else if(!dryA) spare=spare||[fromB,a,b]; }
+      if(small && !gentle) break;
+    }
+    if(small){ const [list,a,b,frees]=small; tradeAshore(G,c,list,a,b); recount(c,count); c[v]=frees; count[frees]++; return true; }
+    if(spare && attempt>7){ tradeAshore(G,c,...spare); recount(c,count); continue; }
+    const side=by[(Math.random()*4)|0], near=side[(Math.random()*side.length)|0];   // a coloured neighbour, never a blank one
+    const x=c[near], y=(x+1+((Math.random()*3)|0))%4, list=chain(G,c,[near],x,y);
+    if(mark[G.ocean]!==stamp || attempt>60){ tradeAshore(G,c,list,x,y); recount(c,count); }
+  }
+  return false;
+}
+function recount(c,count){ count.fill(0); for(const x of c) if(x>=0) count[x]++; }
+function solveAll(G){              // peel off the region with fewest neighbours, over and over; colour in reverse
+  const {N,ocean:sea,off,nbr}=G, deg=new Int32Array(N), gone=new Uint8Array(N), order=[], heap=[];
+  for(let v=0;v<N;v++) deg[v]=off[v+1]-off[v];
+  for(let v=0;v<N;v++) if(v!==sea) (heap[deg[v]]=heap[deg[v]]||[]).push(v);
+  gone[sea]=1; for(let k=off[sea];k<off[sea+1];k++) deg[nbr[k]]--, (heap[deg[nbr[k]]]=heap[deg[nbr[k]]]||[]).push(nbr[k]);
+  for(let d=0;order.length<N-1;){
+    const b=heap[d]; if(!b||!b.length){ d++; continue; }
+    const j=(Math.random()*b.length)|0, v=b[j]; b[j]=b[b.length-1]; b.pop();
+    if(gone[v]||deg[v]!==d) continue;
+    gone[v]=1; order.push(v);
+    for(let k=off[v];k<off[v+1];k++){ const w=nbr[k]; if(!gone[w]){ deg[w]--; (heap[deg[w]]=heap[deg[w]]||[]).push(w); if(deg[w]<d) d=deg[w]; } }
+  }
+  for(let round=0;round<6;round++){
+    const c=new Int8Array(N).fill(-1), count=[1,0,0,0]; c[sea]=0;
+    let ok=true; for(let i=order.length-1;i>=0&&ok;i--) ok=insertRegion(G,c,order[i],count);
+    if(ok) return c;
+  }
+  return null;
+}
+/* Complete a half-painted map, changing as little of the viewer's own paint as possible. Blanks take
+   any free colour, tightest spots first. A blank with none looks for a cheap Kempe trade, where a
+   hand-painted region weighs as much as several others. Failing that it pushes in anyway and evicts
+   the neighbours in its way, which go back to the blanks and may not return to that colour for a while
+   (a tabu search on partial colourings). The price it may pay for a trade rises as time runs out. */
+function finishAround(G,c,budget=420){
+  const {N,ocean:sea,off,nbr}=G, count=[0,0,0,0];
+  for(;;){                         // where equals touch, blank the region with the most quarrels first
+    let worst=-1, most=0; for(let v=0;v<N;v++) if(v!==sea&&c[v]>=0){ let q=0; for(let k=off[v];k<off[v+1];k++) if(c[nbr[k]]===c[v]) q++; if(q>most){ most=q; worst=v; } }
+    if(worst<0) break; c[worst]=-1;
+  }
+  const pins=Uint8Array.from(c,x=>x>=0?1:0), wish=c.slice();
+  const usedBy=v=>{ let m=0; for(let k=off[v];k<off[v+1];k++) if(c[nbr[k]]>=0) m|=1<<c[nbr[k]]; return m; };
+  const size=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1), piles=[[],[],[],[],[]];
+  for(let v=0;v<N;v++) if(c[v]<0) piles[size(usedBy(v))].push(v);
+  recount(c,count);
+  const out=[], pos=new Int32Array(N).fill(-1);           // the regions still blank, and where each one sits in the list
+  const blank=v=>{ pos[v]=out.length; out.push(v); }, settle=v=>{ const p=pos[v], l=out.pop(); if(l!==v){ out[p]=l; pos[l]=p; } pos[v]=-1; };
+  for(let n=4;n>=0;){
+    const v=piles[n].pop(); if(v===undefined){ n--; continue; }
+    if(c[v]>=0||pos[v]>=0) continue;
+    const used=usedBy(v), now=size(used); if(now>n){ piles[now].push(v); n=now; continue; }
+    if(now===4){ blank(v); continue; }
+    let best=-1; for(let x=0;x<4;x++) if(!(used>>x&1)&&(best<0||count[x]<count[best])) best=x;
+    c[v]=best; count[best]++;
+    for(let k=off[v];k<off[v+1];k++){ const w=nbr[k]; if(c[w]<0&&pos[w]<0) piles[size(usedBy(w))].push(w); }
+    n=4;
+  }
+  if(mark.length<N) mark=new Int32Array(N*2);
+  const PIN=7;
+  const reach=(v,a,b,limit)=>{     // the chain that would free colour a beside v, or null if locked, wet or too dear
+    stamp++; const list=[]; let price=0;
+    const take=w=>{ if(mark[w]===stamp||(c[w]!==a&&c[w]!==b)) return true; mark[w]=stamp; list.push(w); price+=1+pins[w]*PIN; return w!==sea && price<=limit; };
+    for(let k=off[v];k<off[v+1];k++) if(c[nbr[k]]===a && !take(nbr[k])) return null;
+    for(let h=0;h<list.length;h++) for(let k=off[list[h]];k<off[list[h]+1];k++) if(!take(nbr[k])) return null;
+    for(let k=off[v];k<off[v+1];k++) if(c[nbr[k]]===b && mark[nbr[k]]===stamp) return null;
+    return {list,price,a,b};
+  };
+  const t0=performance.now(), barred=new Int32Array(N*4); let spent=0;
+  for(let turn=1;out.length;turn++){
+    if(!(turn&15) && (spent=(performance.now()-t0)/budget)>1) break;
+    const v=out[(Math.random()*out.length)|0], used=usedBy(v), limit=12*(N*PIN/12)**(spent**1.5);
+    let free=-1; for(let x=0;x<4;x++) if(!(used>>x&1)&&(free<0||wish[v]===x)) free=x;
+    if(free>=0){ settle(v); c[v]=free; continue; }
+    let best=null; for(let a=0;a<4;a++) for(let b=0;b<4;b++) if(a!==b){ const r=reach(v,a,b,best?best.price-1:limit); if(r) best=r; }
+    if(best){ trade(c,best.list,best.a,best.b); settle(v); c[v]=best.a; continue; }
+    const cost=[0,0,0,0]; let bx=-1;
+    for(let k=off[v];k<off[v+1];k++){ const w=nbr[k]; if(c[w]>=0) cost[c[w]]+=w===sea?1e6:pins[w]?3:1; }
+    for(let x=0;x<4;x++) if(cost[x]<1e6 && barred[v*4+x]<=turn && (bx<0||cost[x]+Math.random()*.5<cost[bx])) bx=x;
+    if(bx<0) continue;
+    settle(v); c[v]=bx;
+    for(let k=off[v];k<off[v+1];k++){ const w=nbr[k]; if(c[w]===bx){ c[w]=-1; blank(w); barred[w*4+bx]=turn+6+((Math.random()*10+out.length*.6)|0); } }
+  }
+  recount(c,count);
+  for(const v of out.slice()) if(!insertRegion(G,c,v,count,true,pins)) return null;
+  for(let gained=true;gained;){    // then win back what was lost: any chain whose trade restores more than it spoils
+    gained=false;
+    for(let v=0;v<N;v++) if(wish[v]>=0 && c[v]!==wish[v]){
+      const a=c[v], b=wish[v], list=chain(G,c,[v],a,b); if(mark[sea]===stamp) continue;
+      let net=0; for(const w of list) if(wish[w]>=0) net+=(wish[w]===c[w]?-1:0)+(wish[w]===(c[w]===a?b:a)?1:0);
+      if(net>0){ trade(c,list,a,b); gained=true; }
+    }
+  }
+  return c;
+}
+function finishBest(G,paint,ms=380){   // chance plays a part, so try for a moment and keep the most faithful result
+  const t0=performance.now(), mine=paint.reduce((n,x)=>n+(x>=0),0); let best=null, kept=-1;
+  do{ const c=finishAround(G,paint.slice()); if(!c) continue;
+    let n=0; for(let v=0;v<G.N;v++) if(paint[v]>=0&&c[v]===paint[v]) n++; if(n>kept){ kept=n; best=c; }
+  }while(kept<mine && performance.now()-t0<ms);
+  return best;
+}
+const readFour=G=>{ const c=new Int8Array(G.N); faces.forEach((f,i)=>{ c[i]=f.c4===undefined?-1:f.c4; }); c[G.ocean]=ocean.c4<0?0:ocean.c4; return c; };
+function writeFour(c){ faces.forEach((f,i)=>{ f.c4=c[i]; }); ocean.c4=c[faces.length]; fourStamp++; }
+let proper=true, fourStamp=0, fourSeen='', fourState={clash:0,todo:0,failed:false};
+function ensureFour(){             // keep the colouring whole after any change of the map
+  const key=version+':'+fourStamp+':'+proper; if(key===fourSeen) return;
+  const G=graph(), c=readFour(G); let failed=false;
+  if(proper){
+    for(let v=0;v<G.ocean;v++) if(c[v]>=0) for(let k=G.off[v];k<G.off[v+1];k++){ const w=G.nbr[k];
+      if(c[w]===c[v] && (w<v || w===G.ocean)){ c[v]=-1; break; } }
+    const todo=[]; for(let v=0;v<G.N;v++) if(c[v]<0) todo.push(v);
+    if(todo.length){
+      const count=[0,0,0,0]; recount(c,count);
+      let res=todo.length>G.N*.5 ? null : c;
+      if(res) for(const v of todo) if(!insertRegion(G,c,v,count,todo.length<12)){ res=null; break; }
+      res=res||solveAll(G);
+      if(res) writeFour(res); else failed=true;
+    }
+  }
+  const now=readFour(G); let clash=0,todo=0;
+  for(let v=0;v<G.N;v++){ if(now[v]<0){ todo++; continue; }
+    for(let k=G.off[v];k<G.off[v+1];k++) if(G.nbr[k]>v && now[G.nbr[k]]===now[v]) clash++; }
+  fourState={clash,todo,failed}; fourSeen=version+':'+fourStamp+':'+proper; taitSeen='';
+}
+let taitSeen='';
+function syncTait(){               // an edge between colours x and y takes line colour x XOR y: a 3-edge-colouring
+  if(taitSeen===fourSeen) return; taitSeen=fourSeen;
+  taitL.cut(0); taitL.sent=0;
+  const put=(e,k)=>{ const Q=ptsOf(e); taitL.room(Q.length*7);
+    for(let i=1;i<Q.length;i++){ pushSegment(taitL,Q[i-1],Q[i]); taitL.a[taitL.len++]=k; } };
+  const kind=(x,y)=>x<0||y<0?0:x^y;
+  for(const f of faces) for(const w of f.interior) if(w.fwd) put(w,kind(f.c4,w.other.c4));
+  for(const e of coast) put(e,kind(e.face.c4,ocean.c4));
+}
+const fourNeeded=()=>scheme==='four'||look.border==='tait';
+
+/* ---------- from region to colour ---------- */
+const colCur=new Float32Array(CAP*3), colFrom=new Float32Array(CAP*3), colTo=new Float32Array(CAP*3), colAt=new Float64Array(CAP);
+const texBytes=new Uint8Array(CAP*4), emph=new Uint8Array(CAP).fill(128), colOwner=[];
+let texDirty=true, seaCol=[30,116,128], seaFrom=[30,116,128], seaTo=[30,116,128], seaAt=0, seaEmph=1, movingUntil=0, moving=false;
+const FADE=calm?1:440;
+let depths=null, depthMax=1, depthSeen=-1;
+function syncDepths(){
+  if(depthSeen===version) return; depthSeen=version;
+  const G=graph(), d=new Int32Array(G.N).fill(-1), q=[G.ocean]; d[G.ocean]=0; depthMax=1;
+  for(let h=0;h<q.length;h++) for(let k=G.off[q[h]];k<G.off[q[h]+1];k++){ const w=G.nbr[k]; if(d[w]<0){ d[w]=d[q[h]]+1; depthMax=Math.max(depthMax,d[w]); q.push(w); } }
+  depths=d;
+}
+function syncMosaic(){
+  const G=graph();
+  faces.forEach((f,i)=>{ if(f.mos) return; let bad=0;
+    for(let k=G.off[i];k<G.off[i+1];k++) if(G.nbr[k]<faces.length) bad|=1<<(faces[G.nbr[k]].mos||0);
+    const free=[1,2,3,4,5,6].filter(x=>!(bad>>x&1)); const from=free.length?free:[1,2,3,4,5,6];
+    f.mos=from[(Math.random()*from.length)|0]; });
+}
+const sideClass=n=>n<5?0:Math.min(n,10)-4;        // 0 under five, then 5 6 7 8 9 10+
+function classOf(r){               // the legend class of a region under the current scheme
+  if(scheme==='four') return r.c4===undefined?-1:r.c4;
+  if(scheme==='degree') return r===ocean ? (oceanBySides?sideClass(coast.length):-2) : sideClass(r.n);
+  if(scheme==='mosaic') return r===ocean ? -2 : r.mos;
+  return r===ocean ? -2 : 0;
+}
+function flatColour(r,i){          // the ink a region wears, before light and tone
+  if(scheme!=='four' && r.color!=null) return typeof r.color==='number' ? slotRGB[r.color] : hexRGB(r.color);
+  const cls=classOf(r);
+  if(cls===-2) return slotRGB[0];
+  if(muted.has(scheme+':'+cls)) return neutral;
+  if(scheme==='four') return cls<0?neutral:slotRGB[cls];
+  if(scheme==='degree') return cls===0?neutral:slotRGB[cls];
+  if(scheme==='mosaic') return slotRGB[cls];
+  if(scheme==='age') return rampAt(faces.length>1?i/(faces.length-1):0);
+  if(scheme==='depth') return rampAt(depthMax>1?1-(depths[i]-1)/(depthMax-1):0);
+  return neutral;
+}
+let shares=[], spot=null, lifted=null, pairOn=null;   // spot: legend class under the pointer; lifted: regions about to change
+function recolour(wave=false){
+  if(fourNeeded()) ensureFour();
+  if(look.border==='tait') syncTait();
+  if(scheme==='depth') syncDepths();
+  if(scheme==='mosaic') syncMosaic();
+  const now=performance.now(), tally=new Map();
+  const count=(c)=>{ const k=scheme==='age'||scheme==='depth' ? c.map(v=>v>>4<<4).join() : c.join(); const t=tally.get(k); t?t.n++:tally.set(k,{c,n:1}); };
+  for(let i=0;i<faces.length;i++){
+    const f=faces[i], flat=flatColour(f,i), j=i*3; count(flat);
+    const k=(f.sealed?look.inland:1)*(1+(f.rnd-.5)*look.pigment*.26);
+    const r=Math.min(255,flat[0]*k), g=Math.min(255,flat[1]*k), b=Math.min(255,flat[2]*k);
+    if(colOwner[i]!==f){                          // newly founded: comes up from a flash of white
+      colOwner[i]=f; colCur[j]=r+(255-r)*.8; colCur[j+1]=g+(255-g)*.8; colCur[j+2]=b+(255-b)*.8; colTo[j]=-1;
+    }
+    if(Math.abs(colTo[j]-r)+Math.abs(colTo[j+1]-g)+Math.abs(colTo[j+2]-b)>.6){
+      colFrom[j]=colCur[j]; colFrom[j+1]=colCur[j+1]; colFrom[j+2]=colCur[j+2];
+      colTo[j]=r; colTo[j+1]=g; colTo[j+2]=b; colAt[i]=now+(wave&&!calm?f.polar.R/maxR*520:0);
+      movingUntil=Math.max(movingUntil,colAt[i]+FADE);
+    }
+  }
+  const s=flatColour(ocean,0); count(s);
+  if(s.some((v,i)=>Math.abs(v-seaTo[i])>.6)){ seaFrom=seaCol; seaTo=s.slice(); seaAt=now; movingUntil=Math.max(movingUntil,now+FADE); }
+  shares=[...tally.values()];
+  if(scheme!=='age'&&scheme!=='depth') shares.sort((a,b)=>b.n-a.n);
+  recolourEmphasis();
+}
+function recolourEmphasis(){       // who is sent to the back, who is lifted out
+  const level=r=>{
+    if(spot!==null) return classOf(r)===spot?128:10;
+    if(pairOn && scheme==='four'){ if(!pairOn.includes(r.c4)) return 10; }
+    return lifted && lifted.has(r) ? 255 : 128;
+  };
+  faces.forEach((f,i)=>{ emph[i]=level(f); });
+  seaEmph=Math.min(1,level(ocean)/128); moving=dirty=true;
+}
+function tickColours(now){
+  if(!moving) return;
+  moving=now<movingUntil;          // however late a frame comes, one always runs past the end of the fade
+  for(let i=0;i<faces.length;i++){
+    const t=clamp((now-colAt[i])/FADE,0,1), e=t*t*(3-2*t), j=i*3, q=i*4;
+    for(let k=0;k<3;k++) texBytes[q+k]=colCur[j+k]=colFrom[j+k]+(colTo[j+k]-colFrom[j+k])*e;
+    texBytes[q+3]=emph[i];
+  }
+  const t=clamp((now-seaAt)/FADE,0,1); seaCol=mix(seaFrom,seaTo,t*t*(3-2*t));
+  texDirty=dirty=true;
+}
+
+/* ============================================================
+   OVERLAY: numbers, junction marks, clashes, the outline under the pointer, the colour ring
+   ============================================================ */
+const at={x:0,y:0,z:0};
+function place(p){                 // a planar point on the view, device px
+  unit(p); const R=Rs*view.s;
+  at.x=view.cx+(m0*p.ux+m1*p.uy+m2*p.uz)*R; at.y=view.cy+(m3*p.ux+m4*p.uy+m5*p.uz)*R; at.z=m6*p.ux+m7*p.uy+m8*p.uz;
+  return at;
+}
+/* Outline of a region or run of border. A stretch behind the globe is pushed out onto the limb, so a
+   region rounding the edge is cut along the horizon instead of folding over itself. */
+function trace(P,out,close){
+  let pen=false; const R=Rs*view.s;
+  for(const p of P){
+    const q=place(p); let x=q.x,y=q.y;
+    if(q.z<0){ if(!close){ pen=false; continue; }
+      const d=Math.hypot(x-view.cx,y-view.cy)||1; x=view.cx+(x-view.cx)*R/d; y=view.cy+(y-view.cy)*R/d; }
+    pen?out.lineTo(x,y):out.moveTo(x,y); pen=true;
+  }
+  if(close) out.closePath();
+}
+const outlineOf=f=>f.outline||(f.outline=f.geo.S?[...f.geo.S,...f.geo.O.slice(1,-1).reverse()]:f.geo.O.slice(0,-1));
+function facing(f){                // any part of the region on this side of the globe?
+  const P=outlineOf(f), step=Math.max(1,P.length>>4);
+  for(let i=0;i<P.length;i+=step) if(place(P[i]).z>0) return true;
+  return false;
+}
+let corners=[], cornersSeen=-1;
+const cornerOn=new Set();
+function cornerList(){ if(cornersSeen!==version){ corners=vertexConfigurations(); cornersSeen=version; } return corners; }
+
+function drawOverlay(){
+  const {w,h,u,s}=view, sc=SCENES[look.scene], px=s/u;
+  if(over.width!==w||over.height!==h){ over.width=w; over.height=h; }
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h); ctx.lineJoin='round'; ctx.lineCap='round';
+  if(look.ring) drawRing(sc);
+
+  if(look.labels){
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(let i=0;i<faces.length;i++){
+      const f=faces[i], l=labelSpot(f), size=Math.min(l.h*.74,l.w*.62,22/px)*px;
+      if(size<6.5) continue;
+      const q=place(l.p); if(q.z<.12||q.x<0||q.y<0||q.x>w||q.y>h) continue;
+      let c=[texBytes[i*4],texBytes[i*4+1],texBytes[i*4+2]]; if(look.border==='tait') c=mix(c,sc.paper,.5);
+      ctx.globalAlpha=emph[i]<60?.2:Math.min(1,q.z*2.2); ctx.fillStyle=luma(c)>128?'rgba(8,24,30,.88)':'rgba(255,255,255,.94)';
+      ctx.font=`600 ${size*u}px ${SANS}`; ctx.fillText(f.n,q.x,q.y);
+    }
+    ctx.globalAlpha=1;
+  }
+  if(scheme==='four' && !proper && fourState.clash){
+    const path=new Path2D(), wide=clamp(px*DELTA*.6,1.3,3.4);
+    for(const f of faces) for(const e of f.interior) if(e.fwd && f.c4>=0 && f.c4===e.other.c4) trace(ptsOf(e),path);
+    for(const e of coast) if(e.face.c4===ocean.c4) trace(ptsOf(e),path);
+    ctx.strokeStyle=rgbHex(sc.coast); ctx.lineWidth=(wide+2)*u; ctx.stroke(path);
+    ctx.strokeStyle=rgbHex(sc.bad); ctx.lineWidth=wide*u; ctx.stroke(path);
+  }
+  if(cornerOn.size){
+    const r=clamp(px*1.1,2.4,6)*u;
+    for(const item of cornerList()) if(cornerOn.has(item.signature)){
+      const q=place(item.vertex); if(q.z<0) continue;
+      ctx.beginPath(); ctx.arc(q.x,q.y,r,0,7); ctx.fillStyle=sc.ring; ctx.fill();
+      ctx.lineWidth=1.3*u; ctx.strokeStyle=look.scene==='night'?'#fff':'#14303a'; ctx.stroke();
+    }
+  }
+  for(const r of [chosen,hovered]) if(r && r!==ocean && meshed[r.idx]===r && r.idx<faces.length && view.live){
+    const path=new Path2D(); trace(outlineOf(r),path,true);
+    ctx.strokeStyle=rgbHex(sc.coast); ctx.lineWidth=4.4*u; ctx.stroke(path);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2*u; ctx.stroke(path);
+  }
+}
+/* Two rings round the globe: how the map's colours are shared out, and the graduated magenta circle
+   of a chart's compass rose, which turns with the globe. */
+function drawRing(sc){
+  const {u,cx,cy,s}=view, R=Rs*s, a=clamp((1.12-zoom)/.08,0,1);
+  if(!a) return;
+  ctx.globalAlpha=a;
+  const total=faces.length+1, gap=shares.length>16?0:4*u/R; let t=-Math.PI/2;
+  ctx.lineCap='butt'; ctx.lineWidth=4*u;
+  for(const {c,n} of shares){ const d=n/total*TAU;
+    if(d>gap*1.2){ ctx.strokeStyle=rgbHex(c); ctx.beginPath(); ctx.arc(cx,cy,R+11*u,t+gap/2,t+d-gap/2+(gap?0:.004)); ctx.stroke(); }
+    t+=d; }
+  const turn=Math.atan2(m3,m0); ctx.strokeStyle=ctx.fillStyle=sc.ring; ctx.lineWidth=u;
+  ctx.beginPath();
+  for(let d=0;d<360;d+=2){ const g=turn+d*Math.PI/180, l=d%30===0?8:d%10===0?6:3, x=Math.cos(g), y=Math.sin(g);
+    ctx.moveTo(cx+x*(R+18*u),cy+y*(R+18*u)); ctx.lineTo(cx+x*(R+(18+l)*u),cy+y*(R+(18+l)*u)); }
+  ctx.globalAlpha=a*.85; ctx.stroke();
+  ctx.font=`500 ${9*u}px ${SANS}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let d=0;d<360;d+=30){ const g=turn+d*Math.PI/180; ctx.save();
+    ctx.translate(cx+Math.cos(g)*(R+33*u),cy+Math.sin(g)*(R+33*u)); ctx.rotate(g+(Math.sin(g)>.35?-1:1)*Math.PI/2); ctx.fillText(d,0,0); ctx.restore(); }
+  ctx.globalAlpha=1; ctx.lineCap='round';
+}
+const SANS='"Avenir Next","Segoe UI",system-ui,sans-serif';
+
+/* ============================================================
+   PAINTING
+   ============================================================ */
+const TOOLS={
+  turn: {key:'v',label:'Turn the globe',hint:'Drag to turn, scroll to zoom. Click a region to choose its colour.'},
+  paint:{key:'b',label:'Brush',hint:'Drag over the map to paint. Hold space, or drag outside the globe, to turn it.'},
+  fill: {key:'g',label:'Fill',hint:'Fills the whole patch of touching regions that share a colour.'},
+  pick: {key:'i',label:'Pick a colour',hint:'Click a region to load its colour as your ink.'},
+  erase:{key:'e',label:'Erase',hint:'Gives regions back to the scheme.'},
+};
+let tool='turn', ink=1, customInk='#d94f8a', reach=0, hovered=null, chosen=null;
+const undoStack=[], redoStack=[];
+let stroke=null;                   // the stroke in progress: Map(region -> value before it)
+const layer=()=>scheme==='four'?'c4':'color';   // the four-colouring and hand paint are separate layers
+function put(r,key,v){
+  if(r[key]===v) return;
+  if(!stroke.map.has(r)) stroke.map.set(r,r[key]===undefined?-1:r[key]);
+  r[key]=v;
+}
+function around(r,depth){          // the region and everything within `depth` borders of it
+  if(!depth || r===ocean) return [r];
+  const G=graph(), seen=new Set([r.idx]); let edge=[r.idx];
+  for(let d=0;d<depth;d++){ const next=[]; for(const v of edge) for(let k=G.off[v];k<G.off[v+1];k++){ const w=G.nbr[k];
+    if(w!==G.ocean && !seen.has(w)){ seen.add(w); next.push(w); } } edge=next; }
+  return [...seen].map(regionByIdx);
+}
+function patchOf(r){               // touching regions that wear the same flat colour
+  const G=graph(), want=flatColour(r,idxOf(r)).join(), seen=new Set([idxOf(r)]), q=[idxOf(r)];
+  for(let h=0;h<q.length;h++) for(let k=G.off[q[h]];k<G.off[q[h]+1];k++){ const w=G.nbr[k];
+    if(!seen.has(w) && flatColour(regionByIdx(w),w).join()===want){ seen.add(w); q.push(w); } }
+  return q.map(regionByIdx);
+}
+/* What a click here would change. With neighbours kept different, painting trades the two colours
+   along the whole Kempe chain, so what gets lifted out under the brush is that chain. */
+function chainFor(r){
+  if(r.c4===undefined||r.c4<0) return null;
+  let a=r.c4, b=ink;
+  if(pairOn && pairOn.includes(a)) b=pairOn[0]===a?pairOn[1]:pairOn[0];
+  else if(tool!=='paint' && !regionCardFor) return null;
+  if(a===b||b>3) return null;
+  return {a,b,list:chain(graph(),readFour(graph()),[idxOf(r)],a,b)};
+}
+function previewOf(r){
+  if(!r) return null;
+  if(scheme==='four'){ if(proper){ const c=chainFor(r); return c?new Set(c.list.map(regionByIdx)):null; } return tool==='paint'||tool==='erase'?new Set([r]):null; }
+  if(tool==='paint'||tool==='erase') return new Set(around(r,reach));
+  if(tool==='fill') return new Set(patchOf(r));
+  return null;
+}
+function applyTool(r){
+  if(!r) return;
+  if(tool==='pick'){ const v=r[layer()];
+    if(scheme==='four'){ if(v>=0) setInk(v); }
+    else{ const hex=rgbHex(flatColour(r,idxOf(r))), k=pal.slots.findIndex(s=>s.toLowerCase()===hex); if(k>=0) setInk(k); else{ customInk=hex; setInk('custom'); } }
+    return; }
+  if(scheme==='four'){
+    if(tool==='erase'){ if(!proper && r!==ocean) put(r,'c4',-1); }
+    else if(tool==='paint'){
+      if(proper){ const c=chainFor(r); if(c) for(const i of c.list){ const o=regionByIdx(i); put(o,'c4',o.c4===c.a?c.b:c.a); } }
+      else put(r,'c4',ink);
+    }
+    fourStamp++;
+  }else{
+    const v=tool==='erase'?null:ink==='custom'?customInk:ink;
+    for(const o of tool==='fill'?patchOf(r):around(r,reach)) put(o,'color',v);
+  }
+  recolour();
+}
+function beginStroke(){ stroke={key:layer(),map:new Map()}; }
+function endStroke(keep=true){
+  if(!stroke) return;
+  const {key,map}=stroke, list=[...map].map(([r,from])=>[r,from,r[key]]).filter(([,a,b])=>a!==b); stroke=null;
+  if(!keep) for(const [r,from] of list) r[key]=from;
+  else if(list.length){ undoStack.push({key,list}); if(undoStack.length>200) undoStack.shift(); redoStack.length=0; }
+  if(key==='c4') fourStamp++;
+  if(!keep) recolour();
+  syncTools(); syncFourBox();
+}
+function oneStroke(fn){ beginStroke(); fn(); endStroke(); }
+function timeTravel(back){
+  const step=(back?undoStack:redoStack).pop(); if(!step) return;
+  for(const [r,from,to] of step.list) r[step.key]=back?from:to;
+  if(step.proper){ proper=step.proper[back?0:1]; solveNote=''; }
+  (back?redoStack:undoStack).push(step); if(step.key==='c4') fourStamp++;
+  recolour(); syncTools(); syncFourBox();
+}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+const ICON={
+  restart:'<path d="M4 5v5h5"/><path d="M4.6 14.5A8 8 0 1 0 6 6.6L4 10"/>', prev:'<path d="M15 6l-6 6 6 6"/>', next:'<path d="M9 6l6 6-6 6"/>',
+  play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', pause:'<path d="M8.5 6v12M15.5 6v12" stroke-width="3"/>', done:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  frame:'<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="3"/>', spin:'<ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M12 3v18M17.5 17.2l-2.7-2 3-1.6"/>',
+  hide:'<path d="M9 6l6 6-6 6"/><path d="M19 5v14"/>', turn:'<circle cx="12" cy="12" r="8.5"/><path d="M3.8 10c4.500 3 11.900 3 16.400 0M12 3.500c-3.500 5-3.500 12 0 17"/>',
+  paint:'<path d="M20 4c-5 2-9 6-10.500 9.500l1.500 1.500C14.500 13.500 18.500 9 20 4z"/><path d="M8.500 14.500c-2.500 0-2.500 3-5 4 2 2 7 1.500 7-2.500z"/>',
+  fill:'<path d="M11 4l8 8-7 7a2 2 0 0 1-3 0l-5-5a2 2 0 0 1 0-3z"/><path d="M4 12.500h14.500"/><path d="M21 17c0 1.300-.6 2-1.300 2s-1.200-.7-1.200-2l1.250-2z"/>',
+  pick:'<path d="M14 6l4 4M16.500 3.800a2.300 2.300 0 0 1 3.700 3.700L17 10.500 13.500 7zM14.800 8.700 7 16.500 4.500 19.500 7.500 17l7.800-7.800"/>',
+  erase:'<path d="M9 19l-5-5a1.600 1.600 0 0 1 0-2.300L11.700 4a1.600 1.600 0 0 1 2.300 0l5 5a1.600 1.600 0 0 1 0 2.300L11.500 19z"/><path d="M8 8l7.500 7.500M8 19h12"/>',
+  undo:'<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', redo:'<path d="M16 5l4 4-4 4"/><path d="M20 9H10a5.500 5.500 0 0 0 0 11h3"/>',
+  eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+  shut:'<path d="M3 9.500c2 3 5 5 9 5s7-2 9-5M6 13l-1.500 2.500M12 14.500V18M18 13l1.500 2.500"/>', bin:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"/>',
+};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+function make(tag,attrs={},html=''){ const e=document.createElement(tag);
+  for(const k in attrs) k in e&&k!=='list'&&!k.includes('-') ? e[k]=attrs[k] : e.setAttribute(k,attrs[k]);
+  if(html) e.innerHTML=html; return e; }
+const fmt=n=>n.toLocaleString('en-GB');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+for(const b of document.querySelectorAll('[data-i]')){ b.innerHTML=icon(b.dataset.i); b.setAttribute('aria-label',b.title); }
+
+let toastTimer=null;
+function say(text){ const t=$('toast'); t.textContent=text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),5200); }
+
+/* ---------- colour pane ---------- */
+function radio(box,buttons,isOn){ for(const [k,b] of buttons){ const on=isOn(k); b.setAttribute('aria-checked',on); b.tabIndex=on?0:-1; } }
+function arrows(box){ box.addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!d) return;
+  const all=[...box.querySelectorAll('[role=radio]')], i=all.indexOf(document.activeElement); if(i<0) return;
+  e.preventDefault(); e.stopPropagation(); const b=all[(i+d+all.length)%all.length]; b.focus(); b.click(); }); }
+const schemeBtns=new Map(), toolBtns=new Map(), inkBtns=new Map();
+for(const k in SCHEMES){ const b=make('button',{className:'scheme',role:'radio'},`<i class="g-${k}"></i>${SCHEMES[k].label}`); b.onclick=()=>setScheme(k); schemeBtns.set(k,b); $('schemes').append(b); }
+for(const k in TOOLS){ const b=make('button',{className:'ib',role:'radio',title:`${TOOLS[k].label} (${TOOLS[k].key.toUpperCase()})`,'aria-label':TOOLS[k].label},icon(k)); b.onclick=()=>setTool(k); toolBtns.set(k,b); $('tools').append(b); }
+$('tools').append(make('span',{className:'gapper'}));
+const undoBtn=make('button',{className:'ib',title:'Undo','aria-label':'Undo'},icon('undo')), redoBtn=make('button',{className:'ib',title:'Redo','aria-label':'Redo'},icon('redo'));
+undoBtn.onclick=()=>timeTravel(true); redoBtn.onclick=()=>timeTravel(false); $('tools').append(undoBtn,redoBtn);
+for(const id of ['schemes','tools','inks','palettes','sceneSeg','borderSeg']) arrows($(id));
+
+function setScheme(k){
+  scheme=k; spot=null; pairOn=null; lifted=null; closeRegion();
+  if(k==='four' && (ink==='custom'||ink>3)) ink=1;
+  if(k==='four' && tool==='fill') tool='paint';
+  radio($('schemes'),schemeBtns,x=>x===k); $('schemeHint').textContent=SCHEMES[k].hint;
+  recolour(true); buildLegend(); buildInks(); syncTools(); remember();
+}
+function setTool(k){
+  if(toolBtns.get(k).disabled) return;
+  tool=k; closeRegion(); lifted=null; recolourEmphasis(); syncTools();
+}
+function syncTools(){
+  const four=scheme==='four';
+  toolBtns.get('fill').disabled=four; toolBtns.get('erase').disabled=four&&proper;
+  if(toolBtns.get(tool).disabled) tool='turn';
+  radio($('tools'),toolBtns,x=>x===tool);
+  undoBtn.disabled=!undoStack.length; redoBtn.disabled=!redoStack.length;
+  $('reachField').hidden=four||!(tool==='paint'||tool==='erase');
+  $('toolHint').textContent = four&&tool==='paint' ? (proper
+      ? 'Click a region to give it this colour. Its whole Kempe chain trades colours with it, so neighbours stay different.'
+      : 'Paint freely. Borders between equal colours light up.') : TOOLS[tool].hint;
+  over.className=tool==='turn'?'':tool;
+}
+function setInk(k){ ink=k; if(tool==='turn'||tool==='erase'||tool==='pick') setTool('paint'); radio($('inks'),inkBtns,x=>x===ink); }
+function buildInks(){
+  const box=$('inks'); box.replaceChildren(); inkBtns.clear();
+  const n=scheme==='four'?4:7;
+  for(let i=0;i<n;i++){ const b=make('button',{className:'ink',role:'radio',title:`Ink ${i+1} (${i+1})`,'aria-label':`Ink ${i+1}`}); b.style.setProperty('--c',`var(--s${i})`); b.onclick=()=>setInk(i); inkBtns.set(i,b); box.append(b); }
+  if(scheme!=='four'){
+    const b=make('span',{className:'ink custom',role:'radio',title:'Any colour'}), c=make('input',{type:'color',value:customInk,'aria-label':'Any colour'});
+    b.style.setProperty('--c',customInk); c.oninput=()=>{ customInk=c.value; b.style.setProperty('--c',customInk); setInk('custom'); }; c.onclick=()=>setInk('custom');
+    b.append(c); inkBtns.set('custom',b); box.append(b);
+  }
+  radio(box,inkBtns,x=>x===ink);
+}
+
+/* the legend: each class with its colour, its share of the map and a switch */
+let legendRows=[];
+function swatch(slot,label){ const s=make('span',{className:'sw',title:'Change this colour'}), c=make('input',{type:'color',value:pal.slots[slot],'aria-label':`Colour for ${label}`});
+  s.style.setProperty('--c',`var(--s${slot})`); c.oninput=()=>setSlot(slot,c.value); s.append(c); return s; }
+function legendRow(label,cls,slot){
+  const row=make('div',{className:'lrow'}), bar=make('span',{className:'bar'}), n=make('span',{className:'n'}); bar.textContent=label;
+  const sw=slot===null?make('span',{className:'sw'}):swatch(slot,label); if(slot===null) sw.style.setProperty('--c','var(--sn)');
+  row.style.setProperty('--c',slot===null?'var(--sn)':`var(--s${slot})`); row.append(sw,bar,n);
+  if(cls!==-2){
+    const key=scheme+':'+cls, eye=make('button',{className:'eye'});
+    const sync=()=>{ const off=muted.has(key); row.classList.toggle('off',off); eye.innerHTML=icon(off?'shut':'eye'); eye.title=off?'Show this colour':'Leave this class blank'; eye.setAttribute('aria-label',`${eye.title}: ${label}`); eye.setAttribute('aria-pressed',!off); };
+    eye.onclick=()=>{ muted.has(key)?muted.delete(key):muted.add(key); sync(); recolour(); }; sync();
+    if(slot!==null) row.append(eye);
+    row.onpointerenter=()=>{ spot=cls; recolourEmphasis(); }; row.onpointerleave=()=>{ spot=null; recolourEmphasis(); };
+  }
+  legendRows.push({cls,row,n}); return row;
+}
+function buildLegend(){
+  const box=$('legendBox'); box.replaceChildren(); legendRows=[];
+  const list=make('div',{className:'legend'});
+  if(scheme==='four'){
+    box.append(make('div',{className:'status',id:'fourStatus',role:'status'},'<span></span>'));
+    ['A','B','C','D'].forEach((l,i)=>list.append(legendRow('Colour '+l,i,i))); list.style.marginTop='9px'; box.append(list);
+    const acts=make('div',{className:'rowbtn'}); acts.append(
+      make('button',{className:'btn',id:'fourSolve',onclick:solveClick}), make('button',{className:'btn',textContent:'Clear',title:'Start from a blank map and colour it yourself',onclick:clearFour})); box.append(acts);
+    const sw=make('label',{className:'switch'},'Keep neighbours different'), c=make('input',{type:'checkbox',id:'fourProper',checked:proper}); c.onchange=()=>setProper(c.checked); sw.append(c); box.append(sw);
+    box.append(make('h2',{style:'margin-top:16px;margin-bottom:0'},'Kempe chains'));
+    const ps=make('div',{className:'pairs',role:'group','aria-label':'Kempe chains'});
+    for(const p of PAIRS){ const name='ABCD'[p[0]]+' and '+'ABCD'[p[1]], b=make('button',{className:'pair',title:name,'aria-label':`Show chains of ${name}`,'aria-pressed':'false'});
+      b.style.setProperty('--a',`var(--s${p[0]})`); b.style.setProperty('--b',`var(--s${p[1]})`);
+      b.onclick=()=>{ pairOn=pairOn===p?null:p; [...ps.children].forEach((x,i)=>x.setAttribute('aria-pressed',PAIRS[i]===pairOn)); lifted=null; recolourEmphasis(); syncFourBox(); }; ps.append(b); }
+    box.append(ps,make('p',{className:'hint',id:'pairHint'})); syncFourBox();
+  }else if(scheme==='degree'){
+    list.append(legendRow('Under 5',0,null)); ['5 sides','6 sides','7 sides','8 sides','9 sides','10 or more'].forEach((l,i)=>list.append(legendRow(l,i+1,i+1)));
+    list.append(legendRow('Ocean',-2,0)); box.append(list);
+    const sw=make('label',{className:'switch'},'Colour the ocean by its sides too'), c=make('input',{type:'checkbox',checked:oceanBySides}); c.onchange=()=>{ oceanBySides=c.checked; recolour(); }; sw.append(c); box.append(sw);
+  }else if(scheme==='age'||scheme==='depth'){
+    const r=make('div',{className:'ramp',id:'rampBar'}); box.append(r,make('div',{className:'ends'},scheme==='age'?'<span>First</span><span>Latest</span>':'<span>Deep inland</span><span>On the coast</span>'));
+    const f=make('label',{className:'field'},'Bands'), i=make('input',{type:'range',min:1,max:10,step:1,value:rampBands||1}), o=make('output');
+    const show=()=>{ o.textContent=rampBands>1?rampBands:'smooth'; }; i.oninput=()=>{ rampBands=+i.value>1?+i.value:0; show(); drawRamp(); recolour(); }; show(); f.append(i,o); f.style.gridTemplateColumns='104px 1fr 52px'; box.append(f);
+    const sw=make('label',{className:'switch'},'Reverse'), c=make('input',{type:'checkbox',checked:rampFlip}); c.onchange=()=>{ rampFlip=c.checked; drawRamp(); recolour(true); }; sw.append(c); box.append(sw);
+    list.append(legendRow('Ocean',-2,0)); list.style.marginTop='8px'; box.append(list); drawRamp();
+  }else if(scheme==='mosaic'){
+    for(let i=1;i<7;i++) list.append(legendRow('Colour '+i,i,i)); list.append(legendRow('Ocean',-2,0)); box.append(list);
+    const acts=make('div',{className:'rowbtn'}); acts.append(make('button',{className:'btn',textContent:'Scatter again',onclick:()=>{ for(const f of faces) f.mos=0; recolour(true); syncLegend(); }})); box.append(acts);
+  }else{
+    list.append(legendRow('Ocean',-2,0)); box.append(list);
+    const acts=make('div',{className:'rowbtn'}); acts.append(make('button',{className:'btn',textContent:'Clear all paint',onclick:clearPaint})); box.append(acts);
+  }
+  syncLegend();
+}
+function clearPaint(){ oneStroke(()=>{ for(const r of [...faces,ocean]) put(r,'color',null); }); recolour(true); }
+function drawRamp(){ syncPalette(); const r=$('rampBar'); if(!r) return; const stops=[]; for(let i=0;i<=40;i++) stops.push(rgbHex(rampAt(i/40))+` ${i*2.5}%`); r.style.background=`linear-gradient(90deg,${stops})`; }
+function syncLegend(){
+  if(!legendRows.length) return;
+  const n=new Map(); for(const f of faces){ const c=classOf(f); n.set(c,(n.get(c)||0)+1); }
+  if(scheme==='four') n.set(ocean.c4,(n.get(ocean.c4)||0)+1);
+  for(const r of legendRows){ const k=r.cls===-2?null:n.get(r.cls)||0;
+    r.n.textContent=k===null?`${fmt(coast.length)} sides`:fmt(k); if(k!==null) r.row.style.setProperty('--w',(k/(faces.length+1)*100).toFixed(1)+'%');
+    if(scheme==='degree'&&r.cls===0) r.row.hidden=!k; }
+}
+
+/* ---------- the four-colour box ---------- */
+let solveNote='';
+function syncFourBox(){
+  if(scheme!=='four'||!$('fourStatus')) return;
+  const s=$('fourStatus'), {clash,todo,failed}=fourState, total=faces.length+1;
+  s.className='status'+(failed||clash?' bad':todo?' todo':'');
+  s.firstChild.textContent = failed ? 'No colouring found this time. Try again.'
+    : clash&&todo ? `${fmt(clash)} ${clash===1?'border':'borders'} between equals, ${fmt(todo)} regions still blank.`
+    : clash ? `${fmt(clash)} ${clash===1?'border lies':'borders lie'} between equal colours.`
+    : todo ? `No clashes so far, ${fmt(todo)} regions still blank.`
+    : `${fmt(total)} regions, four colours, every border between two different ones.${solveNote}`;
+  $('fourSolve').textContent=clash||todo?'Finish it for me':'Find another';
+  $('fourProper').checked=proper;
+  const h=$('pairHint'); if(!pairOn){ h.textContent='Pick two colours to see the chains they form. Click a chain to trade its colours.'; return; }
+  const G=graph(), c=readFour(G), seen=new Uint8Array(G.N); let chains=0,big=0;
+  for(let v=0;v<G.N;v++) if(!seen[v]&&pairOn.includes(c[v])){ const l=chain(G,c,[v],...pairOn); for(const w of l) seen[w]=1; chains++; big=Math.max(big,l.length); }
+  h.textContent=`${fmt(chains)} ${chains===1?'chain':'chains'} in ${'ABCD'[pairOn[0]]} and ${'ABCD'[pairOn[1]]}, the longest with ${fmt(big)} regions. Click one to trade its colours.`;
+}
+function solveClick(){
+  const before=new Map([...faces,ocean].map(r=>[r,r.c4])), partial=fourState.clash||fourState.todo, G=graph(), t=performance.now();
+  const was=proper, c=partial?finishBest(G,readFour(G)):solveAll(G); if(c) writeFour(c);
+  proper=true; fourSeen=''; ensureFour();
+  const ms=performance.now()-t; let changed=0; const list=[];
+  for(const [r,a] of before) if(r.c4!==a){ if(a>=0) changed++; list.push([r,a,r.c4]); }
+  if(list.length){ undoStack.push({key:'c4',list,proper:[was,true]}); redoStack.length=0; }
+  solveNote=partial ? (changed?` ${fmt(changed)} of yours had to change.`:' All of yours were kept.') : ` Found in ${Math.max(1,Math.round(ms))} ms.`;
+  recolour(true); syncTools(); syncFourBox(); syncLegend();
+}
+function clearFour(){ const was=proper; proper=false; oneStroke(()=>{ for(const f of faces) put(f,'c4',-1); }); if(was&&undoStack.length) undoStack[undoStack.length-1].proper=[true,false]; solveNote=''; fourSeen=''; pairOn=null; recolour(true); setTool('paint'); buildLegend(); }
+function setProper(on){ proper=on; solveNote=''; fourSeen=''; recolour(); syncTools(); syncFourBox(); syncLegend(); }
+
+/* ---------- palettes ---------- */
+function setSlot(i,hex){ pal.slots[i]=hex; pal.edited=true; syncPalette(); drawRamp(); recolour(); syncPalettes(); remember(); }
+function usePalette(p){ pal.name=p.name; pal.slots=p.slots.slice(); pal.edited=false; syncPalette(); recolour(true); buildLegend(); syncPalettes(); remember(); }
+function syncPalettes(){ for(const b of $('palettes').querySelectorAll('.pal')) { const on=!pal.edited&&b.dataset.name===pal.name; b.setAttribute('aria-checked',on); b.tabIndex=on||pal.edited?0:-1; } }
+function buildPalettes(){
+  const box=$('palettes'); box.replaceChildren();
+  const add=(p,own)=>{ const w=make('div',{className:'palwrap'}), b=make('button',{className:'pal',role:'radio',title:p.name},`<i>${p.slots.map(c=>`<b style="background:${c}"></b>`).join('')}</i><span>${esc(p.name)}</span>`);
+    b.dataset.name=p.name; b.onclick=()=>usePalette(p); w.append(b);
+    if(own){ const d=make('button',{className:'del',title:`Delete ${p.name}`,'aria-label':`Delete ${p.name}`},icon('bin')); d.onclick=()=>{ saved=saved.filter(q=>q!==p); buildPalettes(); remember(); }; w.append(d); }
+    box.append(w); };
+  saved.forEach(p=>add(p,true)); PALETTES.forEach(p=>add(p,false)); syncPalettes();
+}
+$('palShuffle').onclick=()=>{ const s=pal.slots, from=1; for(let i=6;i>from;i--){ const j=from+((Math.random()*(i-from+1))|0); [s[i],s[j]]=[s[j],s[i]]; } pal.edited=true; syncPalette(); recolour(true); buildLegend(); syncPalettes(); remember(); };
+$('palRandom').onclick=()=>{ usePaletteDraft(mixPalette()); };
+function usePaletteDraft(slots){ pal.slots=slots; pal.name='New mix'; pal.edited=true; syncPalette(); recolour(true); buildLegend(); syncPalettes(); remember(); }
+function mixPalette(){              // hues fanned out from a warm or cool lead, lightness deliberately uneven, sea first
+  const lch=(L,C,h)=>labRGB([L,C*Math.cos(h*Math.PI/180),C*Math.sin(h*Math.PI/180)]), r=(a,b)=>a+Math.random()*(b-a);
+  let best=null, score=-1;
+  for(let t=0;t<60;t++){
+    const sea=r(185,275), lead=sea+180+r(-45,45), fan=r(38,95), paleSea=Math.random()<.25;
+    const c=[lch(paleSea?r(.86,.93):r(.34,.52),paleSea?r(.02,.05):r(.06,.10),sea), lch(r(.84,.92),r(.05,.11),lead+r(-20,40)), lch(r(.62,.72),r(.13,.19),lead-fan*.4),
+      lch(r(.34,.46),r(.09,.15),lead-fan*1.5), lch(r(.74,.82),r(.11,.16),lead+fan), lch(r(.70,.80),r(.05,.10),sea-r(30,80)), lch(r(.28,.38),r(.03,.08),sea+r(10,60))];
+    let m=9; for(let i=0;i<4;i++) for(let j=0;j<i;j++) m=Math.min(m,labGap(c[i],c[j]));
+    if(m>score){ score=m; best=c; }
+  }
+  return best.map(rgbHex);
+}
+$('palSave').onclick=()=>{ let n=1; while(saved.some(p=>p.name==='Mine '+n)) n++; const p={name:'Mine '+n,slots:pal.slots.slice()}; saved.unshift(p); pal.name=p.name; pal.edited=false; buildPalettes(); remember(); say(`Saved as “${p.name}”.`); };
+
+/* ---------- finish pane ---------- */
+function segment(box,options,get,setIt){ const m=new Map(); for(const k in options){ const b=make('button',{role:'radio',textContent:options[k].label}); b.onclick=()=>{ setIt(k); radio(box,m,x=>x===get()); }; m.set(k,b); box.append(b); } const sync=()=>radio(box,m,x=>x===get()); sync(); return sync; }
+const syncScene=segment($('sceneSeg'),SCENES,()=>look.scene,k=>{ look.scene=k; applyLook(); });
+const syncBorder=segment($('borderSeg'),BORDERS,()=>look.border,k=>{ look.border=k; applyLook(); recolour(); });
+$('taitBox').innerHTML='<div class="tait">'+['A with B, C with D','A with C, B with D','A with D, B with C'].map((t,i)=>`<div><i style="background:${rgbHex(TAIT[i])}"></i>${t}</div>`).join('')+'</div><p class="hint">Each border takes one of three colours from the pair it separates. All three meet at every junction: Tait showed in 1880 that this is the four-colour problem in another form.</p>';
+const SURFACE={inland:['Inland tone',.35,1],relief:['Relief',0,1],light:['Sunlight',0,1],pigment:['Pigment',0,1],shoals:['Shoals',0,1],glass:['See-through',0,1]};
+const sliders=[];
+for(const k in SURFACE){ const [label,lo,hi]=SURFACE[k], f=make('label',{className:'field'},label), i=make('input',{type:'range',min:lo,max:hi,step:.01}), o=make('output'); f.append(i,o); $('surface').append(f); sliders.push([i,o,k,v=>Math.round(v*100)+'%']); }
+sliders.push([$('fWidth'),$('fWidth').nextElementSibling,'width',v=>v.toFixed(1)]);
+for(const [i,,k] of sliders) i.oninput=()=>{ look[k]=+i.value; applyLook(); if(k==='inland'||k==='pigment') recolour(); };
+for(const [id,k] of [['fLabels','labels'],['fGrat','grat'],['fRing','ring']]) $(id).onchange=e=>{ look[k]=e.target.checked; applyLook(); };
+$('finishReset').onclick=()=>{ const scene=look.scene; Object.assign(look,LOOK0,{scene}); applyLook(); recolour(); };
+function applyLook(){
+  document.body.dataset.scene=look.scene; syncScene(); syncBorder(); $('taitBox').hidden=look.border!=='tait';
+  $('fWidth').parentElement.style.display=look.border==='none'?'none':'';
+  for(const [i,o,k,show] of sliders){ i.value=look[k]; o.textContent=show(look[k]); }
+  $('fLabels').checked=look.labels; $('fGrat').checked=look.grat; $('fRing').checked=look.ring; dirty=true; remember();
+}
+
+/* ---------- tabs and visibility ---------- */
+const TABS=['Colour','Finish','Export'];
+function openTab(name){ for(const t of TABS){ const on=t===name; $('tab'+t).setAttribute('aria-selected',on); $('tab'+t).tabIndex=on?0:-1; $('pane'+t).hidden=!on; } $('bench').hidden=name!=='Colour'; }
+for(const t of TABS) $('tab'+t).onclick=()=>openTab(t);
+$('tabs').addEventListener('keydown',e=>{ const i=TABS.findIndex(t=>$('tab'+t)===document.activeElement), d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(i<0||!d) return; e.preventDefault(); e.stopPropagation(); const t=TABS[(i+d+3)%3]; openTab(t); $('tab'+t).focus(); });
+const narrow=()=>innerWidth<=760;
+function showStudio(on){ document.body.classList.toggle('solo',!on); (on?$('closeStudio'):$('openStudio')).focus({preventScroll:true}); if(on&&narrow()) setLog(false); }
+$('closeStudio').onclick=()=>showStudio(false); $('openStudio').onclick=()=>showStudio(true);
+
+/* ---------- ship's log ---------- */
+const LOG=[['Under 5 sides','small'],['Pentagons','f5'],['Hexagons','f6'],['Seven or more','above6'],['Junctions','vertices'],['Borders','edges'],['Landlocked regions','internalFaces'],['Most sides on one region','max'],['Moves','moves'],['Fallback triangles','fb']];
+const logCell={};
+for(const [label,k] of LOG){ const dt=make('dt',{textContent:label}), dd=make('dd'); $('logRows').append(dt,dd); logCell[k]=[dt,dd]; }
+const cornerBtns=new Map();
+for(const t of VERTEX_CONFIGURATION_TYPES){ const b=make('button',{className:'chip','aria-pressed':'false'},`<b style="font-weight:600">${[...t].join(' ')}</b><span>0</span>`);
+  b.onclick=()=>{ cornerOn.has(t)?cornerOn.delete(t):cornerOn.add(t); b.setAttribute('aria-pressed',cornerOn.has(t)); dirty=true; }; cornerBtns.set(t,b); $('cornerChips').append(b); }
+function setLog(open){ $('log').classList.toggle('open',open); $('logMore').setAttribute('aria-expanded',open); $('logMore').firstChild.textContent=open?'Less':'Full log'; updateStats(); }
+$('logMore').onclick=()=>setLog(!$('log').classList.contains('open'));
+let statSeen='';
+function updateStats(){
+  const open=$('log').classList.contains('open'), key=version+':'+open; syncControls(); syncLegend(); syncFourBox();
+  if(key===statSeen) return; statSeen=key;
+  $('sF').textContent=fmt(faces.length+1); $('sC').textContent=fmt(coast.length);
+  if(!open) return;
+  const s=shipLogStatistics(), c=s.faceCounts, small=c.f2+c.f3+c.f4;
+  const v={small,f5:c.f5,f6:c.f6,above6:c.above6,vertices:s.vertices,edges:s.edges,internalFaces:s.internalFaces,max:largestFaceDegree(),moves,fb:fallbackCount};
+  for(const [,k] of LOG) logCell[k][1].textContent=fmt(v[k]);
+  for(const k of ['small','fb']) for(const e of logCell[k]) e.hidden=!v[k];
+  for(const [t,b] of cornerBtns) b.lastChild.textContent=fmt(s.vertexCounts[t]);
+  const inv=$('sInv'); if(moves===0){ inv.textContent='needs a second region'; inv.className=''; } else{ inv.textContent=invOK?'= 6 ✓':`= ${sumLand-coast.length} ✗`; inv.className=invOK?'ok':'bad'; }
+}
+
+/* ---------- growth controls ---------- */
+let intro=null, runShown='';
+function syncControls(){
+  const done=full&&!closing, state=done?'done':running?'pause':'play', run=$('btnRun');
+  run.disabled=done; if(state!==runShown){ runShown=state; run.innerHTML=icon(state); run.title={play:'Grow (space)',pause:'Pause (space)',done:'The globe is full'}[state]; run.setAttribute('aria-label',run.title); }
+  $('btnPrev').disabled=logIdx<=0; $('btnNext').disabled=!canStepForward(); $('largeOcean').disabled=closing;
+  const f5=closeDone?closeF5Candidate():null, b=$('btnClose');
+  b.disabled=closing||moves===0||(closeDone&&f5.index<0); b.textContent=closing?'Closing':closeDone?'Ocean to 5 sides':'Close map';
+  b.title=closeDone ? f5.reason||`Add one region with ${coast.length-1} sides, leaving the ocean a pentagon` : 'Give every region at least five sides, ocean included';
+}
+function toggleRun(){ intro=null; if(full&&!closing) return; running=!running; syncControls(); }
+function manualStep(back){ intro=null; running=false; $('toast').classList.remove('show'); if(back?stepBack():stepForward()) updateStats(); syncControls(); }
+function restart(){ intro=null; $('toast').classList.remove('show'); undoStack.length=redoStack.length=0; closeRegion(); hovered=null; cornersSeen=-1; solveNote=''; reset(); proper=true; follow=true; syncTools(); syncAll(); updateStats(); }
+$('btnRun').onclick=toggleRun; $('btnReset').onclick=restart; $('btnPrev').onclick=()=>manualStep(true); $('btnNext').onclick=()=>manualStep(false);
+$('btnClose').onclick=()=>{
+  if(closing||moves===0) return; intro=null;
+  if(closeDone){                       // one final face of C-1 sides leaves the ocean a pentagon
+    const c=closeF5Candidate(); if(c.index<0) return;
+    dropFuture(); execStandardMove(c.index,c.k); finishClose(); moveLog.push(snapshot()); if(moveLog.length>LOG_MAX) moveLog.shift(); logIdx=moveLog.length-1; updateStats(); return;
+  }
+  dropFuture(); closingMaximizeOcean=$('largeOcean').checked; closing=true; running=true; syncControls();   // closing replaces any growth recorded ahead
+};
+$('btnFrame').onclick=()=>setFollow(!follow); $('btnSpin').onclick=()=>{ spinning=!spinning; $('btnSpin').setAttribute('aria-pressed',spinning); };
+$('reach').oninput=()=>{ reach=+$('reach').value; $('reachOut').textContent=['1','ring','2 rings','3 rings','4 rings'][reach]; }; $('reachField').style.gridTemplateColumns='104px 1fr 48px'; $('reachOut').textContent='1';
+
+/* ---------- the card for one region ---------- */
+let regionCardFor=null;
+function openRegion(r,x,y){
+  regionCardFor=chosen=r; const box=$('region'), four=scheme==='four', n=r===ocean?coast.length:r.n;
+  const G=graph(), i=idxOf(r), near=[...new Set(G.nbr.slice(G.off[i],G.off[i+1]))].map(regionByIdx);
+  const sides=near.map(o=>o===ocean?'the ocean':o.n).slice(0,9);
+  box.replaceChildren(make('h3',{textContent:r===ocean?'The ocean':`Region ${fmt(i+1)}`}),
+    make('p',{textContent:`${n} sides, ${r===ocean?'never buried':r.sealed?'landlocked':'on the coast'}`}));
+  if(r!==ocean) box.append(make('p',{textContent:`Neighbours with ${sides.join(', ')}${near.length>9?' and more':''}`.replace('with the ocean','the ocean')}));
+  const inks=make('div',{className:'inks'});
+  const wear=k=>{ const t=tool,o=ink; tool='paint'; const rr=reach; reach=0; ink=k; oneStroke(()=>applyTool(r)); tool=t; ink=o; reach=rr; openRegion(r); };
+  for(let k=0;k<(four?4:7);k++){ const on=r[layer()]===k, b=make('button',{className:'ink','aria-label':`Colour ${four?'ABCD'[k]:k+1}`,'aria-checked':on,role:'radio'}); b.style.setProperty('--c',`var(--s${k})`); b.onclick=()=>wear(k); inks.append(b); }
+  if(!four){ const b=make('span',{className:'ink custom','aria-checked':typeof r.color==='string',role:'radio'}), c=make('input',{type:'color',value:rgbHex(flatColour(r,i)),'aria-label':'Any colour'}); b.style.setProperty('--c',typeof r.color==='string'?r.color:customInk);
+    c.onchange=()=>{ customInk=c.value; buildInks(); wear('custom'); }; b.append(c); inks.append(b); }
+  box.append(inks);
+  if(four) box.append(make('p',{style:'margin-top:8px',textContent:proper?'A new colour trades along the whole chain.':'Free painting is on.'}));
+  else if(r.color!=null) { const row=make('div',{className:'rowbtn'}); row.append(make('button',{className:'btn',textContent:'Back to the scheme',onclick:()=>{ oneStroke(()=>put(r,'color',null)); recolour(); openRegion(r); }})); box.append(row); }
+  if(x!==undefined){ box.hidden=false; const w=box.offsetWidth, h=box.offsetHeight; box.style.left=clamp(x+16,8,innerWidth-w-8)+'px'; box.style.top=clamp(y-20,8,innerHeight-h-8)+'px'; }
+  dirty=true;
+}
+function closeRegion(){ if(!regionCardFor) return; regionCardFor=chosen=null; $('region').hidden=true; dirty=true; }
+
+/* ============================================================
+   POINTER AND KEYBOARD
+   ============================================================ */
+let follow=true, spinning=false, glide=null, drift=null;     // glide: camera on its way somewhere; drift: a flick dying out
+function setFollow(on){ follow=on; if(on) glide=null; $('btnFrame').setAttribute('aria-pressed',on); }
+function ballVec(x,y){             // the pointer as a point on the globe; off the globe it holds on at the limb
+  const X=(x-cam.x)/(cam.s*Rs), Y=(y-cam.y)/(cam.s*Rs), rr=X*X+Y*Y;
+  if(rr<=1) return [X,Y,Math.sqrt(1-rr)]; const d=Math.sqrt(rr); return [X/d,Y/d,0];
+}
+const CLICK_SLOP=4, CLICK_MS=500, fingers=new Map();
+let drag=null, pinch=null, spaceDown=false, lastPaint=null;
+function startTurn(e,moved=false){ drag={id:e.pointerId,from:ballVec(e.clientX,e.clientY),cam:camGet(),x:e.clientX,y:e.clientY,t:performance.now(),moved,last:null}; drift=null; over.classList.add('grabbing'); }
+function paintAlong(x,y){          // regions can be two pixels thin, so walk the path instead of sampling its ends
+  if(scheme==='four' && proper && stroke.map.size) return;   // one chain per press: a second trade could undo the first
+  const from=lastPaint||{x,y}, n=Math.max(1,Math.ceil(Math.hypot(x-from.x,y-from.y)/2.5));
+  for(let i=1;i<=n && !(scheme==='four' && proper && stroke.map.size);i++){ const r=regionAt(from.x+(x-from.x)*i/n,from.y+(y-from.y)*i/n);
+    if(r && r!==stroke.last){ if(r===ocean && stroke.last) { stroke.last=r; continue; } stroke.last=r; applyTool(r); } }   // a stroke that runs off the coast doesn't flood the ocean
+  lastPaint={x,y};
+}
+over.addEventListener('contextmenu',e=>e.preventDefault());
+over.addEventListener('pointerdown',e=>{
+  over.setPointerCapture(e.pointerId); over.focus({preventScroll:true}); closeRegion(); $('tip').hidden=true;
+  if(e.pointerType==='touch'){ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(fingers.size===2){ if(stroke){ endStroke(false); lastPaint=null; } drag=null; pinch=pinchNow(); return; } if(fingers.size>2) return; }
+  const paints=tool!=='turn' && e.button===0 && !spaceDown && regionAt(e.clientX,e.clientY);
+  if(paints){ if(tool==='pick'){ applyTool(paints); return; } beginStroke(); lastPaint=null; paintAlong(e.clientX,e.clientY); }
+  else startTurn(e);
+});
+function pinchNow(){ const [a,b]=fingers.values(); return {d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}; }
+over.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){ if(!fingers.has(e.pointerId)) return; fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(fingers.size===2 && pinch){ const p=pinchNow(); setFollow(false); const from=ballVec(pinch.x,pinch.y); zoomTo(zoom*p.d/pinch.d); camSet(camMul(rotBetween(from,ballVec(p.x,p.y)),camGet())); pinch=p; return; } }
+  if(stroke){ paintAlong(e.clientX,e.clientY); return; }
+  if(drag && e.pointerId===drag.id){
+    if(!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>CLICK_SLOP){ drag.moved=true; setFollow(false); glide=null; }
+    if(!drag.moved) return;
+    const before=camGet(); camSet(camMul(rotBetween(drag.from,ballVec(e.clientX,e.clientY)),drag.cam));
+    const a=axisAngle(camMul(camGet(),transpose(before))), t=performance.now(), dt=Math.max(4,t-(drag.lt||t-16)); drag.lt=t; drag.last={k:a.k,w:a.angle/dt,t};
+    return;
+  }
+  if(e.pointerType!=='touch') hover(e.clientX,e.clientY);
+});
+function pointerEnd(e,cancel){
+  if(e.pointerType==='touch'){ if(!fingers.delete(e.pointerId)) return; if(pinch){ pinch=null; const [id,p]=fingers.entries().next().value||[]; if(p) startTurn({pointerId:id,clientX:p.x,clientY:p.y},true); return; } }
+  if(stroke){ endStroke(!cancel); lastPaint=null; return; }
+  if(!drag||e.pointerId!==drag.id) return;
+  const d=drag; drag=null; over.classList.remove('grabbing'); if(cancel) return;
+  if(!d.moved){ if(performance.now()-d.t<CLICK_MS && e.button===0){ const r=regionAt(e.clientX,e.clientY);
+      if(r && pairOn && proper && pairOn.includes(r.c4)) oneStroke(()=>{ const c=chainFor(r); for(const i of c.list){ const o=regionByIdx(i); put(o,'c4',o.c4===c.a?c.b:c.a); } fourStamp++; recolour(); });
+      else if(r && tool==='turn') openRegion(r,e.clientX,e.clientY); } }
+  else if(d.last && performance.now()-d.last.t<60 && !calm && Math.abs(d.last.w)>2e-5) drift={k:d.last.k,w:clamp(d.last.w,-.006,.006)};
+}
+over.addEventListener('pointerup',e=>pointerEnd(e,false)); over.addEventListener('pointercancel',e=>pointerEnd(e,true));
+over.addEventListener('pointerleave',()=>setHover(null));
+function hover(x,y){ const r=regionAt(x,y); setHover(r); const t=$('tip'); if(!r||regionCardFor){ t.hidden=true; return; }
+  t.textContent=r===ocean?`Ocean, ${coast.length} sides`:`${r.n} sides${r.sealed?'':', coastal'}`; t.hidden=false; t.style.left=Math.min(x+15,innerWidth-t.offsetWidth-6)+'px'; t.style.top=Math.min(y+17,innerHeight-34)+'px'; }
+function setHover(r){ if(r===hovered) return; hovered=r; if(!r) $('tip').hidden=true; const p=previewOf(r); if(p||lifted){ lifted=p; recolourEmphasis(); } dirty=true; }
+function zoomTo(z){ zoom=clamp(z,ZOOM_MIN,ZOOM_MAX); layout(); dirty=true; }
+over.addEventListener('wheel',e=>{ e.preventDefault(); setFollow(false); glide=null; drift=null; closeRegion();
+  const rate=e.ctrlKey?.009:.0014, from=ballVec(e.clientX,e.clientY), onGlobe=from[2]>.15; zoomTo(zoom*Math.exp(-clamp(e.deltaY,-240,240)*rate));
+  if(onGlobe && zoom>1.05) camSet(camMul(rotBetween(from,ballVec(e.clientX,e.clientY)),camGet()));   // the point under the pointer stays put
+},{passive:false});
+over.addEventListener('dblclick',e=>{ if(tool!=='turn') return; const p=toPlanar(e.clientX,e.clientY); if(!p) return; closeRegion(); setFollow(false);
+  const sp=Math.sin(p.r/Rs), u=[sp*Math.cos(p.a),sp*Math.sin(p.a),Math.cos(p.r/Rs)]; glide={cam:camMul(rotBetween(camApply(u),[0,0,1]),camGet()),zoom:clamp(zoom*2.4,ZOOM_MIN,ZOOM_MAX)}; });
+addEventListener('pointerdown',e=>{ if(regionCardFor && !$('region').contains(e.target) && e.target!==over) closeRegion(); });
+addEventListener('keydown',e=>{
+  const typing=e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement, k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&k==='z'&&!e.altKey){ e.preventDefault(); timeTravel(!e.shiftKey); return; }
+  if((e.metaKey||e.ctrlKey)&&k==='y'){ e.preventDefault(); timeTravel(false); return; }
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(k==='escape'){ if(document.body.classList.contains('bare')) document.body.classList.remove('bare'); else if(regionCardFor) closeRegion(); else if(pairOn){ pairOn=null; buildLegend(); recolourEmphasis(); } else setTool('turn'); return; }
+  if(typing && e.target.type!=='checkbox') return;
+  if(k===' '){ if(e.target instanceof HTMLButtonElement||typing) return; e.preventDefault(); if(!e.repeat){ spaceDown=performance.now(); over.classList.add('grabbing'); } return; }
+  if(k==='arrowleft'){ e.preventDefault(); manualStep(true); } else if(k==='arrowright'){ e.preventDefault(); manualStep(false); }
+  else if(k==='f') setFollow(!follow);
+  else if(k==='h'){ document.body.classList.toggle('bare'); say('Panels hidden. Press H to bring them back.'); }
+  else if(/^[1-7]$/.test(k)&&inkBtns.has(+k-1)) setInk(+k-1);
+  else for(const t in TOOLS) if(TOOLS[t].key===k) setTool(t);
+});
+addEventListener('keyup',e=>{ if(e.key!==' '||!spaceDown) return; const held=performance.now()-spaceDown; spaceDown=false; if(!drag) over.classList.remove('grabbing'); if(held<260 && !drag) toggleRun(); });   // tap to run, hold to turn
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+function save(blob,name){ const a=make('a',{href:URL.createObjectURL(blob),download:name}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function exportView(S){ const u=S/900; return {w:S,h:S,u,cx:S/2,cy:S/2,s:(S/2-46*u)/Rs*zoom,live:false}; }
+$('exPng').onclick=()=>{
+  const v=$('pngSize').value, max=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE)), free=freeRect();
+  const keep=view; view=v==='view' ? {w:Math.round(free.w*2),h:Math.round(free.h*2),u:2,cx:free.w,cy:free.h,s:cam.s*2,live:false} : exportView(Math.min(+v,max));
+  const out=make('canvas'); out.width=view.w; out.height=view.h;
+  try{ draw($('pngClear').checked?1:0); const c=out.getContext('2d'); c.drawImage(glc,0,0); c.drawImage(over,0,0); } finally{ view=keep; dirty=true; }
+  out.toBlob(b=>b?(save(b,'waterworld.png'),say(`Saved waterworld.png, ${out.width} by ${out.height} pixels.`)):say('The browser could not make a picture this large. Try a smaller size.'),'image/png');
+};
+class SvgPath{ constructor(){ this.d=[]; } moveTo(x,y){ this.d.push('M'+x.toFixed(2)+' '+y.toFixed(2)); } lineTo(x,y){ this.d.push('L'+x.toFixed(2)+' '+y.toFixed(2)); } closePath(){ this.d.push('Z'); } toString(){ return this.d.join(''); } }
+function svgText(){
+  const keep=view, S=1000; view=exportView(S);
+  try{
+    const R=Rs*view.s, sc=SCENES[look.scene], groups=new Map(), tait=look.border==='tait';
+    faces.forEach((f,i)=>{ if(!facing(f)) return; const c=rgbHex(mix([colTo[i*3],colTo[i*3+1],colTo[i*3+2]],sc.paper,tait?.5:0)); if(!groups.has(c)) groups.set(c,new SvgPath()); trace(outlineOf(f),groups.get(c),true); });
+    const line=(P,c,w,o=1)=>`<path d="${P}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+    const px=view.s/view.u, w=Math.min(look.width,px*DELTA*.34+.12)*view.u; let borders='';
+    if(tait){ const P=[0,1,2,3].map(()=>new SvgPath()); const kind=(x,y)=>x<0||y<0?0:x^y;
+      for(const f of faces) for(const e of f.interior) if(e.fwd) trace(ptsOf(e),P[kind(f.c4,e.other.c4)]); for(const e of coast) trace(ptsOf(e),P[kind(e.face.c4,ocean.c4)]);
+      P.forEach((p,k)=>{ if(p.d.length) borders+=line(p,rgbHex(k?TAIT[k-1]:sc.bad),(w*1.4).toFixed(2)); });
+    }else if(look.border!=='none'){ const p=new SvgPath(); for(const f of faces) trace(f.geo.O,p); borders=line(p,rgbHex(BORDERS[look.border].rgb),w.toFixed(2),BORDERS[look.border].alpha); }
+    const shore=new SvgPath(); for(const e of coast) trace(ptsOf(e),shore);
+    const disc=`<circle cx="${S/2}" cy="${S/2}" r="${R.toFixed(2)}"`, a=(.55*look.light).toFixed(2);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">\n<defs><clipPath id="g">${disc}/></clipPath><radialGradient id="s" cx=".34" cy=".3" r=".82"><stop offset=".35" stop-color="#06202a" stop-opacity="0"/><stop offset="1" stop-color="#06202a" stop-opacity="${a}"/></radialGradient></defs>\n`
+      +($('pngClear').checked?'':`<rect width="${S}" height="${S}" fill="${rgbHex(mix(...sc.bg,.4))}"/>\n`)+`${disc} fill="${rgbHex(seaTo)}"/>\n<g clip-path="url(#g)">\n`
+      +[...groups].map(([c,p])=>`<path d="${p}" fill="${c}" stroke="${c}" stroke-width=".35"/>`).join('\n')+'\n'+borders+line(shore,rgbHex(sc.coast),(1.5*view.u).toFixed(2))+`</g>\n${disc} fill="url(#s)"/>\n</svg>\n`;
+  } finally{ view=keep; dirty=true; }
+}
+$('exSvg').onclick=()=>{ save(new Blob([svgText()],{type:'image/svg+xml'}),'waterworld.svg'); say('Saved waterworld.svg.'); };
+/* Same file as the original program: faces in creation order, each a list of directed edges, vertices
+   numbered as first met, the ocean last and running the other way round. */
+function mapData(){
+  const ids=new Map(), id=v=>{ if(!ids.has(v)) ids.set(v,ids.size); return ids.get(v); }, ring=l=>l.map((v,i)=>[v,l[(i+1)%l.length]]);
+  const data=faces.map(f=>ring(f.vertices.map(id))); data.push(ring(coast.map(e=>id(e.a)).reverse())); return data;
+}
+$('exMap').onclick=()=>{ save(new Blob([JSON.stringify(mapData())],{type:'application/json'}),'waterworld-vertices.json'); say('Saved waterworld-vertices.json.'); };
+function colouringData(){
+  const four=scheme==='four', all=[...faces,ocean];
+  return {scheme,palette:pal.slots.slice(0,four?4:7),colors:all.map((r,i)=>four?(r.c4<0?null:r.c4):rgbHex(flatColour(r,i))),faces:mapData()};
+}
+$('exColours').onclick=()=>{ save(new Blob([JSON.stringify(colouringData())],{type:'application/json'}),'waterworld-colouring.json'); say('Saved waterworld-colouring.json.'); };
+
+/* ============================================================
+   LAYOUT AND LOOP
+   ============================================================ */
+function freeRect(){               // the part of the window the globe can have to itself
+  const solo=document.body.classList.contains('solo')||document.body.classList.contains('bare'), st=$('studio'), dock=document.body.classList.contains('bare')?0:$('transport').offsetHeight+16;
+  if(narrow()) return {w:innerWidth,h:innerHeight-dock-(solo?0:st.offsetHeight+8)};
+  return {w:innerWidth-(solo?0:st.offsetWidth+16),h:innerHeight-dock};
+}
+const seat={x:0,y:0,r:0};
+function layout(now=false){
+  const f=freeRect(), k=now||calm?1:.16, tx=f.w/2, ty=f.h/2+(narrow()?14:4), tr=Math.max(60,Math.min(f.w/2,f.h/2)-(look.ring?46:20));
+  if(narrow()) document.documentElement.style.setProperty('--dock-h',$('transport').offsetHeight+'px');
+  const gap=Math.abs(tx-seat.x)+Math.abs(ty-seat.y)+Math.abs(tr-seat.r);
+  if(gap>.05){ const q=gap<.6?1:k; seat.x+=(tx-seat.x)*q; seat.y+=(ty-seat.y)*q; seat.r+=(tr-seat.r)*q; dirty=true; }
+  cam.x=seat.x; cam.y=seat.y; cam.s=seat.r/Rs*zoom;
+}
+function syncView(){ const d=Math.min(2,devicePixelRatio||1); view={w:Math.round(innerWidth*d),h:Math.round(innerHeight*d),u:d,cx:cam.x*d,cy:cam.y*d,s:cam.s*d,live:true}; }
+addEventListener('resize',()=>{ layout(true); dirty=true; });
+let syncedVersion=-1;
+function syncAll(){                // everything that depends on the map itself
+  if(syncedVersion===version) return; syncedVersion=version;
+  faces.forEach((f,i)=>{ f.idx=i; }); syncMeshes();
+  if(hovered&&hovered!==ocean&&faces[hovered.idx]!==hovered){ hovered=null; lifted=null; }
+  if(regionCardFor&&regionCardFor!==ocean&&faces[regionCardFor.idx]!==regionCardFor) closeRegion();
+  recolour();
+}
+function followPose(){             // near the seed at first, easing back until the whole globe is in view
+  let z=clamp(.62/Math.sin(Math.min(maxR/Rs,1.4)),1,5); if(z<1.4) z=1+(z-1)**2/.4;   // settle on the whole globe, ring included
+  const t=Math.asin(Math.min(.47,.1/z+.37*clamp(2-z,0,1)));
+  const a=Math.atan2(m1,m0)-0, spin=[Math.cos(a),Math.sin(a),0, -Math.sin(a),Math.cos(a),0, 0,0,1];
+  return {zoom:z,cam:camMul([1,0,0, 0,Math.cos(t),-Math.sin(t), 0,Math.sin(t),Math.cos(t)],spin)};
+}
+function moveCamera(dt){
+  const goal=follow&&!drag?followPose():glide;
+  if(goal){ const k=1-Math.exp(-dt*(glide?7:3.2)), a=axisAngle(camMul(goal.cam,transpose(camGet()))), dz=Math.log(goal.zoom/zoom);
+    if(Math.abs(a.angle)>4e-4||Math.abs(dz)>4e-4){ const q=calm?1:k; camSet(camMul(rotAxis(a.k,a.angle*q),camGet())); zoom*=Math.exp(dz*q); dirty=true; } else if(glide) glide=null; }
+  if(drift){ camSet(camMul(rotAxis(drift.k,drift.w*dt*1000),camGet())); drift.w*=Math.exp(-dt*3.4); if(Math.abs(drift.w)<1.5e-5) drift=null; }
+  if(spinning&&!drag&&!stroke){ camSet(camMul(camGet(),rotAxis([0,0,1],-dt*.16))); }
+}
+const FRAME_BUDGET_MS=12; let last=performance.now(), acc=0, statT=0, tidyT=0;
+function frame(now){
+  const dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now;
+  if(intro){                         // the opening: a quick first island, then stop and hand over the brush
+    for(let i=0;i<Math.max(1,faces.length/70|0)&&intro;i++){ if(!stepForward()||faces.length>=intro){ intro=null; running=false; updateStats(); } }
+  }else if(running&&canStepForward()){
+    const pace=+$('speed').value;
+    if(pace>=40){ const end=performance.now()+FRAME_BUDGET_MS; while(running&&performance.now()<end) if(!stepForward()) break; acc=0; }
+    else{ acc+=dt*pace*2; for(let n=0;running&&acc>=1-1e-9&&n<12;n++){ acc-=1; if(!stepForward()) break; } }
+  }
+  syncAll(); moveCamera(dt); layout(); tickColours(now);
+  tidyT+=dt; if(tidyT>4){ tidyT=0; if(spinning) camTidy(); }
+  if(dirty){ dirty=false; syncView(); draw(); }
+  statT+=dt; if(statT>.3){ statT=0; updateStats(); }
+  requestAnimationFrame(frame);
+}
+function start(){
+  if(!gl){ $('nogl').hidden=false; for(const id of ['log','dock','studio','openStudio']) $(id).hidden=true; return; }
+  initGL(); if(narrow()) document.body.classList.add('solo');
+  syncPalette(); buildPalettes(); applyLook(); reset(); syncAll();
+  setScheme(scheme); layout(true); const p=followPose(); camSet(p.cam); zoom=p.zoom; layout(true);
+  if(calm){ while(faces.length<420&&stepForward()); running=false; } else{ intro=420; running=true; }
+  syncAll(); updateStats(); requestAnimationFrame(frame);
+}
+start();
+</script>
+</body>
+</html>
