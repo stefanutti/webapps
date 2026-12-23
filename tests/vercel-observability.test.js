@@ -6,7 +6,7 @@ const path = require('node:path');
 const pages = [
   'index.html',
   'aikido.html',
-  'split_and_bridge.html',
+  'split_and_bridge-v1.html',
   'waterworld-colonization-v1.html',
 ];
 
