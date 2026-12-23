@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4CT · Split &amp; Bridge v2</title>
+<meta name="description" content="Build cubic plane maps one bridge at a time, watch them settle like soap foam, and color them with four colors.">
+<style>
+  :root{
+    --sans:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --panel-w:324px; --gap:16px;
+  }
+  /* The interface has no color of its own. Whatever is colored on screen is the map. */
+  body[data-theme="film"]{
+    color-scheme:dark;
+    --bg:#14121b; --panel:#1a1824; --raise:#24212f; --line:rgba(236,234,246,.13); --line-2:rgba(236,234,246,.34);
+    --ink:#f0eef7; --ink-2:#aba8bb; --fill:rgba(236,234,246,.07); --fill-2:rgba(236,234,246,.15); --on-ink:#17151f;
+  }
+  body[data-theme="plate"]{
+    color-scheme:light;
+    --bg:#e4e7ec; --panel:#f3f4f7; --raise:#ffffff; --line:rgba(28,26,40,.15); --line-2:rgba(28,26,40,.42);
+    --ink:#1c1a28; --ink-2:#5c596c; --fill:rgba(28,26,40,.05); --fill-2:rgba(28,26,40,.12); --on-ink:#f6f6f9;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font:400 13.5px/1.42 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;
+       display:grid;grid-template-columns:minmax(0,1fr) var(--panel-w)}
+  body.wide{grid-template-columns:minmax(0,1fr) 0}
+  button,input,select{font:inherit;color:inherit}
+  button{background:none;border:0;cursor:pointer}
+  button:disabled{opacity:.36;cursor:default}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  [hidden]{display:none!important}
+  svg.i{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  svg.i .f{fill:currentColor;stroke:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ---------- stage ---------- */
+  #stage{position:relative;min-width:0;overflow:hidden}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+  #cv[data-cursor="edge"]{cursor:crosshair} #cv[data-cursor="grab"]{cursor:grab} #cv[data-cursor="grabbing"]{cursor:grabbing}
+  #cv[data-cursor="point"]{cursor:pointer}
+  #head{position:absolute;top:var(--gap);left:calc(var(--gap) + 4px);pointer-events:none}
+  #head h1{font-weight:500;font-size:25px;line-height:1.1;letter-spacing:-.015em}
+  #counts{color:var(--ink-2);margin-top:5px;font-variant-numeric:tabular-nums}
+  /* once the map is zoomed it can run under the words, so they get a ground of their own */
+  #head,#top,#time{z-index:0}
+  #time{position:relative}
+  #stage.zoomed #head::before,#stage.zoomed #top::before,#stage.zoomed #time::before{content:"";position:absolute;inset:-7px -11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:-1}
+  #stage.zoomed #top::before{inset:-3px}
+  #top{position:absolute;top:var(--gap);right:var(--gap);display:flex;gap:2px}
+  .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;transition:background .15s}
+  .ib:hover:not(:disabled){background:var(--fill-2)}
+  .ib[aria-pressed="true"]{background:var(--fill-2)}
+
+  #rail{position:absolute;left:var(--gap);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;
+        background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:14px;padding:5px}
+  .tool{width:64px;padding:9px 2px 7px;border-radius:10px;display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--ink-2);transition:background .15s,color .15s}
+  .tool:hover{background:var(--fill-2);color:var(--ink)}
+  .tool[aria-checked="true"],.tool[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+  #rail hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+
+  #foot{position:absolute;left:var(--gap);right:var(--gap);bottom:var(--gap);display:grid;gap:10px;justify-items:center;pointer-events:none}
+  #foot>*{pointer-events:auto}
+  #say{max-width:min(500px,100%);text-align:center;text-wrap:balance;color:var(--ink);background:color-mix(in srgb,var(--bg) 78%,transparent);padding:4px 12px;border-radius:9px;min-height:27px;pointer-events:none}
+  #say.quiet{color:var(--ink-2)}
+  #kempe{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+  .pairs{display:flex;gap:4px}
+  .pair{width:36px;height:28px;border-radius:7px;border:1px solid var(--line);padding:3px;display:flex;gap:2px;transition:border-color .15s}
+  .pair i{flex:1;border-radius:3px}
+  .pair:hover{border-color:var(--line-2)}
+  .pair[aria-checked="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px}
+  .seg button{padding:5px 11px;border-radius:7px;color:var(--ink-2);white-space:nowrap}
+  .seg button:hover{color:var(--ink)}
+  .seg button[aria-checked="true"]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+
+  #time{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:min(760px,100%)}
+  #track{position:relative;height:34px}
+  #ticks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+  #track:focus-within #ticks{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+  #where{color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:92px;text-align:left;white-space:nowrap}
+
+  #card{position:absolute;width:218px;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:12px 13px 13px;box-shadow:0 14px 34px -14px rgba(0,0,0,.55)}
+  #card p{color:var(--ink-2);margin:2px 0 10px}
+  #card div{display:flex;gap:6px;flex-wrap:wrap}
+
+  /* ---------- panel ---------- */
+  #panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  body.wide #panel{visibility:hidden}
+  #tabs{display:flex;padding:9px 10px 0;border-bottom:1px solid var(--line);flex:none}
+  #tabs button{flex:1;padding:8px 2px 11px;color:var(--ink-2);font-weight:500;position:relative}
+  #tabs button:hover{color:var(--ink)}
+  #tabs button[aria-selected="true"]{color:var(--ink)}
+  #tabs button[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--ink)}
+  .pane{flex:1;overflow-y:auto;padding:18px 18px 28px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+  .pane section+section{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+  .pane h2{font-size:15.5px;font-weight:600;line-height:1.25;margin-bottom:4px}
+  .pane p{color:var(--ink-2);text-wrap:pretty}
+  .pane p+*{margin-top:12px} .pane h2+:not(p){margin-top:10px}
+  .btn{border:1px solid var(--line-2);border-radius:9px;padding:7px 13px;font-weight:500;white-space:nowrap;transition:background .15s}
+  .btn:hover:not(:disabled){background:var(--fill-2)}
+  .btn.main{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+  .btn.main:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 86%,var(--bg))}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;min-height:34px}
+  #shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #shapes button{border:1px solid var(--line);border-radius:11px;padding:7px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.2;transition:border-color .15s,background .15s}
+  #shapes button:hover{border-color:var(--line-2);background:var(--fill)}
+  #shapes canvas{width:66px;height:66px;display:block}
+  #shapes span{min-height:2.4em;display:grid;place-items:center;text-align:center}
+  .nums{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .nums label,.field{display:grid;gap:4px;color:var(--ink-2);min-width:0}
+  input[type=number],select{width:100%;height:36px;border:1px solid var(--line-2);border-radius:9px;background:var(--raise);padding:0 10px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .pick{display:grid;gap:2px}
+  .pick label{display:grid;grid-template-columns:auto 1fr;gap:0 9px;align-items:baseline;padding:5px 0;cursor:pointer}
+  .pick small{grid-column:2;color:var(--ink-2);font-size:12.5px}
+  input[type=radio],input[type=checkbox]{accent-color:var(--ink)}
+  .slide{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0}
+  .slide output{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .slide input{grid-column:1/-1}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--line-2)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--ink);margin-top:-6px;border:0}
+  input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--line-2)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--ink);border:0}
+  .sw{-webkit-appearance:none;appearance:none;width:38px;height:22px;border-radius:11px;background:var(--fill-2);position:relative;cursor:pointer;flex:none;transition:background .18s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink-2);transition:transform .18s,background .18s}
+  .sw:checked{background:var(--ink)} .sw:checked::after{transform:translateX(16px);background:var(--on-ink)}
+  .ink{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:4px 0}
+  .ink input[type=color]{-webkit-appearance:none;appearance:none;width:30px;height:24px;border:0;border-radius:7px;background:none;padding:0;cursor:pointer}
+  .ink input[type=color]::-webkit-color-swatch-wrapper{padding:0} .ink input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
+  .ink input[type=color]::-moz-color-swatch{border:0;border-radius:7px}
+  .ink i{width:30px;height:8px;border-radius:4px}
+  .ink span:last-child{color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .note{margin-top:10px!important}
+  #euler{display:grid;grid-template-columns:auto auto auto auto auto auto 1fr;align-items:baseline;gap:0 9px;font-variant-numeric:tabular-nums}
+  #euler b{font-weight:500;font-size:27px;letter-spacing:-.02em;line-height:1.15} #euler span{color:var(--ink-2);font-size:20px} #euler small{color:var(--ink-2);font-size:12.5px}
+  #hist{display:grid;gap:2px}
+  .bar{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:8px;width:100%;text-align:left;height:24px;border-radius:6px;padding:0 4px;font-variant-numeric:tabular-nums}
+  .bar:hover,.bar:focus-visible{background:var(--fill-2)}
+  .bar>span:last-child{display:flex;align-items:center;gap:7px}
+  .bar i{height:14px;border-radius:0 4px 4px 0;min-width:3px}
+  .bar em{font-style:normal;color:var(--ink-2)}
+  dl.facts{display:grid;gap:13px} dl.facts dt{font-weight:600} dl.facts dd{color:var(--ink-2);text-wrap:pretty}
+  #drop{position:absolute;inset:12px;border:2px dashed var(--ink);border-radius:18px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--bg) 82%,transparent);pointer-events:none}
+  dialog{margin:auto;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:16px;padding:22px 24px 24px;overflow-y:auto}
+  dialog::backdrop{background:rgba(8,7,12,.55)}
+  dialog h2{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
+  dialog p{color:var(--ink-2);margin-bottom:12px;text-wrap:pretty} dialog p b{color:var(--ink);font-weight:600}
+  dialog table{width:100%;border-collapse:collapse;margin:2px 0 18px} dialog td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top} dialog td:first-child{width:104px}
+  kbd{font:inherit;font-size:12px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
+
+  #sheet{display:none}
+  @media (max-width:820px){
+    :root{--gap:12px}
+    body{grid-template-columns:minmax(0,1fr)}
+    #panel{position:fixed;left:0;right:0;bottom:0;height:min(58dvh,520px);border-left:0;border-top:1px solid var(--line-2);border-radius:18px 18px 0 0;z-index:5;transition:transform .28s cubic-bezier(.3,.8,.3,1),visibility .28s}
+    body.wide #panel{transform:translateY(105%)}
+    #sheet{display:grid;position:absolute;right:8px;top:7px}
+    #tabs{padding-right:52px}
+    #head h1{font-size:20px}
+    #counts{font-size:12.5px;max-width:142px;line-height:1.3}
+    #rail{top:auto;bottom:var(--gap);left:50%;transform:translateX(-50%);flex-direction:row} #rail hr{border-top:0;border-left:1px solid var(--line);margin:6px 3px}
+    .tool{width:58px}
+    #foot{gap:8px;bottom:calc(var(--gap) + 76px)}
+    #where{min-width:0}
+    #kempe{flex-wrap:wrap;justify-content:center;gap:8px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body data-theme="film">
+<main id="stage">
+  <canvas id="cv" tabindex="0" aria-label="The map. Use Bridge by number in the Build tab to work without a pointer."></canvas>
+  <header id="head"><h1>Split &amp; Bridge</h1><div id="counts"></div></header>
+  <div id="top">
+    <button class="ib" id="undo" aria-label="Undo" title="Undo (Cmd or Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
+    <button class="ib" id="redo" aria-label="Redo" title="Redo (Shift Cmd or Ctrl Z)"><svg class="i"><use href="#i-redo"/></svg></button>
+    <button class="ib" id="fit" aria-label="Fit the map in view" title="Fit the map in view (F)"><svg class="i"><use href="#i-fit"/></svg></button>
+    <button class="ib" id="help" aria-label="Help" title="Help (?)"><svg class="i"><use href="#i-help"/></svg></button>
+    <button class="ib" id="wide" aria-label="Show or hide the panel" title="Show or hide the panel (P)" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
+  </div>
+  <div id="rail">
+    <div role="radiogroup" aria-label="Tool" id="tools" style="display:contents">
+      <button class="tool" role="radio" data-tool="bridge" title="Bridge (B)"><svg class="i"><use href="#i-bridge"/></svg>Bridge</button>
+      <button class="tool" role="radio" data-tool="move" title="Move (V)"><svg class="i"><use href="#i-move"/></svg>Move</button>
+      <button class="tool" role="radio" data-tool="remove" title="Remove (X)"><svg class="i"><use href="#i-remove"/></svg>Remove</button>
+      <button class="tool" role="radio" data-tool="kempe" title="Kempe chains (K)"><svg class="i"><use href="#i-kempe"/></svg>Kempe</button>
+    </div>
+    <hr>
+    <button class="tool" id="grow" aria-pressed="false" title="Grow by itself (G)"><svg class="i"><use href="#i-grow"/></svg>Grow</button>
+  </div>
+  <div id="foot">
+    <div id="say" role="status" aria-live="polite"></div>
+    <div id="kempe" hidden>
+      <div class="seg" id="kempeKind" role="radiogroup" aria-label="Chains of"><button role="radio" data-v="cells">Cells</button><button role="radio" data-v="edges">Edges</button></div>
+      <div class="pairs" id="pairs" role="radiogroup" aria-label="Two colors"></div>
+    </div>
+    <div id="time">
+      <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
+      <div id="track"><canvas id="ticks"></canvas><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Step in the history of this map"></div>
+      <div id="where"></div>
+    </div>
+  </div>
+  <div id="card" role="dialog" aria-label="This cell" hidden></div>
+  <div id="drop" hidden>Drop a map to open it</div>
+</main>
+
+<aside id="panel" aria-label="Map settings">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="build">Build</button><button role="tab" data-tab="color">Color</button><button role="tab" data-tab="facts">Facts</button><button role="tab" data-tab="view">View</button><button role="tab" data-tab="file">File</button>
+  </div>
+  <button class="ib" id="sheet" aria-label="Close the panel"><svg class="i"><use href="#i-close"/></svg></button>
+
+  <div class="pane" id="t-build" role="tabpanel">
+    <section><h2>Start from</h2><p>Each map is built in front of you, wall by wall, from the double bubble.</p><div id="shapes"></div></section>
+    <section><h2>Bridge by number</h2><p>Type two edge numbers. Use the same one twice to add a double edge.</p>
+      <form class="nums" id="byNumber"><label>Edge 1<input type="number" id="edgeA" min="0" step="1" autocomplete="off" required></label><label>Edge 2<input type="number" id="edgeB" min="0" step="1" autocomplete="off" required></label><button class="btn main">Bridge</button></form></section>
+    <section><h2>Grow</h2>
+      <div class="pick" id="rule" role="radiogroup" aria-label="Where new walls go">
+        <label><input type="radio" name="rule" value="even">Even cells<small>Halve the large cells first.</small></label>
+        <label><input type="radio" name="rule" value="five">Five sides or more<small>Avoid small cells. These are the hard maps for the four color theorem.</small></label>
+        <label><input type="radio" name="rule" value="any">Anywhere<small>Any two edges of any cell.</small></label>
+      </div>
+      <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1"></div>
+      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="300" step="10"></div>
+      <div class="row"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div></section>
+  </div>
+
+  <div class="pane" id="t-color" role="tabpanel" hidden>
+    <section><h2>Cells</h2>
+      <div class="seg" id="fillMode" role="radiogroup" aria-label="Color cells by"><button role="radio" data-v="four">Four colors</button><button role="radio" data-v="sides">Sides</button><button role="radio" data-v="age">Age</button><button role="radio" data-v="none">None</button></div>
+      <div id="legend" class="note"></div></section>
+    <section><h2>Edges</h2><p>Four colors on the cells give three on the edges: every vertex meets all of them. Tait found this in 1880.</p>
+      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait"></label><div id="taitKey"></div></section>
+    <section><h2>Hamiltonian cycle</h2><p>One loop along the edges that visits every vertex once. Tait hoped every polyhedron had one. Open the Tutte graph to see why he was wrong.</p>
+      <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham"></label><p id="hamSay" aria-live="polite"></p></section>
+  </div>
+
+  <div class="pane" id="t-facts" role="tabpanel" hidden>
+    <section><h2>Euler’s formula</h2><div id="euler"></div></section>
+    <section><h2>Cells by number of sides</h2><p>Point at a row to find those cells on the map.</p><div id="hist"></div><p class="note" id="twelve"></p></section>
+    <section><h2>What kind of map this is</h2><dl class="facts" id="facts"></dl></section>
+  </div>
+
+  <div class="pane" id="t-view" role="tabpanel" hidden>
+    <section><h2>Show</h2>
+      <label class="between">Vertices<input type="checkbox" class="sw" data-look="dots"></label>
+      <label class="between">Vertex numbers<input type="checkbox" class="sw" data-look="vnum"></label>
+      <label class="between">Edge numbers<input type="checkbox" class="sw" data-look="enum"></label>
+      <label class="between">Sides of each cell<input type="checkbox" class="sw" data-look="fnum"></label>
+      <label class="between">Dual graph<input type="checkbox" class="sw" data-look="dual"></label></section>
+    <section><h2>Look</h2>
+      <div class="between">Background<div class="seg" id="theme" role="radiogroup" aria-label="Background"><button role="radio" data-v="film">Dark</button><button role="radio" data-v="plate">Light</button></div></div>
+      <div class="slide"><label for="wall">Edge width</label><output></output><input type="range" id="wall" data-look="wall" min=".5" max="3" step=".1"></div>
+      <div class="slide"><label for="dot">Vertex size</label><output></output><input type="range" id="dot" data-look="dot" min=".5" max="3" step=".1"></div>
+      <div class="slide"><label for="text">Label size</label><output></output><input type="range" id="text" data-look="text" min=".7" max="2" step=".1"></div></section>
+    <section><h2>Foam</h2><p>Edges pull like soap films and cells push back like bubbles. That is what draws the map.</p>
+      <label class="between">Let it settle<input type="checkbox" class="sw" data-look="settle"></label>
+      <div class="slide"><label for="pressure">Pressure in the cells</label><output></output><input type="range" id="pressure" data-look="pressure" min="1" max="12" step=".5"></div>
+      <div class="slide"><label for="bySides">Cells with more sides are bigger</label><output></output><input type="range" id="bySides" data-look="bySides" min="0" max="1.6" step=".1"></div>
+      <button class="btn" id="defaults">Reset the view</button></section>
+  </div>
+
+  <div class="pane" id="t-file" role="tabpanel" hidden>
+    <section><h2>Picture</h2>
+      <div class="between"><label for="scale">PNG size</label><select id="scale" style="width:auto"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select></div>
+      <label class="between">Transparent background<input type="checkbox" class="sw" id="clear"></label>
+      <div class="row"><button class="btn main" id="png">Save PNG</button><button class="btn" id="svg">Save SVG</button></div></section>
+    <section><h2>Share</h2><p>The whole map fits in a link. Nothing is uploaded.</p><button class="btn" id="link">Copy link</button></section>
+    <section><h2>Save and open</h2><p>JSON keeps the drawing. The cell list is the format of the Waterworld pages. DOT is for Graphviz.</p>
+      <div class="row"><button class="btn" id="json">Save JSON</button><button class="btn" id="cells">Save cell list</button><button class="btn" id="dotfile">Save DOT</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn main" id="open">Open a map</button><input type="file" id="file" accept=".json,.jsonl,.txt" hidden></div>
+      <p class="note">You can also drop a file on the map. JSON and cell lists can be opened.</p></section>
+  </div>
+</aside>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">How it works</h2>
+  <p><b>Split and bridge.</b> Pick two edges of the same cell. Each is split by a new vertex, and a new edge bridges the two. The map gains two vertices, three edges and one cell, and still has exactly three edges at every vertex.</p>
+  <p><b>Nothing ever crosses.</b> A bridge stays inside one cell, so the map stays plane. Every map of this kind, as long as no edge has the same cell on both sides, can be built like this from two vertices joined by three edges.</p>
+  <table>
+    <tr><td>Drag</td><td>From one edge to another edge of the same cell, to bridge them. Clicking one and then the other works too.</td></tr>
+    <tr><td>Click a cell</td><td>See its sides, halve it, or turn the map so that it is outside.</td></tr>
+    <tr><td>Scroll, pinch</td><td>Zoom. Drag the background to move around.</td></tr>
+    <tr><td><kbd>B</kbd> <kbd>V</kbd> <kbd>X</kbd> <kbd>K</kbd></td><td>Bridge, Move, Remove, Kempe</td></tr>
+    <tr><td><kbd>Cmd</kbd> or <kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo. It also brings back the map you had before opening another.</td></tr>
+    <tr><td><kbd>G</kbd> <kbd>A</kbd></td><td>Grow by itself, add one wall</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>R</kbd></td><td>Step through the history, replay it</td></tr>
+    <tr><td><kbd>F</kbd> <kbd>L</kbd> <kbd>P</kbd></td><td>Fit in view, edge numbers, panel</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Let go of the first edge</td></tr>
+  </table>
+  <button class="btn main" id="closeAbout">Start building</button>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3.5-3.5M4 8l3.5 3.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="M16 8H8a4 4 0 0 0 0 8h4M16 8l-3.500-3.500M16 8l-3.500 3.500"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 20 20"><path d="M3.500 7V3.500H7M13 3.500h3.500V7M16.500 13v3.500H13M7 16.500H3.500V13"/><circle cx="10" cy="10" r="2.800"/></symbol>
+  <symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.200"/><path d="M7.900 8a2.100 2.100 0 1 1 3.200 1.800c-.8.5-1.100.9-1.100 1.700"/><circle class="f" cx="10" cy="13.800" r=".9"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 20 20"><rect x="2.800" y="3.800" width="14.400" height="12.400" rx="2.500"/><path d="M12.200 3.800v12.400"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M7 4.500v11l8.500-5.500z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M7 5v10M13 5v10" stroke-width="2.200"/></symbol>
+  <symbol id="i-bridge" viewBox="0 0 20 20"><path d="M4 2.500c1.600 5 1.600 10 0 15M16 2.500c-1.600 5-1.600 10 0 15M5.200 10h9.600"/><circle class="f" cx="5.200" cy="10" r="2.100"/><circle class="f" cx="14.800" cy="10" r="2.100"/></symbol>
+  <symbol id="i-move" viewBox="0 0 20 20"><path d="M10 10L3 5.500M10 10l7-4.500M10 10v8"/><circle class="f" cx="10" cy="10" r="2.900"/></symbol>
+  <symbol id="i-remove" viewBox="0 0 20 20"><path d="M4 2.500c1.600 5 1.600 10 0 15M16 2.500c-1.600 5-1.600 10 0 15M7.800 7.800l4.400 4.400M12.200 7.800l-4.400 4.400"/></symbol>
+  <symbol id="i-kempe" viewBox="0 0 20 20"><circle cx="4.700" cy="13.500" r="2.700"/><circle class="f" cx="10" cy="7" r="2.900"/><circle cx="15.300" cy="13.500" r="2.700"/><path d="M6.400 11.400l1.800-2.200M13.600 11.400l-1.800-2.200"/></symbol>
+  <symbol id="i-grow" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><circle cx="10" cy="4.300" r="1.700"/><circle cx="15" cy="12.900" r="1.700"/><circle cx="5" cy="12.900" r="1.700"/></symbol>
+</defs></svg>
+
+<script id="engine">
+/* =====================================================================
+   1. THE MAP
+   A cubic plane map stored as darts (half-edges). Edge e owns darts 2e and 2e+1; the twin of d is d^1.
+   next[d] is the dart that follows d around the cell on its left, so cells are known exactly and a
+   bridge can only ever be built inside one of them: the map cannot stop being planar.
+   ===================================================================== */
+class PlaneMap {
+  constructor() {
+    this.org = []; this.next = []; this.prev = []; this.face = [];
+    this.x = []; this.y = [];     // vertices
+    this.vd = [];                 // a dart leaving each vertex, -1 when the vertex is gone
+    this.pts = [];                // interior points of each edge, from org[2e] to org[2e+1]
+    this.fd = [];                 // a dart of each cell, -1 when the cell is gone
+    this.color = []; this.born = [];
+    this.outer = 0; this.steps = 0;
+  }
+  clone() {
+    const m = new PlaneMap();
+    for (const k of ['org', 'next', 'prev', 'face', 'x', 'y', 'vd', 'fd', 'color', 'born']) m[k] = this[k].slice();
+    m.pts = this.pts.map(p => p && p.slice());
+    m.outer = this.outer; m.steps = this.steps;
+    return m.refresh();
+  }
+  refresh() {
+    this.E = []; this.F = []; this.V = [];
+    for (let e = 0; e < this.org.length / 2; e++) if (this.org[2 * e] >= 0) this.E.push(e);
+    for (let f = 0; f < this.fd.length; f++) if (this.fd[f] >= 0) this.F.push(f);
+    for (let v = 0; v < this.vd.length; v++) if (this.vd[v] >= 0) this.V.push(v);
+    this.sides = [];
+    for (const f of this.F) this.sides[f] = this.darts(f).length;
+    return this;
+  }
+  hasEdge(e) { return Number.isInteger(e) && e >= 0 && this.org[2 * e] >= 0; }
+  darts(f) { const out = []; let d = this.fd[f], s = d; do { out.push(d); d = this.next[d]; } while (d !== s); return out; }
+  around(v) { const out = []; let d = this.vd[v], s = d; do { out.push(d); d = this.next[d ^ 1]; } while (d !== s && out.length < 9); return out; }
+  neighbors(f) { return [...new Set(this.darts(f).map(d => this.face[d ^ 1]))].filter(g => g !== f); }
+  newVertex(x, y) { this.x.push(x); this.y.push(y); this.vd.push(-1); return this.vd.length - 1; }
+  newEdge(u, v, pts = []) {
+    const e = this.org.length / 2;
+    this.org.push(u, v); this.next.push(-1, -1); this.prev.push(-1, -1); this.face.push(-1, -1); this.pts.push(pts);
+    return e;
+  }
+  newFace(d, color = 0) { this.fd.push(d); this.color.push(color); this.born.push(this.steps); return this.fd.length - 1; }
+  link(a, b) { this.next[a] = b; this.prev[b] = a; }
+
+  /* ---- geometry ---- */
+  line(d) {                       // full polyline of a dart, both ends included
+    const e = d >> 1, p = this.pts[e], u = this.org[d], v = this.org[d ^ 1], out = [this.x[u], this.y[u]];
+    if (d & 1) for (let i = p.length - 2; i >= 0; i -= 2) out.push(p[i], p[i + 1]);
+    else for (let i = 0; i < p.length; i++) out.push(p[i]);
+    out.push(this.x[v], this.y[v]);
+    return out;
+  }
+  outline(f) {                    // closed polygon of a cell
+    const out = [];
+    for (const d of this.darts(f)) { const l = this.line(d); for (let i = 0; i < l.length - 2; i++) out.push(l[i]); }
+    return out;
+  }
+  area(f) { return polyArea(this.outline(f)); }
+  edgeLength(e) { return polyLength(this.line(2 * e)); }
+  pointAt(e, s) { return cutLine(this.line(2 * e), s).p; }
+
+  /* ---- split: put a vertex on dart d, a fraction t of the way along it ---- */
+  splitDart(d, t) {
+    const e = d >> 1, a = 2 * e, b = a + 1, v = this.org[b];
+    const cut = cutLine(this.line(a), d & 1 ? 1 - t : t);
+    const w = this.newVertex(cut.p[0], cut.p[1]);
+    const e2 = this.newEdge(w, v, cut.after), a2 = 2 * e2, b2 = a2 + 1;
+    this.pts[e] = cut.before;
+    this.org[b] = w; this.vd[w] = a2;
+    if (this.vd[v] === b) this.vd[v] = b2;
+    const na = this.next[a], pb = this.prev[b];
+    this.link(a2, na); this.link(a, a2);
+    this.link(pb, b2); this.link(b2, b);
+    this.face[a2] = this.face[a]; this.face[b2] = this.face[b];
+    return d & 1 ? { in: b2, out: b, w } : { in: a, out: a2, w };
+  }
+
+  /* ---- split & bridge: both darts must have the same cell on their left ---- */
+  bridge(dA, sA, dB, sB, open) {     // open: when the outside is cut, which dart of the wall must stay outside (0 or 1)
+    const f = this.face[dA];
+    if (f !== this.face[dB]) throw new Error('These edges do not share a cell.');
+    let tA = clamp(dA & 1 ? 1 - sA : sA, .08, .92), tB = clamp(dB & 1 ? 1 - sB : sB, .08, .92);
+    let A, B;
+    this.steps++;
+    if (dA === dB) {
+      if (tA > tB) [tA, tB] = [tB, tA];
+      if (tB - tA < .24) { const m = clamp((tA + tB) / 2, .2, .8); tA = m - .12; tB = m + .12; }
+      A = this.splitDart(dA, tA);
+      B = this.splitDart(A.out, (tB - tA) / (1 - tA));
+      A.out = B.in;
+    } else { A = this.splitDart(dA, tA); B = this.splitDart(dB, tB); }
+    const { path, side } = routeWall(this, f, A, B, open);
+    const e = this.newEdge(A.w, B.w, path), x = 2 * e, y = x + 1;
+    const aOut = A.out, bOut = B.out;
+    this.link(A.in, x); this.link(x, bOut); this.link(B.in, y); this.link(y, aOut);
+    const count = s => { let n = 0, d = s; do { n++; d = this.next[d]; } while (d !== s); return n; };
+    const nx = count(x), ny = count(y);
+    let fresh = nx <= ny ? x : y;
+    if (f === this.outer) fresh = side ? y : x;    // the side the wall closed off; the open side stays outside
+    const kept = fresh === x ? y : x, g = this.newFace(fresh, -1);
+    let d = fresh; do { this.face[d] = g; d = this.next[d]; } while (d !== fresh);
+    this.face[kept] = f; this.fd[f] = kept;
+    this.refresh();
+    return { edge: e, face: g, parent: f, sizes: [this.sides[g], this.sides[f]], a: A.w, b: B.w, inA: A.in, outA: aOut, inB: B.in, outB: bOut, forced: open === undefined || f !== this.outer || open === 1 - side };
+  }
+
+  /* ---- the way back: rub out a wall and smooth the two vertices it leaves ---- */
+  shared(f, g) { return this.darts(f).filter(d => this.face[d ^ 1] === g); }
+  canRemove(e) {
+    if (this.V.length <= 2) return { ok: false, why: 'This is the smallest map there is. Nothing can be removed.' };
+    const f = this.face[2 * e], g = this.face[2 * e + 1];
+    if (this.shared(f, g).length > 1)
+      return { ok: false, why: 'The two cells here meet along another edge too. Removing this one would leave a cell touching itself.' };
+    return { ok: true };
+  }
+  smooth(w) {
+    let ds = []; for (const e of this._scan) for (const d of [2 * e, 2 * e + 1]) if (this.org[d] === w) ds.push(d);
+    let [o1, o2] = ds;                       // two darts leaving w; keep the older edge
+    if ((o1 >> 1) > (o2 >> 1)) [o1, o2] = [o2, o1];
+    const inn = o1 ^ 1, back = o2 ^ 1, v = this.org[back];     // u -inn-> w -o2-> v
+    const l1 = this.line(inn), l2 = this.line(o2), pts = l1.slice(2).concat(l2.slice(2, -2));
+    const nn = this.next[o2], pp = this.prev[back];
+    this.link(inn, nn === back ? o1 : nn);
+    this.link(pp === o2 ? inn : pp, o1);
+    this.org[o1] = v;
+    const e = inn >> 1; this.pts[e] = inn & 1 ? flip(pts) : pts;
+    if (this.vd[v] === back) this.vd[v] = o1;
+    if (this.fd[this.face[o2]] === o2) this.fd[this.face[o2]] = inn;
+    if (this.fd[this.face[back]] === back) this.fd[this.face[back]] = o1;
+    this.kill(o2 >> 1); this.vd[w] = -1;
+  }
+  kill(e) { this.org[2 * e] = this.org[2 * e + 1] = -1; this.pts[e] = null; }
+  remove(e) {
+    const x = 2 * e, y = x + 1, w1 = this.org[x], w2 = this.org[y], f = this.face[x], g = this.face[y];
+    this.steps++;
+    const keep = f === this.outer ? f : g === this.outer ? g : this.sides[f] >= this.sides[g] ? f : g, gone = keep === f ? g : f;
+    for (const d of this.darts(gone)) this.face[d] = keep;
+    this.link(this.prev[x], this.next[y]); this.link(this.prev[y], this.next[x]);
+    this.fd[keep] = this.next[x]; this.fd[gone] = -1;
+    this.kill(e);
+    this._scan = this.E.filter(k => k !== e);
+    this.smooth(w1); this._scan = this._scan.filter(k => this.org[2 * k] >= 0); this.smooth(w2);
+    this.refresh();
+    return { kept: keep, gone };
+  }
+
+  /* ---- building a map from scratch ---- */
+  static fromFaces(faces) {        // cells given as cycles of vertex names; walls are matched up here
+    const m = new PlaneMap(), name = new Map(), id = v => { if (!name.has(v)) name.set(v, m.newVertex(0, 0)); return name.get(v); }, called = v => [...name].find(n => n[1] === +v)[0];
+    faces = orientCells(faces.map(f => f.map(id)));
+    const slots = new Map(), cell = [];
+    faces.forEach((c, i) => c.forEach((u, k) => {
+      const v = c[(k + 1) % c.length], key = u + '>' + v;
+      if (u === v) throw new Error('An edge joins a vertex to itself.');
+      const s = { i, k, u, v }; (slots.get(key) || slots.set(key, []).get(key)).push(s); (cell[i] ||= [])[k] = s;
+    }));
+    // pair every dart with a twin; parallel edges can be paired in several ways, so try each until vertices close up
+    const groups = [];
+    for (const [key, list] of slots) {
+      const [u, v] = key.split('>').map(Number); if (u > v) continue;
+      const other = slots.get(v + '>' + u) || [];
+      if (other.length !== list.length) throw new Error('The cells do not fit together: edge ' + called(u) + '–' + called(v) + ' is not shared by two of them.');
+      groups.push({ list, other });
+    }
+    for (const [key] of slots) { const [u, v] = key.split('>'); if (!slots.has(v + '>' + u)) throw new Error('The cells do not fit together: edge ' + called(u) + '–' + called(v) + ' has a cell on one side only.'); }
+    const nextOf = s => cell[s.i][(s.k + 1) % faces[s.i].length];
+    const closes = v => {           // do the darts at v form one ring of three?
+      const outs = []; for (const g of groups) for (const s of [...g.list, ...g.other]) if (s.u === v) outs.push(s);
+      if (outs.length !== 3) throw new Error('Every vertex must have exactly three edges.');
+      let s = outs[0], n = 0; do { if (!s.twin) return true; s = nextOf(s.twin); n++; } while (s !== outs[0] && n < 9);
+      return n === 3;
+    };
+    const pair = (g, perm) => g.list.forEach((s, i) => { s.twin = g.other[perm[i]]; g.other[perm[i]].twin = s; });
+    const multi = groups.filter(g => g.list.length > 1);
+    groups.filter(g => g.list.length === 1).forEach(g => pair(g, [0]));
+    for (const g of multi) {
+      const perms = g.list.length === 2 ? [[0, 1], [1, 0]] : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+      if (!perms.some(p => { pair(g, p); return closes(g.list[0].u) && closes(g.list[0].v); })) throw new Error('The parallel edges cannot be matched up.');
+    }
+    for (const g of groups) for (const s of g.list) {
+      const e = m.newEdge(s.u, s.v); s.d = 2 * e; s.twin.d = 2 * e + 1; m.vd[s.u] = 2 * e; m.vd[s.v] = 2 * e + 1;
+    }
+    cell.forEach((c, i) => { m.newFace(c[0].d, -1); c.forEach((s, k) => { m.face[s.d] = i; m.link(s.d, c[(k + 1) % c.length].d); }); });
+    return m.finish();
+  }
+  static fromNext(next, outerDart = 0) {   // the compact form used in links
+    const m = new PlaneMap(), n = next.length; let v = 0;
+    if (!n || n % 2 || new Set(next).size !== n || next.some(d => !(d >= 0 && d < n))) throw new Error('The link is damaged.');
+    for (let e = 0; e < n / 2; e++) m.newEdge(-2, -2);
+    for (let d = 0; d < n; d++) m.link(d, next[d]);
+    for (let d = 0; d < n; d++) if (m.org[d] === -2) { v = m.newVertex(0, 0); m.vd[v] = d; let q = d; do { m.org[q] = v; q = next[q ^ 1]; } while (q !== d); }
+    for (let d = 0; d < n; d++) if (m.face[d] < 0) { const f = m.newFace(d, -1); let q = d; do { m.face[q] = f; q = next[q]; } while (q !== d); }
+    m.finish(); m.outer = m.face[outerDart];
+    return m;
+  }
+  finish() {
+    this.refresh();
+    for (const v of this.V) if (this.around(v).length !== 3) throw new Error('Every vertex must have exactly three edges.');
+    const seen = new Set([this.V[0]]), q = [this.V[0]];
+    while (q.length) for (const d of this.around(q.pop())) { const u = this.org[d ^ 1]; if (!seen.has(u)) { seen.add(u); q.push(u); } }
+    if (seen.size !== this.V.length) throw new Error('The map is in several pieces.');
+    if (this.V.length - this.E.length + this.F.length !== 2) throw new Error('This map does not lie flat on a sphere.');
+    for (const e of this.E) if (this.face[2 * e] === this.face[2 * e + 1]) throw new Error('Edge ' + e + ' has the same cell on both sides, so the map cannot be colored.');
+    this.outer = this.F.reduce((a, f) => this.sides[f] > this.sides[a] ? f : a, this.F[0]);
+    return this;
+  }
+  static theta() {
+    return PlaneMap.fromNext([3, 4, 5, 0, 1, 2], 2);   // two vertices, three edges, three cells of two sides
+  }
+  compact() {                       // {next, outer, faces} with edges renumbered from zero
+    const id = new Map(this.E.map((e, i) => [e, i])), re = d => 2 * id.get(d >> 1) + (d & 1), next = [];
+    for (const e of this.E) for (const d of [2 * e, 2 * e + 1]) next[re(d)] = re(this.next[d]);
+    return { next, outer: re(this.fd[this.outer]), re };
+  }
+  check() {                         // used by the tests: every pointer agrees with every other
+    for (const e of this.E) for (const d of [2 * e, 2 * e + 1]) {
+      if (this.prev[this.next[d]] !== d) return 'next/prev at ' + d;
+      if (this.face[this.next[d]] !== this.face[d]) return 'face at ' + d;
+      if (this.org[this.next[d]] !== this.org[d ^ 1]) return 'org at ' + d;
+    }
+    for (const f of this.F) if (this.face[this.fd[f]] !== f || this.org[this.fd[f]] < 0) return 'fd ' + f;
+    for (const v of this.V) if (this.org[this.vd[v]] !== v || this.around(v).length !== 3) return 'vertex ' + v;
+    if (this.V.length - this.E.length + this.F.length !== 2) return 'euler';
+    for (const e of this.E) if (this.face[2 * e] === this.face[2 * e + 1]) return 'isthmus ' + e;
+    return '';
+  }
+}
+
+function orientCells(faces) {       // flip cells where needed so that every wall is walked once each way
+  const at = new Map(), out = faces.map(f => f.slice()), done = new Array(faces.length).fill(false);
+  const key = (u, v) => u < v ? u + '|' + v : v + '|' + u, simple = new Map();
+  out.forEach((c, i) => c.forEach((u, k) => { const q = key(u, c[(k + 1) % c.length]); (at.get(q) || at.set(q, []).get(q)).push(i); }));
+  for (const [q, l] of at) if (l.length === 2 && l[0] !== l[1]) simple.set(q, l);
+  const dir = (c, q) => { for (let k = 0; k < c.length; k++) { const u = c[k], v = c[(k + 1) % c.length]; if (key(u, v) === q) return u < v ? 1 : -1; } };
+  for (let s = 0; s < out.length; s++) {
+    if (done[s]) continue; done[s] = true; const stack = [s];
+    while (stack.length) {
+      const i = stack.pop();
+      out[i].forEach((u, k) => {
+        const q = key(u, out[i][(k + 1) % out[i].length]), l = simple.get(q); if (!l) return;
+        const j = l[0] === i ? l[1] : l[0]; if (done[j]) return;
+        if (dir(out[i], q) === dir(out[j], q)) out[j].reverse();
+        done[j] = true; stack.push(j);
+      });
+    }
+  }
+  return out;
+}
+
+/* =====================================================================
+   2. PLANE GEOMETRY
+   ===================================================================== */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const flip = p => { const out = []; for (let i = p.length - 2; i >= 0; i -= 2) out.push(p[i], p[i + 1]); return out; };
+function polyLength(l) { let s = 0; for (let i = 2; i < l.length; i += 2) s += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); return s; }
+function polyArea(p) { let s = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1]; return s / 2; }
+function polyCentroid(p) {
+  let s = 0, cx = 0, cy = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const c = p[j] * p[i + 1] - p[i] * p[j + 1]; s += c; cx += (p[j] + p[i]) * c; cy += (p[j + 1] + p[i + 1]) * c; }
+  if (Math.abs(s) < 1e-12) return [p[0], p[1]];
+  return [cx / (3 * s), cy / (3 * s)];
+}
+function insidePoly(p, x, y) {
+  let c = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+    if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c;
+  return c;
+}
+function labelSpot(p) {             // a point well inside a cell, even when it is bent like a horseshoe
+  const c = polyCentroid(p), dist = (x, y) => { let m = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) m = Math.min(m, segDist(x, y, p[j], p[j + 1], p[i], p[i + 1]).d); return insidePoly(p, x, y) ? m : -m; };
+  let best = [c[0], c[1], dist(c[0], c[1])], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+  if (best[2] > .22 * Math.min(x1 - x0, y1 - y0)) return best;
+  for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) { const x = x0 + (x1 - x0) * i / 10, y = y0 + (y1 - y0) * j / 10, d = dist(x, y); if (d > best[2] * 1.05) best = [x, y, d]; }
+  return best;
+}
+function segDist(x, y, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1), px = ax + t * dx, py = ay + t * dy;
+  return { d: Math.hypot(x - px, y - py), t, x: px, y: py, side: dx * (y - ay) - dy * (x - ax) };
+}
+function crosses(ax, ay, bx, by, cx, cy, dx, dy) {     // a proper crossing: points in line do not count
+  const o = (px, py, qx, qy, rx, ry) => (qx - px) * (ry - py) - (qy - py) * (rx - px), E = 1e-12;
+  const a = o(ax, ay, bx, by, cx, cy), b = o(ax, ay, bx, by, dx, dy); if (!(a > E && b < -E || a < -E && b > E)) return false;
+  const c = o(cx, cy, dx, dy, ax, ay), d = o(cx, cy, dx, dy, bx, by); return c > E && d < -E || c < -E && d > E;
+}
+function cutLine(l, s) {            // cut a polyline a fraction s of the way along
+  const target = polyLength(l) * s; let run = 0, i = 2;
+  for (; i < l.length - 2; i += 2) { const d = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); if (run + d >= target) break; run += d; }
+  const d = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]) || 1, t = clamp((target - run) / d, .02, .98);
+  return { before: l.slice(2, i), p: [l[i - 2] + (l[i] - l[i - 2]) * t, l[i - 1] + (l[i + 1] - l[i - 1]) * t], after: l.slice(i, -2) };
+}
+function resample(l, m) {           // m equal steps along a polyline; interior points only
+  const total = polyLength(l), out = []; let run = 0, i = 2, seg = Math.hypot(l[2] - l[0], l[3] - l[1]);
+  for (let k = 1; k < m; k++) {
+    const target = total * k / m;
+    while (run + seg < target && i < l.length - 2) { run += seg; i += 2; seg = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); }
+    const t = clamp((target - run) / (seg || 1), 0, 1); out.push(l[i - 2] + (l[i] - l[i - 2]) * t, l[i - 1] + (l[i + 1] - l[i - 1]) * t);
+  }
+  return out;
+}
+function refine(l, m) {             // more points on the same line: halve the longest gap until there are m gaps
+  const out = l.slice();
+  while (out.length / 2 - 1 < m) {
+    let k = 2, big = -1; for (let i = 2; i < out.length; i += 2) { const d = Math.hypot(out[i] - out[i - 2], out[i + 1] - out[i - 1]); if (d > big) { big = d; k = i; } }
+    out.splice(k, 0, (out[k] + out[k - 2]) / 2, (out[k + 1] + out[k - 1]) / 2);
+  }
+  return out.slice(2, -2);
+}
+function earclip(p) {               // triangles (as point numbers) of a simple polygon with positive area
+  const n = p.length / 2, idx = Array.from({ length: n }, (_, i) => i), tris = [];
+  const o = (a, b, c) => (p[2 * b] - p[2 * a]) * (p[2 * c + 1] - p[2 * a + 1]) - (p[2 * b + 1] - p[2 * a + 1]) * (p[2 * c] - p[2 * a]);
+  let guard = 0;
+  while (idx.length > 3 && guard++ < 4 * n) {
+    let best = -1, score = -1;
+    for (let i = 0; i < idx.length; i++) {
+      const a = idx[(i + idx.length - 1) % idx.length], b = idx[i], c = idx[(i + 1) % idx.length], s = o(a, b, c);
+      if (s <= 1e-14) continue;
+      let ok = true;
+      for (const q of idx) if (q !== a && q !== b && q !== c && o(a, b, q) > 1e-12 && o(b, c, q) > 1e-12 && o(c, a, q) > 1e-12) { ok = false; break; }
+      if (!ok) continue;
+      const q = s / (Math.hypot(p[2 * a] - p[2 * c], p[2 * a + 1] - p[2 * c + 1]) ** 2 + 1e-9);   // prefer short diagonals
+      if (q > score) { score = q; best = i; }
+    }
+    if (best < 0) {                 // only slivers left: clip the flattest corner
+      let low = 1e-7; for (let i = 0; i < idx.length; i++) { const v = Math.abs(o(idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length])); if (v < low) { low = v; best = i; } }
+      if (best < 0) return null;
+    }
+    tris.push([idx[(best + idx.length - 1) % idx.length], idx[best], idx[(best + 1) % idx.length]]); idx.splice(best, 1);
+  }
+  if (idx.length !== 3) return null;
+  tris.push(idx.slice());
+  return tris;
+}
+function sleeve(p, i, j) {          // a path inside polygon p from its corner i to its corner j
+  const tris = earclip(p); if (!tris) return null;
+  const key = (a, b) => a < b ? a + ',' + b : b + ',' + a, by = new Map();
+  tris.forEach((t, k) => { for (let q = 0; q < 3; q++) { const e = key(t[q], t[(q + 1) % 3]); (by.get(e) || by.set(e, []).get(e)).push(k); } });
+  const from = new Map(), q = []; tris.forEach((t, k) => { if (t.includes(i)) { from.set(k, null); q.push(k); } });
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], t = tris[k];
+    if (t.includes(j)) {
+      const mids = []; let c = k;
+      while (from.get(c)) { const [prev, a, b] = from.get(c); mids.push([(p[2 * a] + p[2 * b]) / 2, (p[2 * a + 1] + p[2 * b + 1]) / 2]); c = prev; }
+      return mids.reverse().flat();
+    }
+    for (let s = 0; s < 3; s++) { const a = t[s], b = t[(s + 1) % 3]; for (const k2 of by.get(key(a, b))) if (!from.has(k2)) { from.set(k2, [k, a, b]); q.push(k2); } }
+  }
+  return null;
+}
+function clearLine(poly, path) {    // does an open path stay off the walls of a polygon (its two ends lie on them)?
+  const same = (x, y, u, v) => Math.abs(x - u) < 1e-9 && Math.abs(y - v) < 1e-9;
+  for (let k = 2; k < path.length; k += 2) {
+    const ax = path[k - 2], ay = path[k - 1], bx = path[k], by = path[k + 1];
+    for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+      const cx = poly[i], cy = poly[i + 1], dx = poly[j], dy = poly[j + 1];
+      if (same(ax, ay, cx, cy) || same(ax, ay, dx, dy) || same(bx, by, cx, cy) || same(bx, by, dx, dy)) continue;
+      if (crosses(ax, ay, bx, by, cx, cy, dx, dy)) return false;
+    }
+  }
+  return true;
+}
+/* Where does a new wall run inside cell f, from the fresh vertex A.w to B.w? Straight if it can, bowed for two
+   points on one edge, otherwise through the middle of the cell. In the outside cell it also decides which side
+   gets closed off: side 1 is the stretch from A to B, side 0 the stretch from B back to A. */
+function routeWall(m, f, A, B, open) {
+  const poly = [], at = {}; let d = A.out;
+  do { at[m.org[d]] ??= poly.length / 2; const l = m.line(d); for (let i = 0; i < l.length - 2; i++) poly.push(l[i]); d = m.next[d]; } while (d !== A.out);
+  const n = poly.length / 2, iB = at[B.w], a = [poly[0], poly[1]], b = [poly[2 * iB], poly[2 * iB + 1]], out = f === m.outer;
+  const good = pts => { const path = [...a, ...pts, ...b]; if (!clearLine(poly, path)) return false; const h = path.length > 4 ? cutLine(path, .5).p : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return insidePoly(poly, h[0], h[1]) !== out; };
+  const closes = pts => polyArea([...poly.slice(0, 2 * iB + 2), ...flip(pts)]) > 0 ? 1 : 0;       // the stretch the wall seals in
+  const fits = pts => good(pts) && (!out || open === undefined || closes(pts) === 1 - open);
+  const dx = b[0] - a[0], dy = b[1] - a[1], bow = h => { const pts = []; for (let k = 1; k < 6; k++) { const t = k / 6, q = 4 * t * (1 - t) * h; pts.push(a[0] + dx * t - dy * q, a[1] + dy * t + dx * q); } return pts; };
+  if (m.next[A.out] === B.out || m.next[B.out] === A.out) {        // both ends on one edge
+    const s = m.next[A.out] === B.out ? 1 : -1;
+    for (const h of [.42, .3, .2, .1, .04]) if (fits(bow(h * s))) return { path: bow(h * s), side: closes(bow(h * s)) };
+  }
+  const straight = resample([...a, ...b], 6);
+  const roomy = pts => { for (let k = 2; k < pts.length - 2; k += 2) for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) if (segDist(pts[k], pts[k + 1], poly[j], poly[j + 1], poly[i], poly[i + 1]).d < .14) return false; return true; };
+  if (fits(straight) && (out || roomy(straight))) return { path: straight, side: closes(straight) };
+  if (!out) { let path = sleeve(poly, 0, iB); if (path) path = trimEnds(poly, path, a, b); return { path: path && good(path) ? path : straight, side: 1 }; }
+  /* Outside: cut a slit from the foam to a big ring, on the stretch that stays open, and what is left is an ordinary polygon. */
+  const c = polyCentroid(poly), along = polyLength(poly.slice(0, 2 * iB + 2)), total = polyLength(poly.concat(a)); let R = 0;
+  for (let k = 0; k < poly.length; k += 2) R = Math.max(R, Math.hypot(poly[k] - c[0], poly[k + 1] - c[1])); R *= 1.3;
+  const slits = [null, null];
+  for (let k = 0; k < 90; k++) {
+    const t = k * Math.PI / 45, ux = Math.cos(t), uy = Math.sin(t); let best = -1e9, i = 0;
+    for (let j = 0; j < n; j++) { const v = poly[2 * j] * ux + poly[2 * j + 1] * uy; if (v > best) { best = v; i = j; } }
+    if (i === 0 || i === iB) continue;
+    const s = i < iB ? 0 : 1, room = i < iB ? Math.min(i, iB - i) : Math.min(i - iB, n - i);       // a slit on stretch 1 seals stretch 0
+    if (!slits[s] || room > slits[s].room) slits[s] = { i, t, room };
+  }
+  const first = open === undefined ? (along <= total - along ? 1 : 0) : 1 - open;
+  for (const side of open === undefined ? [first, 1 - first] : [first]) {
+    const slit = slits[side]; if (!slit) continue;
+    const { i, t } = slit, near = j => { const q = 2 * ((i + j + n) % n), e = 2e-3; return [poly[2 * i] + (poly[q] - poly[2 * i]) * e, poly[2 * i + 1] + (poly[q + 1] - poly[2 * i + 1]) * e]; };
+    const walls = [...near(1)], pos = {}; for (let j = 1; j < n; j++) { const q = (i + j) % n; pos[q] = walls.length / 2; walls.push(poly[2 * q], poly[2 * q + 1]); }
+    walls.push(...near(-1));
+    const fx = poly[2 * i] - c[0], fy = poly[2 * i + 1] - c[1], ux = Math.cos(t), uy = Math.sin(t), h = fx * ux + fy * uy, reach = -h + Math.sqrt(h * h + 4 * R * R - fx * fx - fy * fy);
+    const tip = Math.atan2(fy + reach * uy, fx + reach * ux), eps = 1e-3, K = 40;
+    for (let k = 0; k <= K; k++) { const q = tip + eps + (2 * Math.PI - 2 * eps) * k / K; walls.push(c[0] + 2 * R * Math.cos(q), c[1] + 2 * R * Math.sin(q)); }
+    let path = sleeve(walls, pos[0], pos[iB]);
+    if (path) path = hug(path, a, b, poly, c) || taut(walls, path, a, b);
+    if (path && good(path)) return { path, side: closes(path) };
+  }
+  return { path: straight, side: first };
+}
+function taut(walls, path, a, b) {          // cut the corners of a path wherever the short cut is clear
+  const p = [...a, ...refine([...a, ...path, ...b], Math.max(24, path.length)), ...b], out = []; let i = 0; const n = p.length / 2;
+  while (i < n - 1) {
+    let j = n - 1; for (; j > i + 1; j--) if (clearLine(walls, [p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]]) && insidePoly(walls, (p[2 * i] + p[2 * j]) / 2, (p[2 * i + 1] + p[2 * j + 1]) / 2)) break;
+    if (j < n - 1) out.push(p[2 * j], p[2 * j + 1]); i = j;
+  }
+  return out;
+}
+function trimEnds(walls, path, a, b) {      // leave each edge at a good angle rather than sliding along it
+  const near = (i, q) => Math.hypot(path[i] - q[0], path[i + 1] - q[1]) < .4;
+  while (path.length > 2 && near(0, a) && clearLine(walls, [...a, path[2], path[3]])) path = path.slice(2);
+  while (path.length > 2 && near(path.length - 2, b) && clearLine(walls, [path[path.length - 4], path[path.length - 3], ...b])) path = path.slice(0, -2);
+  return path;
+}
+function hug(path, a, b, poly, c) {      // same way round as the detour, but close to the foam
+  const ang = (x, y) => Math.atan2(y - c[1], x - c[0]), full = [...a, ...path, ...b]; let sweep = 0;
+  for (let i = 2; i < full.length; i += 2) { let d = ang(full[i], full[i + 1]) - ang(full[i - 2], full[i - 1]); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; sweep += d; }
+  const t0 = ang(...a), bins = new Float64Array(72);
+  for (let i = 0; i < poly.length; i += 2) { const k = Math.floor((ang(poly[i], poly[i + 1]) + Math.PI) / (2 * Math.PI) * 72) % 72, r = Math.hypot(poly[i] - c[0], poly[i + 1] - c[1]); if (r > bins[k]) bins[k] = r; }
+  const env = (t, w) => { const k = Math.floor((((t + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 72); let m = 0; for (let j = -w; j <= w; j++) m = Math.max(m, bins[(k + j + 72) % 72]); return m; };
+  const steps = Math.max(8, Math.ceil(Math.abs(sweep) / .12));
+  for (const [w, gap] of [[3, .3], [5, .3], [9, .35], [36, .3], [36, .9]]) {
+    const q = []; for (let k = 0; k <= steps; k++) { const t = t0 + sweep * k / steps, r = env(t, w) + gap; q.push(c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)); }
+    for (let pass = 0; pass < 3; pass++) for (let i = 2; i < q.length - 2; i += 2) { q[i] = (q[i - 2] + 2 * q[i] + q[i + 2]) / 4; q[i + 1] = (q[i - 1] + 2 * q[i + 1] + q[i + 3]) / 4; }
+    if (clearLine(poly, [...a, ...q, ...b])) return q;
+  }
+  return null;
+}
+function findCrossing(m) {          // any two walls crossing? returns the pair of edges, or null
+  const S = []; let size = 0;
+  for (const e of m.E) { const l = m.line(2 * e); for (let i = 2; i < l.length; i += 2) { S.push([l[i - 2], l[i - 1], l[i], l[i + 1], e, i]); size += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); } }
+  const g = Math.max(1e-6, 1.5 * size / S.length), grid = new Map();
+  for (const s of S) {
+    const x0 = Math.floor(Math.min(s[0], s[2]) / g), x1 = Math.floor(Math.max(s[0], s[2]) / g), y0 = Math.floor(Math.min(s[1], s[3]) / g), y1 = Math.floor(Math.max(s[1], s[3]) / g);
+    if (!(x1 - x0 < 400 && y1 - y0 < 400)) return [s[4], s[4]];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const k = x * 73856093 ^ y * 19349663, c = grid.get(k); if (!c) { grid.set(k, [s]); continue; }
+      for (const t of c) {
+        if (t[4] === s[4] && Math.abs(t[5] - s[5]) <= 2) continue;
+        if ((s[0] === t[0] && s[1] === t[1]) || (s[0] === t[2] && s[1] === t[3]) || (s[2] === t[0] && s[3] === t[1]) || (s[2] === t[2] && s[3] === t[3])) continue;
+        if (crosses(s[0], s[1], s[2], s[3], t[0], t[1], t[2], t[3])) return [s[4], t[4]];
+      }
+      c.push(s);
+    }
+  }
+  return null;
+}
+
+/* =====================================================================
+   3. DRAWING FROM NOTHING
+   Take a map apart, one wall at a time, down to the double bubble; then run the film backwards. Every bridgeless
+   cubic plane map can be reached this way, so the same list both proves it and draws it: each wall is added to a
+   foam that has already settled, and nothing ever has to be untangled.
+   ===================================================================== */
+const cellTarget = (n, p = 1) => 2.6 * Math.pow(clamp(n, 2, 14) / 6, p);
+class Recipe {
+  constructor(target, random = Math.random) {
+    const m = target.clone(), weight = []; for (const e of m.E) weight[e] = 1;
+    this.steps = [];
+    while (m.F.length > 3) {
+      let best = -1, low = 1e9;
+      for (const e of m.E) {
+        const x = 2 * e, f = m.face[x], g = m.face[x + 1]; if (!m.canRemove(e).ok) continue;
+        const ends = [m.face[m.prev[x] ^ 1], m.face[m.prev[x + 1] ^ 1]];
+        const cost = m.sides[f] + m.sides[g] + (f === m.outer || g === m.outer ? 7 : 0) + ends.reduce((s, h) => s + (m.sides[h] < 5 ? 5 - m.sides[h] : 0), 0) * 2 + random() * 2;
+        if (cost < low) { low = cost; best = e; }
+      }
+      if (best < 0) throw new Error('This map cannot be taken apart.');
+      const x = 2 * best, y = x + 1, s = { x, inA: m.prev[x], outA: m.next[y], inB: m.prev[y], outB: m.next[x], open: m.face[x] === m.outer ? 0 : m.face[y] === m.outer ? 1 : undefined };
+      const w = d => weight[d >> 1], wa = [w(s.inA), w(s.outA)], wb = [w(s.inB), w(s.outB)];
+      m.remove(best);
+      const live = l => l.find(d => m.org[d] >= 0);
+      s.same = s.outA === s.inB ? 1 : s.outB === s.inA ? 2 : 0;
+      if (s.same) {
+        s.A = s.B = live([s.inA, s.outA, s.inB, s.outB]); const [p, q, r] = s.same === 1 ? [wa[0], wa[1], wb[1]] : [wb[0], wb[1], wa[1]], t = p + q + r;
+        s.t1 = p / t; s.t2 = (p + q) / t; weight[s.A >> 1] = t;
+      } else {
+        s.A = live([s.inA, s.outA]); s.B = live([s.inB, s.outB]); s.t1 = wa[0] / (wa[0] + wa[1]); s.t2 = wb[0] / (wb[0] + wb[1]);
+        weight[s.A >> 1] = wa[0] + wa[1]; weight[s.B >> 1] = wb[0] + wb[1];
+      }
+      this.steps.push(s);
+    }
+    this.seed = m; this.steps.reverse(); this.i = 0;
+  }
+  start() {                              // the double bubble, and which of its darts is which
+    const m = drawSeed(), s = this.seed, to = this.to = []; const q = [[s.fd[s.outer], m.fd[m.outer]]];
+    while (q.length) { const [a, b] = q.pop(); if (to[a] !== undefined) continue; to[a] = b; q.push([s.next[a], m.next[b]], [a ^ 1, b ^ 1]); }
+    return m;
+  }
+  get done() { return this.i >= this.steps.length; }
+  next(m) {                              // add the next wall to m
+    const s = this.steps[this.i++], to = this.to, set = (a, b) => { to[a] = b; to[a ^ 1] = b ^ 1; }, frac = (d, t) => d & 1 ? 1 - t : t;
+    const A = to[s.A], B = to[s.B]; let r;
+    if (s.same === 2) {
+      r = m.bridge(A, frac(A, s.t1), A, frac(A, s.t2), s.open === undefined ? undefined : 1 - s.open);
+      set(s.inB, r.inA); set(s.outB, r.outA); set(s.outA, r.outB); set(s.x, 2 * r.edge + 1);
+    } else {
+      r = m.bridge(A, frac(A, s.t1), B, frac(B, s.t2), s.open);
+      set(s.inA, r.inA); set(s.outA, r.outA); set(s.inB, r.inB); set(s.outB, r.outB); set(s.x, 2 * r.edge);
+    }
+    return r;
+  }
+}
+function drawSeed() {                    // two vertices, three edges: the double bubble, ready to settle
+  const m = PlaneMap.theta(); [m.x[0], m.y[0]] = [0, .8]; [m.x[1], m.y[1]] = [0, -.8];
+  for (const e of m.E) {                 // the two edges around the outside bow out, the third runs between them
+    const inOuter = [2 * e, 2 * e + 1].find(d => m.face[d] === m.outer), pts = [];
+    const s = inOuter === undefined ? 0 : (m.org[inOuter] === 0 ? 1 : -1);
+    for (let k = 1; k < 8; k++) { const t = k / 8; pts.push(s * 1.1 * Math.sin(Math.PI * t), .8 - 1.6 * t); }
+    m.pts[e] = m.org[2 * e] === 0 ? pts : flip(pts);
+  }
+  return m;
+}
+function drawFresh(target, tries = 4) {  // the whole film at once, without showing it
+  let last = null;
+  for (let k = 0; k < tries; k++) {
+    const r = new Recipe(target), m = r.start(), foam = new Foam().load(m); let ok = true;
+    while (!r.done) { ok = r.next(m).forced && ok; foam.load(m); foam.remesh(true); if (foam.tangled()) { ok = false; break; } for (let i = 0; i < 3; i++) foam.advance(4); foam.remesh(); }
+    if (!r.done) continue;
+    for (let i = 0; i < 40; i++) { foam.advance(4); if (i % 8 === 7) foam.remesh(); } foam.push();
+    last = { map: m, to: r.to, ok }; if (ok) break;
+  }
+  return last;
+}
+
+/* =====================================================================
+   4. FOAM
+   Edges are films under tension, cells are bubbles that want a certain area. A cubic plane map is exactly the
+   shape of a flat soap foam, so letting it settle draws it.
+   ===================================================================== */
+class Foam {
+  constructor() { this.opt = { tension: 1, pressure: 5, bySides: 1 }; this.heat = 1; this.cap = 1; this.age = 0; this.pins = new Map(); }
+  stir(age = 0) { this.age = Math.min(this.age, age); this.heat = 1; }
+  load(m, keep) {
+    const old = keep && this.vel;
+    this.m = m; const idx = this.vi = []; let n = 0;
+    for (const v of m.V) idx[v] = n++;
+    this.ei = []; for (const e of m.E) { this.ei[e] = n; n += m.pts[e].length / 2; }
+    this.n = n; const mk = () => new Float64Array(n);
+    this.X = mk(); this.Y = mk(); this.VX = mk(); this.VY = mk(); this.FX = mk(); this.FY = mk(); this.GX = mk(); this.GY = mk(); this.W = mk(); this.BX = mk(); this.BY = mk();
+    this.head = new Int32Array(8192); this.link = new Int32Array(n); this.own = new Int32Array(n); this.pos = mk();
+    this.pull(); this.vel = true;
+    this.fi = []; m.F.forEach((f, i) => this.fi[f] = i);
+    this.P = new Float64Array(m.F.length); this.A = new Float64Array(m.F.length);
+    this.rows = m.E.map(e => ({ a: idx[m.org[2 * e]], b: idx[m.org[2 * e + 1]], s: this.ei[e], k: m.pts[e].length / 2, l: this.fi[m.face[2 * e]], r: this.fi[m.face[2 * e + 1]], T: 0 }));
+    this.pins.clear(); if (!old) { this.heat = 1; this.age = 0; this.cap = 1; }
+    return this;
+  }
+  pull() { const m = this.m; for (const v of m.V) { this.X[this.vi[v]] = m.x[v]; this.Y[this.vi[v]] = m.y[v]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { this.X[s + i / 2] = p[i]; this.Y[s + i / 2] = p[i + 1]; } } }
+  push() { const m = this.m; for (const v of m.V) { m.x[v] = this.X[this.vi[v]]; m.y[v] = this.Y[this.vi[v]]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { p[i] = this.X[s + i / 2]; p[i + 1] = this.Y[s + i / 2]; } } }
+  step(dt = .16) {
+    const { X, Y, VX, VY, FX, FY, P, A, m, rows, opt } = this, n = this.n, out = this.fi[m.outer];
+    FX.fill(0); FY.fill(0); A.fill(0);
+    for (const r of rows) {
+      let i = r.a, len = 0;
+      for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k, c = (X[i] * Y[j] - X[j] * Y[i]) / 2; A[r.l] += c; A[r.r] -= c; len += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; }
+      r.len = len;
+    }
+    m.F.forEach((f, i) => { P[i] = i === out ? 0 : opt.pressure * clamp(cellTarget(m.sides[f], opt.bySides) / Math.max(A[i], .02) - 1, -.9, 6); });
+    for (const r of rows) {
+      const segs = r.k + 1, T = opt.tension * (.55 + .5 * r.len), q = segs * T / Math.max(r.len, .05), dp = (P[r.l] - P[r.r]) / 2; r.q = q;
+      let i = r.a;
+      for (let k = 0; k <= r.k; k++) {
+        const j = k === r.k ? r.b : r.s + k, dx = X[j] - X[i], dy = Y[j] - Y[i], px = dp * dy, py = -dp * dx;
+        FX[i] += q * dx + px; FY[i] += q * dy + py; FX[j] += px - q * dx; FY[j] += py - q * dy; i = j;
+      }
+      if (r.len < .8) {                 // keep short edges from closing up, which would change the map
+        const dx = X[r.b] - X[r.a], dy = Y[r.b] - Y[r.a], d = Math.hypot(dx, dy) || 1e-6, h = 2.6 * (.8 - r.len) / .8 / Math.max(d, .06);
+        FX[r.a] -= h * dx; FY[r.a] -= h * dy; FX[r.b] += h * dx; FY[r.b] += h * dy;
+      }
+    }
+    this.contacts();
+    // Springs this short are stiff, so take the step implicitly: solve (1 + dt²K) v = v + dt F with a few
+    // Jacobi sweeps. A vertex then carries its edges along instead of running over them.
+    const { GX, GY, W, BX, BY } = this, nv = m.V.length, h = dt * dt;
+    W.fill(1);
+    for (const r of rows) { const w = h * r.q; let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; W[i] += w; W[j] += w; i = j; } }
+    for (let i = 0; i < n; i++) { BX[i] = VX[i] * .82 + FX[i] * dt; BY[i] = VY[i] * .82 + FY[i] * dt; VX[i] = BX[i] / W[i]; VY[i] = BY[i] / W[i]; }
+    for (const i of this.pins.keys()) VX[i] = VY[i] = 0;
+    for (let pass = 0; pass < 6; pass++) {
+      GX.set(BX); GY.set(BY);
+      for (const r of rows) { const w = h * r.q; let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; GX[i] += w * VX[j]; GY[i] += w * VY[j]; GX[j] += w * VX[i]; GY[j] += w * VY[i]; i = j; } }
+      for (let i = 0; i < n; i++) { VX[i] = GX[i] / W[i]; VY[i] = GY[i] / W[i]; }
+      for (const i of this.pins.keys()) VX[i] = VY[i] = 0;
+    }
+    W.fill(1e9);
+    for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k, d = Math.hypot(X[j] - X[i], Y[j] - Y[i]); if (d < W[i]) W[i] = d; if (d < W[j]) W[j] = d; i = j; } }
+    const cool = 1 / (1 + Math.max(0, this.age++ - 200) ** 2 / 9e4); let heat = 0, cx = 0, cy = 0;
+    for (let i = 0; i < nv; i++) { cx += X[i]; cy += Y[i]; } cx *= .02 / nv; cy *= .02 / nv;
+    if (this.pins.size) cx = cy = 0;
+    for (let i = 0; i < n; i++) {
+      const s = Math.hypot(VX[i], VY[i]) * dt, cap = .3 * W[i] * this.cap * cool;
+      if (s > cap) { VX[i] *= cap / s; VY[i] *= cap / s; }
+      X[i] += VX[i] * dt * cool - cx; Y[i] += VY[i] * dt * cool - cy; if (s > heat) heat = s;
+    }
+    heat *= cool / dt;
+    this.heat = heat;
+  }
+  /* k steps, then look for crossings. If two films got through each other, go back and creep forward instead:
+     whatever happens, what is on screen is a plane drawing. */
+  advance(k = 4) {
+    const X = this.X.slice(), Y = this.Y.slice(); if (this.cap < 1) k = 1;
+    for (let i = 0; i < k; i++) this.step();
+    if (this.tangled()) { this.X.set(X); this.Y.set(Y); this.VX.fill(0); this.VY.fill(0); this.cap = Math.max(this.cap * .3, 1e-4); this.heat = 1; return false; }
+    this.cap = Math.min(1, this.cap * 1.3);
+    return true;
+  }
+  tangled() {
+    const { X, Y, rows } = this; let ns = 0, size = 0; for (const r of rows) ns += r.k + 1;
+    const I = new Int32Array(ns), J = new Int32Array(ns); let s = 0;
+    for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; I[s] = i; J[s++] = j; size += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; } }
+    const g = 1.3 * size / ns, head = this.head.fill(-1), cs = [], cl = [];
+    if (!(g > 0)) return true;
+    for (s = 0; s < ns; s++) {
+      const ax = X[I[s]], ay = Y[I[s]], bx = X[J[s]], by = Y[J[s]];
+      const x0 = Math.floor(Math.min(ax, bx) / g), x1 = Math.floor(Math.max(ax, bx) / g), y0 = Math.floor(Math.min(ay, by) / g), y1 = Math.floor(Math.max(ay, by) / g);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 8191;
+        for (let c = head[h]; c >= 0; c = cl[c]) {
+          const t = cs[c]; if (I[t] === I[s] || I[t] === J[s] || J[t] === I[s] || J[t] === J[s]) continue;
+          if (crosses(ax, ay, bx, by, X[I[t]], Y[I[t]], X[J[t]], Y[J[t]])) return true;
+        }
+        cs.push(s); cl.push(head[h]); head[h] = cs.length - 1;
+      }
+    }
+    return false;
+  }
+  contacts() {                           // films of the same bubble must not pass through each other
+    const { X, Y, FX, FY, n, rows, head, link, own, pos } = this, R = .46, k = 9, nv = this.m.V.length;
+    rows.forEach((r, q) => { for (let i = 0; i < r.k; i++) { own[r.s + i] = q; pos[r.s + i] = (i + 1) * r.len / (r.k + 1); } });
+    head.fill(-1);
+    const slot = (x, y) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 8191;
+    for (let i = nv; i < n; i++) { const c = slot(Math.floor(X[i] / R), Math.floor(Y[i] / R)); link[i] = head[c]; head[c] = i; }
+    const push = (i, a, p, b, u, v, q0, gap) => {        // point i of film a, piece u-v of film b
+      const ex = X[v] - X[u], ey = Y[v] - Y[u], L = ex * ex + ey * ey || 1e-12, t = ((X[i] - X[u]) * ex + (Y[i] - Y[u]) * ey) / L;
+      if (t < 0 || t >= 1) return;
+      const dx = X[i] - X[u] - t * ex, dy = Y[i] - Y[u] - t * ey, d2 = dx * dx + dy * dy; if (d2 >= R * R) return;
+      const q = q0 + t * gap; let rest = R;
+      if (a === b) rest = Math.min(rest, .5 * Math.abs(p - q));
+      else {                              // near a shared vertex films may be close, down to an angle of 60 degrees
+        if (a.a === b.a) rest = Math.min(rest, .5 * (p + q));
+        if (a.a === b.b) rest = Math.min(rest, .5 * (p + b.len - q));
+        if (a.b === b.a) rest = Math.min(rest, .5 * (a.len - p + q));
+        if (a.b === b.b) rest = Math.min(rest, .5 * (a.len - p + b.len - q));
+      }
+      const d = Math.sqrt(d2) || 1e-6; if (d >= rest) return;
+      const f = k * (rest - d) / R / d, gx = f * dx, gy = f * dy;
+      FX[i] += gx; FY[i] += gy; FX[u] -= gx * (1 - t); FY[u] -= gy * (1 - t); FX[v] -= gx * t; FY[v] -= gy * t;
+    };
+    for (let i = nv; i < n; i++) {
+      const gx = Math.floor(X[i] / R), gy = Math.floor(Y[i] / R), a = rows[own[i]];
+      for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let j = head[slot(gx + u, gy + v)]; j >= 0; j = link[j]) {
+        if (j === i || Math.floor(X[j] / R) !== gx + u || Math.floor(Y[j] / R) !== gy + v) continue;
+        const b = rows[own[j]], gap = b.len / (b.k + 1), last = j === b.s + b.k - 1;
+        if (!(a === b && (j === i - 1))) push(i, a, pos[i], b, j, last ? b.b : j + 1, pos[j], gap);
+        if (j === b.s) push(i, a, pos[i], b, b.a, j, 0, gap);
+      }
+    }
+  }
+  remesh(force) {                        // long films get more points, short ones fewer
+    const m = this.m, was = m.pts.slice(); let changed = false; this.push();
+    for (const e of m.E) {
+      const l = m.line(2 * e), len = polyLength(l), want = clamp(Math.ceil(len / .24), 4, 26), have = l.length / 2 - 1;
+      if (have < want && (force || have < 4 || want > have * 1.3)) { m.pts[e] = refine(l, want); changed = true; }
+      else if (have > want * 1.7 || (force === 'even' && have !== want)) { m.pts[e] = resample(l, want); changed = true; }
+    }
+    if (changed) { const h = this.heat, age = this.age; const pins = [...this.pins]; this.load(m, true); this.heat = h; if (pins.length) this.pins.clear(); if (this.tangled()) { m.pts = was; this.load(m, true); this.heat = h; return false; } }
+    return changed;
+  }
+}
+
+/* =====================================================================
+   5. COLORS
+   Cells wear colors 0-3. Reading them as two-bit numbers, an edge between x and y gets x XOR y: 1, 2 or 3, and
+   the three edges at a vertex always differ. That is Tait's edge coloring, so one array serves both views.
+   ===================================================================== */
+const edgeColor = (m, e) => m.color[m.face[2 * e]] ^ m.color[m.face[2 * e + 1]];
+function chain(m, f, a, b) {             // the Kempe chain of colors a, b through cell f
+  const seen = new Set([f]), q = [f];
+  while (q.length) for (const g of m.neighbors(q.pop())) if (!seen.has(g) && (m.color[g] === a || m.color[g] === b)) { seen.add(g); q.push(g); }
+  return seen;
+}
+function swapChain(m, cells, a, b) { for (const f of cells) m.color[f] = m.color[f] === a ? b : a; }
+/* Give cell f a color. Free color first; else the fewest Kempe switches that free one, looked for breadth first; else
+   shuffle and retry, which is what gets past the tangled chains that broke Kempe's proof of 1879. Returns what it took. */
+function colorCell(m, f, random = Math.random) {
+  const nb = m.neighbors(f).filter(g => m.color[g] >= 0), used = c => nb.some(g => m.color[g] === c), log = { switches: 0, cells: 0 };
+  const free = () => { const l = [0, 1, 2, 3].filter(c => !used(c)); if (!l.length) return -1; const count = l.map(c => m.F.reduce((s, g) => s + (m.color[g] === c), 0) + random()); return l[count.indexOf(Math.min(...count))]; };
+  m.color[f] = -1; if (free() < 0) fewestSwitches(m, nb, log);
+  for (let t = 0; t < 4000; t++) {
+    const c = free(); if (c >= 0) { m.color[f] = c; return log; }
+    let best = null;
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (a !== b) {      // clear color a from the ring of neighbors
+      const all = new Set(); for (const g of nb) if (m.color[g] === a && !all.has(g)) for (const h of chain(m, g, a, b)) all.add(h);
+      if (nb.some(g => m.color[g] === b && all.has(g))) continue;
+      if (!best || all.size < best.all.size) best = { all, a, b };
+    }
+    if (!best) { const g = nb[random() * nb.length | 0], a = m.color[g], b = (a + 1 + (random() * 3 | 0)) % 4; best = { all: chain(m, g, a, b), a, b }; }
+    swapChain(m, best.all, best.a, best.b); log.switches++; log.cells += best.all.size; log.pair = [best.a, best.b];
+  }
+  return null;
+}
+function fewestSwitches(m, nb, log) {
+  const start = m.color, line = [{ color: start, up: null }], seen = new Set([start.join('')]), most = Math.max(200, Math.min(2500, 90000 / m.F.length)); let best = null;
+  for (let i = 0; i < line.length && !best && line.length < most; i++) {
+    m.color = line[i].color; const did = [];
+    for (const g of nb) for (let b = 0; b < 4; b++) {
+      const a = m.color[g]; if (a === b || did.some(d => d.has(g) && d.pair === (1 << a | 1 << b))) continue;
+      const all = chain(m, g, a, b); all.pair = 1 << a | 1 << b; did.push(all);
+      const color = m.color.slice(); for (const h of all) color[h] = color[h] === a ? b : a;
+      const key = color.join(''); if (seen.has(key)) continue; seen.add(key);
+      const next = { color, up: line[i], cells: all.size, pair: [a, b] };
+      if (new Set(nb.map(h => color[h])).size < 4) { if (!best || all.size < best.cells) best = next; } else line.push(next);
+    }
+  }
+  m.color = start; if (!best) return;
+  m.color = best.color; log.pair = best.pair; for (let s = best; s.up; s = s.up) { log.switches++; log.cells += s.cells; }
+}
+function colorAll(m, random = Math.random) {   // peel cells with the fewest neighbors left, then color in reverse
+  const left = new Map(m.F.map(f => [f, m.neighbors(f)])), order = [], deg = new Map(m.F.map(f => [f, left.get(f).length]));
+  while (order.length < m.F.length) { let b = -1, low = 1e9; for (const [f, d] of deg) { const v = d + random() * .9; if (v < low) { low = v; b = f; } } deg.delete(b); order.push(b); for (const g of left.get(b)) if (deg.has(g)) deg.set(g, deg.get(g) - 1); }
+  for (const f of m.F) m.color[f] = -1;
+  let switches = 0; for (const f of order.reverse()) { const r = colorCell(m, f, random); if (!r) return null; switches += r.switches; }
+  return { switches };
+}
+const validColors = m => m.E.every(e => m.color[m.face[2 * e]] >= 0 && edgeColor(m, e) > 0);
+function edgeCycle(m, e, other) {        // the closed walk through edge e that alternates its color with `other`
+  const mine = edgeColor(m, e), out = []; let d = 2 * e, want = other;
+  do { out.push(d >> 1); d = m.around(m.org[d ^ 1]).find(q => edgeColor(m, q >> 1) === want); want = want === mine ? other : mine; } while (d >> 1 !== e && out.length < 1e5);
+  return out;
+}
+function twoFactor(m, a, b) {            // every vertex has one a and one b edge, so together they are a set of closed walks
+  const seen = new Set(), out = [];
+  for (const e of m.E) { const c = edgeColor(m, e); if ((c === a || c === b) && !seen.has(e)) { const w = edgeCycle(m, e, c === a ? b : a); w.forEach(q => seen.add(q)); out.push(w); } }
+  return out;
+}
+function swapCycle(m, walk) {            // switching a closed walk = adding the third color to every cell on one side of it
+  const wall = new Set(walk), a = edgeColor(m, walk[0]), b = edgeColor(m, walk[1]), third = a ^ b;
+  const flood = s => { const seen = new Set([s]), q = [s]; while (q.length) for (const d of m.darts(q.pop())) { const g = m.face[d ^ 1]; if (!wall.has(d >> 1) && !seen.has(g)) { seen.add(g); q.push(g); } } return seen; };
+  let side = flood(m.face[2 * walk[0]]); if (side.has(m.outer)) side = flood(m.face[2 * walk[0] + 1]);
+  for (const f of side) m.color[f] ^= third;
+  return side.size;
+}
+
+/* =====================================================================
+   6. FACTS
+   ===================================================================== */
+function hamilton(m, budget = 400000) {  // {walk} or {none:true} or {unknown:true}
+  const pairs = [[1, 2], [1, 3], [2, 3]];
+  if (validColors(m)) {                  // a pair of edge colors that makes a single walk is one; Kempe switches make more tries
+    const c = m.clone();
+    for (let t = 0; t < 60; t++) {
+      for (const [a, b] of pairs) { const w = twoFactor(c, a, b); if (w.length === 1) return { walk: w[0] }; }
+      const e = c.E[Math.random() * c.E.length | 0], o = [1, 2, 3].filter(v => v !== edgeColor(c, e))[Math.random() * 2 | 0]; swapCycle(c, edgeCycle(c, e, o));
+    }
+  }
+  /* Exact search. Every vertex keeps two of its three edges, so each choice forces others; a loop may close only
+     when it has collected every vertex. Paths grow from one end, and `trail` remembers what to undo. */
+  const E = m.E, id = new Map(E.map((e, i) => [e, i])), V = new Map(m.V.map((v, i) => [v, i])), n = m.V.length;
+  const at = m.V.map(v => m.around(v).map(d => id.get(d >> 1))), ends = E.map(e => [V.get(m.org[2 * e]), V.get(m.org[2 * e + 1])]);
+  const st = new Uint8Array(E.length), end = Int32Array.from({ length: n }, (_, i) => i), yes = new Uint8Array(n), no = new Uint8Array(n), trail = [];
+  let count = 0, nodes = 0, closed = false;
+  const save = (arr, i) => trail.push(arr, i, arr[i]);
+  const undo = k => { while (trail.length > k) { const v = trail.pop(), i = trail.pop(), arr = trail.pop(); arr[i] = v; } };
+  const set = (first, val) => {
+    const todo = [[first, val]];
+    while (todo.length) {
+      const [e, v] = todo.pop(); if (st[e]) { if (st[e] !== v) return false; continue; }
+      save(st, e); st[e] = v; const [p, q] = ends[e];
+      if (v === 1) {
+        const a = end[p], b = end[q]; count++; trail.push({ set 0(x) { count = x; } }, 0, count - 1);
+        if (a === q) { if (count !== n) return false; closed = true; return true; }
+        save(end, a); save(end, b); end[a] = b; end[b] = a;
+        if (count < n - 1) for (const f of at[a]) if (!st[f] && (ends[f][0] === b || ends[f][1] === b)) todo.push([f, 2]);
+      }
+      for (const u of [p, q]) {
+        if (v === 1) { save(yes, u); if (++yes[u] > 2) return false; } else { save(no, u); if (++no[u] > 1) return false; }
+        if (yes[u] === 2 || no[u] === 1) for (const f of at[u]) if (!st[f]) todo.push([f, yes[u] === 2 ? 2 : 1]);
+      }
+    }
+    return true;
+  };
+  const base = 0;
+  for (const [e, f] of [[0, 1], [0, 2], [1, 2]].map(p => p.map(i => at[base][i]))) {      // the two edges used at the first vertex
+    const k = trail.length;
+    if (set(e, 1) && set(f, 1)) { if (closed || grow()) break; }
+    closed = false; undo(k); if (nodes > budget) return { unknown: true };
+  }
+  function grow() {                      // follow the path from the first vertex to a loose end, and push that end on
+    if (closed) return true; if (++nodes > budget) return false;
+    let tip = base, i = at[base].find(j => st[j] === 1);
+    while (i !== undefined) { tip = ends[i][0] === tip ? ends[i][1] : ends[i][0]; const last = i; i = at[tip].find(j => j !== last && st[j] === 1); }
+    for (const e of at[tip]) if (!st[e]) { const k = trail.length; if (set(e, 1) && grow()) return true; closed = false; undo(k); if (nodes > budget) return false; }
+    return false;
+  }
+  if (!closed) return { none: true };
+  let i = st.indexOf(1), u = ends[i][0]; const s = i, walk = []; do { walk.push(E[i]); u = ends[i][0] === u ? ends[i][1] : ends[i][0]; i = at[u].find(j => j !== i && st[j] === 1); } while (i !== s);
+  return { walk };
+}
+function connectivity(m) {               // fewest cuts that leave a loop on both sides: 2, 3, 4 or 5; 0 when no cut can
+  if (m.V.length === 2) return 0;
+  const link = new Map(); for (const f of m.F) link.set(f, new Map());
+  for (const e of m.E) { const f = m.face[2 * e], g = m.face[2 * e + 1]; if (link.get(f).has(g)) return 2; link.get(f).set(g, e); link.get(g).set(f, e); }
+  if (m.V.length === 4) return 0;
+  const star = l => { const [x, y, z] = l; return [m.org[2 * x], m.org[2 * x + 1]].some(v => { const s = m.around(v).map(d => d >> 1); return s.includes(y) && s.includes(z); }); };
+  for (const e of m.E) { const f = m.face[2 * e], g = m.face[2 * e + 1]; for (const [h, x] of link.get(f)) if (h > f && h > g && link.get(g).has(h) && !star([e, x, link.get(g).get(h)])) return 3; }
+  const quad = (a, b, c, d) => m.E.length && [a, b, c, d];
+  for (const f of m.F) {
+    const two = new Map();
+    for (const [g] of link.get(f)) for (const [h] of link.get(g)) if (h > f) (two.get(h) || two.set(h, []).get(h)).push(g);
+    for (const [h, via] of two) if (via.length > 1) for (let i = 0; i < via.length; i++) for (let j = i + 1; j < via.length; j++) {
+      const g = via[i], k = via[j], ring = quad(link.get(f).get(g), link.get(g).get(h), link.get(h).get(k), link.get(k).get(f));
+      const mid = link.get(g).get(k) ?? -1, mid2 = link.get(f).get(h) ?? -1;                 // harmless when the four edges just surround one edge
+      const around = e => { if (e < 0) return false; const s = new Set([...m.around(m.org[2 * e]), ...m.around(m.org[2 * e + 1])].map(d => d >> 1)); return ring.every(q => s.has(q)); };
+      if (!around(mid) && !around(mid2)) return 4;
+    }
+  }
+  return 5;
+}
+
+/* =====================================================================
+   7. STARTING MAPS
+   ===================================================================== */
+function truncated(faces) {              // cut every corner: C60 is a dodecahedron's dual with its corners cut
+  const m = [], ring = new Map();
+  for (const c of faces) m.push(c.flatMap((u, i) => { const v = c[(i + 1) % c.length]; return [u + '-' + v, v + '-' + u]; }));
+  for (const c of faces) c.forEach((u, i) => { const v = c[(i + 1) % c.length], p = c[(i + c.length - 1) % c.length]; (ring.get(u) || ring.set(u, new Map()).get(u)).set(v, p); });
+  for (const [u, nx] of ring) { const s = nx.keys().next().value, l = []; let v = s; do { l.push(u + '-' + v); v = nx.get(v); } while (v !== s); m.push(l); }
+  return m;
+}
+const SHAPES = {
+  tetra: [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]],
+  octa: [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1], [5, 2, 1], [5, 3, 2], [5, 4, 3], [5, 1, 4]],
+  icosa: [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 1], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 8], [3, 8, 4], [4, 8, 9], [4, 9, 5], [5, 9, 10], [5, 10, 1], [1, 10, 6], [11, 7, 6], [11, 8, 7], [11, 9, 8], [11, 10, 9], [11, 6, 10]],
+  frucht: [[0,1,2,3,5,6,7],[0,11,1],[0,7,8,9,10,11],[1,11,10,2],[2,10,9,4,3],[3,4,5],[4,9,8,6,5],[6,8,7]],
+  tutte: [[0,1,26,25,24,23,21,20,19,3],[0,2,10,9,8,7,6,5,4,1],[0,3,18,17,16,15,13,12,11,2],[1,4,33,26],[2,11,39,10],[3,19,45,18],[4,5,29,30,33],[5,6,27,28,29],[6,7,14,13,15,22,21,23,27],[7,8,38,34,14],[8,9,37,38],[9,10,39,36,37],[11,12,35,36,39],[12,13,14,34,35],[15,16,44,40,22],[16,17,43,44],[17,18,45,42,43],[19,20,41,42,45],[20,21,22,40,41],[23,24,32,28,27],[24,25,31,32],[25,26,33,30,31],[28,32,31,30,29],[34,38,37,36,35],[40,44,43,42,41]],
+};
+const dual = faces => { const ring = new Map(); faces.forEach((c, i) => c.forEach((u, k) => { const v = c[(k + 1) % c.length]; (ring.get(u) || ring.set(u, new Map()).get(u)).set(v, [i, c[(k + c.length - 1) % c.length]]); }));
+  return [...ring.values()].map(nx => { const s = nx.keys().next().value, l = []; let v = s; do { const [i, p] = nx.get(v); l.push(i); v = p; } while (v !== s); return l; }); };
+const prism = n => { const a = [...Array(n).keys()]; return [a, a.map(i => 2 * n - 1 - i), ...a.map(i => [(i + 1) % n, i, n + i, n + (i + 1) % n])]; };
+</script>
+<script id="app">
+/* =====================================================================
+   8. STATE
+   ===================================================================== */
+const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const PALETTES = {
+  film: { label: 'Soap film', names: ['gold', 'magenta', 'blue', 'green'], hex: ['#e8bd45', '#c8467f', '#3d8fd1', '#58b38a'] },
+  atlas: { label: 'Old atlas', names: ['sand', 'clay', 'slate', 'moss'], hex: ['#dcc48d', '#b8674c', '#5d8aa6', '#8ea868'] },
+  safe: { label: 'Color-blind safe', names: ['orange', 'sky', 'teal', 'pink'], hex: ['#e69f00', '#56b4e9', '#009e73', '#cc79a7'] },
+  gray: { label: 'Grays', names: ['white', 'silver', 'gray', 'charcoal'], hex: ['#ecebee', '#b3b1ba', '#7d7b87', '#4b4956'] },
+};
+const TAIT = ['', '#ff6a55', '#ffd34a', '#59a8ff'], TAIT_NAMES = ['', 'red', 'yellow', 'blue'];
+const SIDES = { 2: '#f6d98a', 3: '#efb865', 4: '#e2904f', 5: '#c9705f', 6: '#8f8b9b', 7: '#6f90b8', 8: '#527bb5', 9: '#435fa6', 10: '#3f4a8f' };
+const sidesHex = n => SIDES[clamp(n, 2, 10)];
+const DEFAULT_LOOK = { dots: true, vnum: false, enum: false, fnum: false, dual: false, wall: 1, dot: 1, text: 1, settle: true, pressure: 5, bySides: 1 };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('split-and-bridge-v2:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('split-and-bridge-v2:' + k, JSON.stringify(v)); } catch { /* private window or full: the page works without it */ } } };
+const saved = store.get('look') || {};
+const look = { ...DEFAULT_LOOK, ...saved.look };
+const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
+ui.tool = 'bridge'; ui.ham = false;
+const saveLook = () => store.set('look', { look, ui });
+
+let m = null;                            // the map on screen
+const foam = new Foam(); Object.assign(foam.opt, { pressure: look.pressure, bySides: look.bySides });
+const view = { x: 0, y: 0, k: 100, fit: true };
+let hist = [], cur = -1;                 // {snap, kind, label}
+let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
+let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
+let builder = null, morph = null, growing = false, growAt = 0, replayAt = 0;
+let zoomed = false;
+let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
+
+/* ---- snapshots: compact, because the history can hold hundreds ---- */
+function pack(map) {
+  const len = map.pts.map(p => p ? p.length : 0), flat = new Float32Array(len.reduce((a, b) => a + b, 0)); let k = 0;
+  for (const p of map.pts) if (p) { flat.set(p, k); k += p.length; }
+  const I = a => Int32Array.from(a);
+  return { org: I(map.org), next: I(map.next), prev: I(map.prev), face: I(map.face), vd: I(map.vd), fd: I(map.fd), color: Int8Array.from(map.color), born: I(map.born), x: Float64Array.from(map.x), y: Float64Array.from(map.y), len: Uint16Array.from(len), flat, outer: map.outer, steps: map.steps };
+}
+function unpack(s) {
+  const q = new PlaneMap(); for (const k of ['org', 'next', 'prev', 'face', 'vd', 'fd', 'color', 'born', 'x', 'y']) q[k] = Array.from(s[k]);
+  let k = 0; q.pts = Array.from(s.len, (n, e) => { const p = q.org[2 * e] >= 0 ? Array.from(s.flat.subarray(k, k + n)) : null; k += n; return p; });
+  q.outer = s.outer; q.steps = s.steps; return q.refresh();
+}
+function shelve() { if (cur >= 0 && !builder) { keep(); before = { hist, cur }; } after = null; }     // another map is about to open
+function commit(kind, label) {           // the map has changed: remember it
+  after = null;
+  hist = hist.slice(0, cur + 1); hist.push({ snap: pack(m), kind, label });
+  if (hist.length > 600) hist.splice(1, hist.length - 600);
+  cur = hist.length - 1; changed();
+}
+const keep = () => { if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
+function goTo(i, quiet) {
+  if (!hist.length || builder) return;
+  if ((i < 0 && before) || (i >= hist.length && after)) {
+    keep(); letGo(); setGrowing(false); setReplay(false); morph = null; const here = { hist, cur }, back = i < 0;
+    ({ hist, cur } = back ? before : after); if (back) { before = null; after = here; } else { after = null; before = here; }
+    m = unpack(hist[cur].snap); rgb = []; view.fit = true; foam.load(m); foam.age = 120; changed(); say(back ? 'Back to the map you had before.' : 'Forward to the map you opened.'); return;
+  }
+  i = clamp(i, 0, hist.length - 1); if (i === cur) return;
+  keep(); letGo(); morph = null; cur = i; m = unpack(hist[i].snap); foam.load(m); foam.age = 120; changed();
+  if (!quiet) say(i ? hist[i].label : 'The start of this map.');
+}
+let factsTimer = 0, saveTimer = 0;
+function changed() {
+  hamWalk = null; chainHover = null; hover = null; mark = null; closeCard(); dirty = true;
+  $('counts').textContent = `${m.V.length} vertices, ${m.E.length} edges, ${m.F.length} cells`;
+  $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
+  const r = $('scrub'); r.max = hist.length - 1; r.value = cur; r.setAttribute('aria-valuetext', cur + ' of ' + (hist.length - 1) + (hist[cur] ? ', ' + hist[cur].label : ''));
+  $('where').textContent = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
+  clearTimeout(factsTimer); factsTimer = setTimeout(refreshFacts, builder || growing ? 250 : 30);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!builder) store.set('map', exportMap()); }, 900);
+}
+let sayTimer = 0;
+function say(text, hold = 5200) { $('say').textContent = text; $('say').classList.remove('quiet'); clearTimeout(sayTimer); sayTimer = setTimeout(hint, hold); }
+const HINTS = {
+  bridge: () => pick ? 'Now an edge of the same cell. The edges you can reach are lit.' : 'Drag from one edge to another edge of the same cell.',
+  move: () => look.settle ? 'Drag a vertex or an edge. When you let go, the foam pulls it back.' : 'Drag a vertex or an edge. It stays where you leave it.',
+  remove: () => 'Click an edge to take it out. Its two cells become one.',
+  kempe: () => kempeHint(),
+};
+function hint() { $('say').textContent = HINTS[ui.tool](); $('say').classList.add('quiet'); }
+
+/* =====================================================================
+   9. BUILDING
+   ===================================================================== */
+const colorName = c => ui.custom ? 'color ' + (c + 1) : PALETTES[ui.palette].names[c];
+const paletteHex = c => (ui.custom || PALETTES[ui.palette].hex)[c];
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+
+function reload(stir = 0) {              // hand the map to the foam after its walls have changed
+  foam.load(m); foam.remesh(true); foam.age = stir; stuck = 0;
+  if (foam.tangled()) redraw();
+}
+function redraw() {                      // draw the whole map again from its recipe and glide there
+  const r = redrawn(m); if (!r) return false;
+  startMorph(r); return true;
+}
+function redrawn(target) {               // same map, same numbers, fresh positions
+  const r = drawFresh(target); if (!r) return null;
+  const q = target.clone(), s = r.map;
+  for (const v of q.V) { const w = s.org[r.to[q.vd[v]]]; q.x[v] = s.x[w]; q.y[v] = s.y[w]; }
+  for (const e of q.E) q.pts[e] = s.line(r.to[2 * e]).slice(2, -2);
+  q.outer = q.face[r.to.findIndex((d, i) => d !== undefined && q.org[i] >= 0 && s.face[d] === s.outer)];
+  return q;
+}
+function startMorph(to) {
+  if (still.matches) { m = to; foam.load(m); foam.age = 100; dirty = true; return; }
+  const lines = m.E.map(e => { const n = Math.max(m.pts[e].length, to.pts[e].length) / 2 + 1; return { e, a: resample(m.line(2 * e), n), b: resample(to.line(2 * e), n) }; });
+  morph = { to, lines, x0: m.x.slice(), y0: m.y.slice(), t: performance.now() };
+}
+function stepMorph(now) {
+  const t = clamp((now - morph.t) / 750, 0, 1), s = t * t * (3 - 2 * t), { to, lines, x0, y0 } = morph;
+  for (const v of m.V) { m.x[v] = x0[v] + (to.x[v] - x0[v]) * s; m.y[v] = y0[v] + (to.y[v] - y0[v]) * s; }
+  for (const l of lines) m.pts[l.e] = l.a.map((v, i) => v + (l.b[i] - v) * s);
+  m.outer = to.outer; dirty = true;
+  if (t >= 1) { m = to; morph = null; foam.load(m); foam.remesh(); foam.age = 60; keep(); }
+}
+function paintNew(r) {                   // give the new cell a color and say what that took
+  const was = rgb[r.parent]; rgb[r.face] = was ? was.slice() : undefined;
+  const log = colorCell(m, r.face) || colorAll(m); flash = { e: r.edge, t: performance.now() };
+  return log;
+}
+function kempeNote(log) {
+  if (!log || !log.switches) return '';
+  if (log.switches === 1 && log.cells === 1) return ` Its neighbors used all four colors, so a ${colorName(log.pair[0])} one turned ${colorName(log.pair[1])}.`;
+  return log.switches === 1 && log.pair ? ` Its neighbors used all four colors, so a chain of ${plural(log.cells, 'cell')} swapped ${colorName(log.pair[0])} and ${colorName(log.pair[1])}.` : ` Its neighbors used all four colors, so it took ${log.switches} Kempe switches.`;
+}
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function build(dA, sA, dB, sB, quiet) {
+  keep(); morph = null;
+  const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), log = paintNew(r), [p, q] = r.sizes;
+  reload(); commit('bridge', same ? `Doubled edge ${dA >> 1}` : `Bridged edges ${dA >> 1} and ${dB >> 1}`);
+  if (!quiet) say((same ? `Edge ${dA >> 1} is now double, with a two-sided cell inside.` : `The ${old}-sided cell is now ${p} and ${q}.`) + kempeNote(log));
+  return r;
+}
+function removeEdge(e) {
+  const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
+  keep(); morph = null; const r = m.remove(e), nb = m.neighbors(r.kept); let log = null;
+  if (nb.some(g => m.color[g] === m.color[r.kept])) log = colorCell(m, r.kept) || colorAll(m);
+  reload(); commit('remove', `Removed edge ${e}`); say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
+  return true;
+}
+function commonCell(a, b, prefer) {      // darts of edges a and b that look into the same cell
+  const list = []; for (const x of [2 * a, 2 * a + 1]) for (const y of [2 * b, 2 * b + 1]) if (m.face[x] === m.face[y] && (a !== b || x === y)) list.push([x, y, m.face[x]]);
+  return list.find(l => l[2] === prefer) || list.find(l => l[2] !== m.outer) || list[0] || null;
+}
+
+/* ---- growth ---- */
+function chooseWall() {
+  const place = () => .5 + (Math.random() - .5) * .3, n = m.F.length;
+  if (ui.rule === 'any') { const ds = m.darts(m.F[Math.random() * n | 0]), a = ds[Math.random() * ds.length | 0], b = ds[Math.random() * ds.length | 0]; return a === b ? [a, .32, a, .68] : [a, place(), b, place()]; }
+  let best = null, top = -1e9; const total = m.F.reduce((s, f) => s + m.sides[f] ** 2, 0);
+  for (let t = 0; t < 60; t++) {
+    let r = Math.random() * total, f = m.F[0]; for (const g of m.F) { r -= m.sides[g] ** 2; if (r <= 0) { f = g; break; } }
+    const ds = m.darts(f), k = ds.length, i = Math.random() * k | 0, gap = 1 + Math.floor(Math.random() * (k - 1)), a = ds[i], b = ds[(i + gap) % k], p = gap + 2, q = k - gap + 2;
+    const na = m.sides[m.face[a ^ 1]], nb = m.sides[m.face[b ^ 1]]; let s = Math.random();
+    if (ui.rule === 'five') s += -12 * Math.max(0, 5 - Math.min(p, q)) + 3 * (na < 5) + 3 * (nb < 5) - .5 * Math.max(0, na - 6) - .5 * Math.max(0, nb - 6) - .4 * Math.abs(p - q);
+    else s += 1.4 * k - Math.abs(p - q) - .8 * (na + nb) / 2 - (f === m.outer ? .5 : 0);
+    if (s > top) { top = s; best = [a, place(), b, place()]; }
+  }
+  return best;
+}
+function growOne(quiet) {
+  if (builder || m.F.length >= 300) { if (!quiet) say('300 cells is as far as this page goes.'); return false; }
+  letGo(); build(...chooseWall(), quiet); return true;
+}
+function setGrowing(on) {
+  if (on && builder) return; if (on && m.F.length >= ui.stop) { say(`This map already has ${m.F.length} cells. Raise “Stop at” to go on.`); on = false; }
+  const was = growing; growing = on; $('grow').setAttribute('aria-pressed', on); $('growBtn').textContent = on ? 'Pause' : 'Grow'; growAt = 0; if (on) { replayAt = 0; setReplay(false); letGo(); } else if (was) changed();
+}
+const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
+function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay').innerHTML = `<svg class="i"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; $('replay').setAttribute('aria-label', on ? 'Pause the replay' : 'Replay the steps'); }
+
+/* ---- opening a map: play its recipe ---- */
+function openMap(target, name, colors) {
+  setGrowing(false); setReplay(false); letGo(); morph = null;
+  let recipe; try { recipe = new Recipe(target); } catch (e) { say(e.message); return; }
+  shelve(); hist = []; cur = -1; m = recipe.start(); rgb = []; [0, 1, 2].forEach(f => m.color[f] = f); view.fit = true;
+  foam.load(m); foam.remesh(true); commit('start', 'The double bubble');
+  builder = { recipe, name, target, colors, wait: still.matches ? 0 : clamp(2600 / Math.max(1, recipe.steps.length), 12, 260), at: performance.now() + (still.matches ? 0 : 350) };
+  say(recipe.steps.length ? `${name}: ${plural(recipe.steps.length, 'wall')} from the double bubble.` : 'Two vertices, three edges, three cells: where every map begins.', 1e6);
+}
+function stepBuilder(now) {
+  const t0 = performance.now(), { recipe } = builder;
+  while (!recipe.done && now >= builder.at && performance.now() - t0 < 14) {
+    keep(); const r = recipe.next(m); paintNew(r); foam.load(m); foam.remesh(true); builder.at += builder.wait;
+    if (foam.tangled()) { const q = redrawn(m); if (q) { m = q; foam.load(m); } }
+    commit('bridge', 'Wall ' + (cur + 1)); for (let i = 0; i < 3; i++) foam.advance(4); foam.push();
+  }
+  if (recipe.done) finishBuilder();
+}
+function finishBuilder() {
+  const { recipe, target, colors, name, note } = builder; builder = null; foam.stir();
+  if (colors) { for (let d = 0; d < recipe.to.length; d++) if (recipe.to[d] !== undefined && target.org[d] >= 0) m.color[m.face[recipe.to[d]]] = colors[target.face[d]]; if (!validColors(m)) colorAll(m); }
+  keep(); changed(); say(note || (recipe.steps.length ? `${name}: ${m.V.length} vertices, ${m.F.length} cells.` : 'Two vertices, three edges, three cells: where every map begins.'), note ? 9000 : undefined);
+}
+function turnOut(f) {                    // the same map on the sphere, seen from inside another cell
+  if (f === m.outer) return; const t = m.clone(); t.outer = f; const r = redrawn(t); if (!r) { say('This cell could not be turned outside.'); return; }
+  keep(); hist = hist.slice(0, cur + 1); hist.push({ snap: pack(r), kind: 'turn', label: 'Turned the map' }); cur = hist.length - 1; view.fit = true;
+  startMorph(r); changed(); say('Same map, seen from another cell. On a sphere no cell is special.');
+}
+
+/* =====================================================================
+   10. DRAWING
+   ===================================================================== */
+const THEMES = {
+  film: { bg: ['#1d1a29', '#100e16'], wall: '#0f0d15', core: '#f4f2fb', text: '#ffffff', halo: '#14121b', none: [40, 37, 54], haloAlpha: .2 },
+  plate: { bg: ['#eef0f4', '#d9dde4'], wall: '#fbfbfd', core: '#211e2e', text: '#17151f', halo: '#ffffff', none: [246, 247, 250], haloAlpha: .34 },
+};
+let W = 0, H = 0, dpr = 1;
+function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const t = $('ticks'), q = $('track').getBoundingClientRect(); t.width = q.width * dpr; t.height = q.height * dpr; dirty = true; drawTicks(); }
+function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const d of map.darts(map.outer)) { const l = map.line(d); for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); } } return { x0, x1, y0, y1 }; }
+function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
+const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; return innerWidth <= 820 ? { l: 22, r: 22, t: 76, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
+
+function wantedRgb(map, f) {
+  if (ui.fill === 'none') return THEMES[ui.theme].none;
+  if (ui.fill === 'sides') return hexRgb(sidesHex(map.sides[f]));
+  if (ui.fill === 'age') { const ages = map.ages ||= [...map.F].sort((a, b) => map.born[a] - map.born[b] || a - b), t = ages.indexOf(f) / Math.max(1, ages.length - 1); return mix(mix([68, 48, 104], [201, 84, 116], clamp(t * 2, 0, 1)), [249, 214, 138], clamp(t * 2 - 1, 0, 1)); }
+  return map.color[f] >= 0 ? hexRgb(paletteHex(map.color[f])) : THEMES[ui.theme].none;
+}
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v, 0, 255))).join(',')},${a})`;
+/* A smooth curve through a film's points. The same calls feed the canvas and the SVG file. */
+function trace(p, l, move) {
+  const n = l.length; if (move) p.moveTo(l[0], l[1]);
+  if (n <= 4) { p.lineTo(l[2], l[3]); return; }
+  for (let i = 2; i < n - 4; i += 2) p.quadraticCurveTo(l[i], l[i + 1], (l[i] + l[i + 2]) / 2, (l[i + 1] + l[i + 3]) / 2);
+  p.quadraticCurveTo(l[n - 4], l[n - 3], l[n - 2], l[n - 1]);
+}
+function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: what to show
+  const th = THEMES[ui.theme], X = l => { const q = new Array(l.length); for (let i = 0; i < l.length; i += 2) { q[i] = l[i] * v.k + v.x; q[i + 1] = l[i + 1] * v.k + v.y; } return q; };
+  const lines = []; for (const e of map.E) lines[e] = X(map.line(2 * e));
+  const back = l => { const q = new Array(l.length); for (let i = 0, j = l.length - 2; j >= 0; i += 2, j -= 2) { q[i] = l[j]; q[i + 1] = l[j + 1]; } return q; };
+  const colorOf = o.rgb || (f => wantedRgb(map, f)), path = f => { const p = new Path2D(); map.darts(f).forEach((d, i) => trace(p, d & 1 ? back(lines[d >> 1]) : lines[d >> 1], !i)); p.closePath(); return p; };
+  const taitOn = o.tait, soft = taitOn ? .3 : 1, size = o.unit || 1;
+  if (o.halo !== false && ui.fill !== 'none') {      // the outside is a cell too: let its color breathe around the foam
+    const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
+    g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g; c.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+  }
+  for (const f of map.F) {
+    if (f === map.outer) continue; const p = path(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const d of map.darts(f)) { const l = lines[d >> 1]; for (let i = 0; i < l.length; i += 2) { if (l[i] < x0) x0 = l[i]; if (l[i] > x1) x1 = l[i]; if (l[i + 1] < y0) y0 = l[i + 1]; if (l[i + 1] > y1) y1 = l[i + 1]; } }
+    if (!o.all && (x1 < 0 || y1 < 0 || x0 > W || y0 > H)) continue;
+    const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
+    if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
+    c.globalAlpha = a * soft;
+    if (ui.fill === 'none') { c.fillStyle = css(q); c.fill(p); }
+    else {                               // a soap film drains: thin and pale at the top, thicker and deeper below
+      const g = c.createLinearGradient(0, y0, w * .18, y1); g.addColorStop(0, css(mix(turnHue(q, 16), [255, 255, 255], .2))); g.addColorStop(.42, css(q)); g.addColorStop(1, css(deep(q))); c.fillStyle = g; c.fill(p);
+      const s = c.createRadialGradient(x0 + w * .32, y0 + w * .24, 0, x0 + w * .32, y0 + w * .24, w * .62); s.addColorStop(0, 'rgba(255,255,255,.26)'); s.addColorStop(.5, 'rgba(255,255,255,.07)'); s.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = s; c.fill(p);
+    }
+    c.globalAlpha = 1;
+  }
+  c.lineCap = c.lineJoin = 'round'; const base = clamp(v.k / 90, .45, 1.25) * look.wall * size;
+  const all = new Path2D(); for (const e of map.E) trace(all, lines[e], true);
+  c.strokeStyle = th.wall; c.lineWidth = 5.6 * base; c.stroke(all);
+  if (taitOn) for (const k of [1, 2, 3]) { const p = new Path2D(); for (const e of map.E) if (edgeColor(map, e) === k) trace(p, lines[e], true); c.strokeStyle = TAIT[k]; c.globalAlpha = o.dimEdge && !o.dimEdge(k) ? .25 : 1; c.lineWidth = 3.4 * base; c.stroke(p); c.globalAlpha = 1; }
+  else { c.strokeStyle = th.core; c.globalAlpha = o.quietWalls ? .4 : .92; c.lineWidth = 1.7 * base; c.stroke(all); c.globalAlpha = 1; }
+  if (o.walk) { const p = new Path2D(); for (const e of o.walk) if (map.hasEdge(e)) trace(p, lines[e], true); c.strokeStyle = th.halo; c.lineWidth = 11 * base; c.stroke(p); c.strokeStyle = th.core; c.lineWidth = 6 * base; c.stroke(p); }
+  if (o.dual) drawDual(c, map, lines, v, base, th);
+  if (o.over) o.over(c, lines, base, th, path);
+  if (look.dots) { const r = 3.5 * look.dot * size * clamp(v.k / 90, .55, 1.25); for (const u of map.V) { c.beginPath(); c.arc(map.x[u] * v.k + v.x, map.y[u] * v.k + v.y, r, 0, 7); c.fillStyle = th.core; c.strokeStyle = th.wall; c.lineWidth = 2 * size; c.stroke(); c.fill(); } }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; const font = px => { c.font = `600 ${px * look.text * size}px "Avenir Next","Segoe UI",system-ui,sans-serif`; };
+  const word = (s, x, y) => { c.lineWidth = 3.4 * size; c.strokeStyle = th.halo; c.strokeText(s, x, y + .5); c.fillStyle = th.text; c.fillText(s, x, y + .5); };
+  if (look.fnum && !o.bare) { font(clamp(v.k * .2, 10, 19)); for (const f of map.F) if (f !== map.outer) { const l = map.F.length < 130 ? labelSpot(map.outline(f)) : polyCentroid(map.outline(f)); word(map.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y); } }
+  if ((look.enum || o.enum) && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
+  if (look.vnum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const u of map.V) word(u, map.x[u] * v.k + v.x, map.y[u] * v.k + v.y - 12 * look.text * size); }
+}
+const deep = q => mix(turnHue(q, -8), [14, 8, 40], ui.theme === 'film' ? .24 : .1);
+function turnHue(q, deg) {               // small hue turns, the way a film's color drifts with its thickness
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = (1 - c) / 3, u = Math.sqrt(1 / 3) * s;
+  return [q[0] * (c + t) + q[1] * (t - u) + q[2] * (t + u), q[0] * (t + u) + q[1] * (c + t) + q[2] * (t - u), q[0] * (t - u) + q[1] * (t + u) + q[2] * (c + t)];
+}
+function drawDual(c, map, lines, v, base, th) {
+  const spot = []; for (const f of map.F) if (f !== map.outer) { const l = map.F.length < 130 ? labelSpot(map.outline(f)) : polyCentroid(map.outline(f)); spot[f] = [l[0] * v.k + v.x, l[1] * v.k + v.y]; }
+  const p = new Path2D(); for (const e of map.E) {
+    const q = cutLine(lines[e], .5).p, a = spot[map.face[2 * e]], b = spot[map.face[2 * e + 1]];
+    if (a && b) { p.moveTo(...a); p.quadraticCurveTo(2 * q[0] - (a[0] + b[0]) / 2, 2 * q[1] - (a[1] + b[1]) / 2, ...b); }
+    else { const s = a || b, d = Math.hypot(q[0] - s[0], q[1] - s[1]) || 1; p.moveTo(...s); p.lineTo(q[0] + (q[0] - s[0]) / d * 26, q[1] + (q[1] - s[1]) / d * 26); }
+  }
+  c.setLineDash([5 * base, 4 * base]); c.strokeStyle = th.halo; c.lineWidth = 4 * base; c.stroke(p); c.strokeStyle = th.text; c.lineWidth = 1.5 * base; c.stroke(p); c.setLineDash([]);
+  for (const f of map.F) if (spot[f]) { c.beginPath(); c.rect(spot[f][0] - 3.5, spot[f][1] - 3.5, 7, 7); c.fillStyle = th.text; c.strokeStyle = th.halo; c.lineWidth = 2; c.stroke(); c.fill(); }
+}
+function drawStage(now) {
+  const th = THEMES[ui.theme]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = ctx.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, Math.hypot(W, H) * .62); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const kc = ui.tool === 'kempe' && ui.kempe === 'cells', ke = ui.tool === 'kempe' && ui.kempe === 'edges', live = kc ? new Set(ui.pair) : null;
+  let dim = null; if (mark) dim = f => m.sides[f] !== mark; else if (kc) dim = chainHover ? f => !chainHover.has(f) : f => !live.has(m.color[f]); else if (pick && pick.cells) dim = f => !pick.cells.includes(f);
+  paint(ctx, m, view, { rgb: f => rgb[f] || wantedRgb(m, f), dim, tait: ui.tait || ke, dimEdge: ke ? k => ui.pairE.includes(k) : null, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, enum: document.activeElement === $('edgeA') || document.activeElement === $('edgeB'),
+    over: (c, lines, base, th, path) => {
+      const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e]) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
+      if (pick && pick.reach) glow(pick.reach, 3.4, .95);
+      if (hover && hover.kind === 'edge' && m.hasEdge(hover.e)) {
+        if (ui.tool === 'remove') { c.setLineDash([1, 9 * base]); const p = new Path2D(); trace(p, lines[hover.e], true); c.strokeStyle = th.wall; c.lineWidth = 7 * base; c.setLineDash([]); c.stroke(p); if (m.canRemove(hover.e).ok) c.setLineDash([3, 7]); c.strokeStyle = th.text; c.lineWidth = 3 * base; c.stroke(p); c.setLineDash([]); }
+        else glow([hover.e], 4.2);
+      }
+      if (ke && chainHover) { const p = new Path2D(); for (const e of chainHover) trace(p, lines[e], true); c.strokeStyle = th.text; c.lineWidth = 8.5 * base; c.stroke(p); for (const k of ui.pairE) { const q = new Path2D(); for (const e of chainHover) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = TAIT[k]; c.lineWidth = 4.4 * base; c.stroke(q); } }
+      if (cardFace >= 0 && m.fd[cardFace] >= 0) { c.strokeStyle = th.text; c.lineWidth = 3.4 * base; c.stroke(path(cardFace)); }
+      if (flash && m.hasEdge(flash.e)) { const t = (now - flash.t) / 900; if (t < 1) { glow([flash.e], 3 + 9 * (1 - t), (1 - t) * .8); dirty = true; } else flash = null; }
+      if (preview) {
+        const l = preview.line.map((v, i) => v * view.k + (i & 1 ? view.y : view.x)), p = new Path2D(); trace(p, l, true); c.strokeStyle = th.wall; c.lineWidth = 7 * base; c.stroke(p); c.strokeStyle = th.text; c.lineWidth = 3 * base; if (!preview.set) c.setLineDash([2, 7]); c.stroke(p); c.setLineDash([]);
+      }
+      const spot = (x, y, r) => { c.beginPath(); c.arc(x * view.k + view.x, y * view.k + view.y, r, 0, 7); c.fillStyle = th.text; c.strokeStyle = th.wall; c.lineWidth = 3; c.stroke(); c.fill(); };
+      if (pick) spot(...m.pointAt(pick.e, pick.s), 6.500); if (hover && hover.kind === 'edge' && ui.tool === 'bridge') spot(hover.x, hover.y, 5.500);
+      if (hover && hover.kind === 'vertex') spot(m.x[hover.v], m.y[hover.v], 7);
+    } });
+}
+function drawTicks() {
+  const t = $('ticks'), c = t.getContext('2d'), w = t.width, h = t.height, n = Math.max(1, hist.length - 1), pad = 8 * dpr, at = i => pad + (w - 2 * pad) * i / n, ink = getComputedStyle(document.body).getPropertyValue('--ink').trim(), ink2 = getComputedStyle(document.body).getPropertyValue('--line-2').trim();
+  c.clearRect(0, 0, w, h); c.strokeStyle = ink2; c.lineWidth = dpr; c.beginPath(); c.moveTo(pad, h / 2); c.lineTo(w - pad, h / 2); c.stroke();
+  const gap = (w - 2 * pad) / n, every = Math.max(1, Math.ceil(3 * dpr / gap));
+  hist.forEach((q, i) => { if (i % every && q.kind === 'bridge') return; c.strokeStyle = c.fillStyle = i <= cur ? ink : ink2; const x = at(i), s = h * .2; c.lineWidth = 1.4 * dpr; c.beginPath(); if (q.kind === 'kempe') { c.arc(x, h / 2 - s * 1.2, 2 * dpr, 0, 7); c.fill(); } else if (q.kind === 'remove') { c.moveTo(x, h / 2); c.lineTo(x, h / 2 + s); c.stroke(); } else if (q.kind === 'turn') { c.arc(x, h / 2, 3 * dpr, 0, 7); c.stroke(); } else { c.moveTo(x, h / 2 - s); c.lineTo(x, h / 2); c.stroke(); } });
+  c.fillStyle = ink; c.beginPath(); c.arc(hist.length > 1 ? at(cur) : pad, h / 2, 5.500 * dpr, 0, 7); c.fill();
+}
+
+/* =====================================================================
+   11. THE LOOP
+   ===================================================================== */
+function frame(now) {
+  requestAnimationFrame(frame); if (!m) return; frames++;
+  if (builder) { stepBuilder(now); dirty = true; }
+  if (morph) stepMorph(now);
+  else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
+  else if (look.settle || builder) {
+    if (foam.heat > .004) {
+      const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
+      if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
+      stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; redraw(); }
+    }
+  }
+  if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
+  if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
+  for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches ? 1 : .16); } if (d > 0) dirty = true; }
+  if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
+  if (zoomed === view.fit) { zoomed = !view.fit; stage.classList.toggle('zoomed', zoomed); }
+  if (dirty) { dirty = false; drawStage(now); }
+}
+
+/* =====================================================================
+   12. POINTER AND KEYBOARD
+   ===================================================================== */
+const world = (px, py) => [(px - view.x) / view.k, (py - view.y) / view.k];
+function nearestEdge(x, y, reach, only) {
+  let best = null, low = reach / view.k;
+  for (const e of only || m.E) {
+    const l = m.line(2 * e); let run = 0;
+    for (let i = 2; i < l.length; i += 2) { const q = segDist(x, y, l[i - 2], l[i - 1], l[i], l[i + 1]), len = Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); if (q.d < low) { low = q.d; best = { kind: 'edge', e, x: q.x, y: q.y, run: run + q.t * len, side: q.side > 0 ? 0 : 1 }; } run += len; }
+    if (best && best.e === e) best.s = best.run / run;
+  }
+  return best;
+}
+const nearestVertex = (x, y, reach) => { let b = null, low = reach / view.k; for (const v of m.V) { const d = Math.hypot(m.x[v] - x, m.y[v] - y); if (d < low) { low = d; b = { kind: 'vertex', v }; } } return b; };
+const cellAt = (x, y) => m.F.find(f => f !== m.outer && insidePoly(m.outline(f), x, y)) ?? m.outer;
+function letGo() { pick = null; preview = null; drag = drag && drag.kind === 'pan' ? drag : null; dirty = true; }
+function takeEdge(h) { pick = { e: h.e, s: h.s, cells: [m.face[2 * h.e], m.face[2 * h.e + 1]] }; reachFrom(); closeCard(); hint(); }
+function reachFrom(f) { const cells = f !== undefined ? [f] : pick.cells; pick.reach = [...new Set(cells.flatMap(c => m.darts(c).map(d => d >> 1)))].filter(e => e !== pick.e); dirty = true; }
+function aim(x, y, reach) {              // what would a bridge from the picked edge to this point be?
+  const cell = cellAt(x, y), inside = pick.cells.includes(cell), t = nearestEdge(x, y, reach, [...pick.reach, pick.e]), from = m.pointAt(pick.e, pick.s);
+  if (t && !(t.e === pick.e && Math.abs(t.s - pick.s) * m.edgeLength(pick.e) < .3)) {
+    const pair = commonCell(pick.e, t.e, inside ? cell : undefined);
+    if (pair) {
+      const key = [pick.e, t.e, pair[2], Math.round(t.s * 14)].join(); hover = t;
+      if (!preview || preview.key !== key) { const c = m.clone(), r = c.bridge(pair[0], pick.s, pair[1], t.s), l = c.line(2 * r.edge); preview = { key, set: true, line: l, pair, s: t.s, sizes: r.sizes, old: m.sides[pair[2]] }; $('say').textContent = t.e === pick.e ? `Doubles edge ${t.e} with a two-sided cell.` : `Cuts the ${preview.old}-sided cell${pair[2] === m.outer ? ' outside' : ''} into ${r.sizes[0]} and ${r.sizes[1]}.`; $('say').classList.remove('quiet'); clearTimeout(sayTimer); }
+      return;
+    }
+  }
+  hover = null; preview = { line: [...from, x, y], set: false }; const other = nearestEdge(x, y, reach);
+  if (other && !pick.reach.includes(other.e) && other.e !== pick.e) { $('say').textContent = `Edges ${pick.e} and ${other.e} have no cell in common, so a bridge would cross another edge.`; $('say').classList.remove('quiet'); clearTimeout(sayTimer); sayTimer = setTimeout(hint, 2500); }
+}
+function fire() { const p = preview, s = pick.s; if (!p || !p.set) return false; const [a, b] = p.pair, t = p.s; pick = null; preview = null; hover = null; build(a, s, b, t); return true; }
+
+const touches = new Map(); let pinch = null, downAt = null;
+const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => {
+  if (!m || builder) return; const [px, py] = at(e), [x, y] = world(px, py), reach = e.pointerType === 'mouse' ? 13 : 26; touches.set(e.pointerId, [px, py]); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; drag = null; if (pick) { letGo(); hint(); } return; }
+  setReplay(false); downAt = { px, py, moved: false, reach };
+  if (e.button === 1 || e.button === 2) { drag = { kind: 'pan', px, py }; return; }
+  const edge = nearestEdge(x, y, reach);
+  if (ui.tool === 'bridge') { if (morph) return; if (pick) { aim(x, y, reach); drag = { kind: 'second' }; } else if (edge) { takeEdge(edge); drag = { kind: 'bridge' }; } else drag = { kind: 'pan', px, py }; }
+  else if (ui.tool === 'move') { const v = nearestVertex(x, y, reach + 3); if (v) drag = { kind: 'handle', v: v.v, to: [x, y] }; else if (edge) drag = { kind: 'handle', e: edge.e, s: clamp(edge.s, .1, .9), to: [x, y] }; else drag = { kind: 'pan', px, py }; if (drag.kind === 'handle') { morph = null; keep(); hover = null; } }
+  else drag = { kind: edge && ui.tool === 'remove' ? 'tap' : 'pan', px, py };
+  cursor(); dirty = true;
+});
+cv.addEventListener('pointermove', e => {
+  if (!m) return; const [px, py] = at(e), [x, y] = world(px, py); if (touches.has(e.pointerId)) touches.set(e.pointerId, [px, py]);
+  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; view.x += cx - pinch.x; view.y += cy - pinch.y; zoom(cx, cy, d / pinch.d); pinch = { d, x: cx, y: cy }; return; }
+  if (downAt && Math.hypot(px - downAt.px, py - downAt.py) > 5) downAt.moved = true;
+  if (drag && drag.kind === 'pan') { if (downAt.moved) { view.fit = false; view.x += px - drag.px; view.y += py - drag.py; drag.px = px; drag.py = py; placeCard(); dirty = true; } cursor(); return; }
+  if (drag && drag.kind === 'handle') { drag.to = [x, y]; return; }
+  if (pick) { if (!drag || downAt.moved) aim(x, y, downAt ? downAt.reach : e.pointerType === 'mouse' ? 16 : 26); dirty = true; return; }
+  if (!builder && !morph) hoverAt(x, y, e.pointerType === 'mouse' ? 13 : 26); cursor();
+});
+function hoverAt(x, y, reach) {
+  const was = hover, wasChain = chainHover; hover = chainHover = null;
+  if (ui.tool === 'move') hover = nearestVertex(x, y, reach + 2) || nearestEdge(x, y, reach);
+  else if (ui.tool === 'kempe') {
+    if (ui.kempe === 'cells') { const f = cellAt(x, y); if (ui.pair.includes(m.color[f])) { chainHover = chain(m, f, ...ui.pair); chainHover.at = f; } }
+    else { const h = nearestEdge(x, y, reach + 8, m.E.filter(e => ui.pairE.includes(edgeColor(m, e)))); if (h) { chainHover = edgeCycle(m, h.e, ui.pairE.find(c => c !== edgeColor(m, h.e))); chainHover.at = h.e; } }
+    if ((chainHover && chainHover.at) !== (wasChain && wasChain.at)) { clearTimeout(sayTimer); hint(); dirty = true; }
+  } else hover = nearestEdge(x, y, reach);
+  if (hover || was) dirty = true;
+}
+function cursor() { cv.dataset.cursor = drag && drag.kind === 'pan' && downAt && downAt.moved ? 'grabbing' : drag && drag.kind === 'handle' ? 'grabbing' : hover ? (ui.tool === 'bridge' ? 'edge' : ui.tool === 'move' ? 'grab' : 'point') : chainHover ? 'point' : ''; }
+function up(e) {
+  if (!touches.delete(e.pointerId)) return; if (pinch) { if (!touches.size) pinch = null; downAt = null; return; }
+  const d = drag, moved = downAt && downAt.moved; if (d && d.kind === 'handle' && moved) moveHandle(); drag = null; downAt = null; if (!d || !m) return; const [px, py] = at(e), [x, y] = world(px, py);
+  if (e.type === 'pointercancel') { letGo(); return; }
+  if (d.kind === 'bridge') { if (moved) { if (!fire()) { letGo(); hint(); } } else { preview = null; dirty = true; } }
+  else if (d.kind === 'second') { if (!fire()) { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h && h.e !== pick.e) { const t = $('say').textContent; takeEdge(h); say(t.includes('no cell') ? t : HINTS.bridge()); } else { letGo(); hint(); } } }
+  else if (d.kind === 'handle') { foam.pins.clear(); foam.stir(look.settle ? 0 : 1e6); foam.push(); keep(); changed(); }
+  else if (!moved) {
+    if (ui.tool === 'remove') { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h) removeEdge(h.e); }
+    else if (ui.tool === 'kempe') { hoverAt(x, y, 26); if (chainHover) switchChain(); }
+    else if (ui.tool === 'bridge' && !d.button) openCard(cellAt(x, y), px, py);
+  }
+  cursor(); dirty = true;
+}
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { if (!drag) { hover = null; if (chainHover) { chainHover = null; hint(); } if (preview) preview = null; dirty = true; } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('dblclick', e => e.preventDefault());
+function zoom(px, py, f) { const k = clamp(view.k * f, 6, 900); f = k / view.k; view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = k; view.fit = false; dirty = true; placeCard(); }
+cv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = at(e); zoom(px, py, Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0016) * (e.deltaMode ? 18 : 1))); }, { passive: false });
+
+/* Dragging a vertex or a film. Neighboring points follow part of the way; a move that would push one film through
+   another is cut down until it does not. */
+function moveHandle() {
+  const pts = []; let hx, hy, main;
+  const spread = (e, w) => { const k = m.pts[e].length / 2; for (let i = 0; i < k; i++) { const q = w((i + 1) / (k + 1)); if (q > 0) pts.push([foam.ei[e] + i, q]); } };
+  if (drag.v !== undefined) { main = foam.vi[drag.v]; pts.push([main, 1]); for (const d of m.around(drag.v)) spread(d >> 1, t => d & 1 ? t : 1 - t); }
+  else { const k = m.pts[drag.e].length / 2, i = clamp(Math.round(drag.s * (k + 1)) - 1, 0, k - 1), s = (i + 1) / (k + 1); main = foam.ei[drag.e] + i; spread(drag.e, t => { const q = t < s ? t / s : (1 - t) / (1 - s); return q * (2 - q); }); }
+  hx = drag.to[0] - foam.X[main]; hy = drag.to[1] - foam.Y[main]; const far = Math.hypot(hx, hy), lim = .5; if (far > lim) { hx *= lim / far; hy *= lim / far; }
+  if (far > 1e-4) for (const f of [1, .5, .25, .1, .03]) {
+    for (const [i, w] of pts) { foam.X[i] += hx * f * w; foam.Y[i] += hy * f * w; } if (!foam.tangled()) break;
+    for (const [i, w] of pts) { foam.X[i] -= hx * f * w; foam.Y[i] -= hy * f * w; }
+  }
+  if (look.settle) { foam.pins.set(main, 1); foam.stir(); foam.advance(3); foam.pins.clear(); }
+  foam.push();
+}
+addEventListener('keydown', e => {
+  if (e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea') || $('about').open) return;
+  const k = e.key.toLowerCase(), cmd = e.metaKey || e.ctrlKey;
+  if (cmd && k === 'z') { e.preventDefault(); goTo(cur + (e.shiftKey ? 1 : -1)); return; } if (cmd && k === 'y') { e.preventDefault(); goTo(cur + 1); return; } if (cmd || e.altKey) return;
+  const tool = { b: 'bridge', v: 'move', x: 'remove', k: 'kempe' }[k]; if (tool) { setTool(tool); return; }
+  if (k === 'g') setGrowing(!growing); else if (k === 'a') growOne(); else if (k === 'f') { view.fit = true; dirty = true; } else if (k === 'l') { look.enum = !look.enum; syncLook(); } else if (k === 'p') togglePanel(); else if (k === 'r') $('replay').click(); else if (k === '?') $('about').showModal();
+  else if (k === 'escape') { letGo(); closeCard(); hint(); } else if ((k === 'arrowleft' || k === 'arrowright') && !e.target.matches('input,[role=tab],[role=radio]')) { e.preventDefault(); setReplay(false); goTo(cur + (k === 'arrowleft' ? -1 : 1)); }
+});
+
+/* =====================================================================
+   13. KEMPE CHAINS AND THE CELL CARD
+   ===================================================================== */
+const pairName = () => ui.kempe === 'cells' ? `${colorName(ui.pair[0])} and ${colorName(ui.pair[1])}` : `${TAIT_NAMES[ui.pairE[0]]} and ${TAIT_NAMES[ui.pairE[1]]}`;
+function kempeHint() {
+  if (!m) return '';
+  if (ui.kempe === 'cells') {
+    if (chainHover) return `A chain of ${plural(chainHover.size, 'cell')}. Click to swap ${pairName()} along it.`;
+    const seen = new Set(); let n = 0; for (const f of m.F) if (ui.pair.includes(m.color[f]) && !seen.has(f)) { n++; for (const g of chain(m, f, ...ui.pair)) seen.add(g); }
+    return `The ${pairName()} cells form ${plural(n, 'chain')}. Click one to swap its colors.`;
+  }
+  if (chainHover) return `A loop of ${chainHover.length} edges${chainHover.length === m.V.length ? ', through every vertex' : ''}. Click to swap ${pairName()} along it.`;
+  const n = twoFactor(m, ...ui.pairE).length; return n === 1 ? `The ${pairName()} edges form a single loop: a Hamiltonian cycle.` : `The ${pairName()} edges form ${n} loops. Click one to swap its colors.`;
+}
+function switchChain() {
+  keep(); const n = ui.kempe === 'cells' ? chainHover.size : chainHover.length, what = ui.kempe === 'cells' ? plural(n, 'cell') : n + ' edges', p = pairName();
+  if (ui.kempe === 'cells') swapChain(m, chainHover, ...ui.pair); else swapCycle(m, chainHover);
+  commit('kempe', `Swapped ${p} on ${what}`); say(`Swapped ${p} on ${what}. No two neighbors match.`);
+}
+function syncKempe() {
+  const on = ui.tool === 'kempe'; $('kempe').hidden = !on; if (!on) return;
+  radio($('kempeKind'), ui.kempe); const cells = ui.kempe === 'cells', list = cells ? [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] : [[1, 2], [1, 3], [2, 3]], sel = cells ? ui.pair : ui.pairE;
+  $('pairs').replaceChildren(...list.map(p => { const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c]; b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', p.join() === sel.join()); b.setAttribute('aria-label', name(p[0]) + ' and ' + name(p[1])); b.title = b.getAttribute('aria-label'); b.innerHTML = p.map(c => `<i style="background:${hex(c)}"></i>`).join(''); b.onclick = () => { if (cells) ui.pair = p; else ui.pairE = p; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; }; return b; }));
+}
+function setTool(t) { ui.tool = t; letGo(); hover = chainHover = null; closeCard(); radio($('tools'), t, 'tool'); syncKempe(); cursor(); clearTimeout(sayTimer); hint(); dirty = true; }
+function radio(box, v, key = 'v') { for (const b of box.querySelectorAll('[role=radio]')) { const on = b.dataset[key] === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
+for (const box of document.querySelectorAll('[role=radiogroup]')) box.addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !e.target.matches('[role=radio]')) return;
+  e.preventDefault(); const l = [...box.querySelectorAll('[role=radio]')], i = (l.indexOf(e.target) + d + l.length) % l.length; l[i].click(); [...box.querySelectorAll('[role=radio]')][i].focus();
+});
+function openCard(f, px, py) {
+  closeCard(); cardFace = f; const n = m.sides[f], out = f === m.outer, c = m.color[f], card = $('card');
+  card.innerHTML = `<h2>${out ? 'The outside' : 'A cell'} with ${n} sides</h2><p>${colorName(c)[0].toUpperCase() + colorName(c).slice(1)}, with ${plural(m.neighbors(f).length, 'neighbor')}.</p><div><button class="btn" data-do="half">Halve it</button>${out ? '' : '<button class="btn" data-do="out">Put it outside</button>'}</div>`;
+  card.hidden = false; card.dataset.x = (px - view.x) / view.k; card.dataset.y = (py - view.y) / view.k; placeCard(); dirty = true;
+  card.querySelector('[data-do=half]').onclick = () => { const ds = m.darts(f), k = ds.length; closeCard(); let best = null, low = 1e9; for (let i = 0; i < k; i++) { const j = (i + (k >> 1)) % k, s = m.sides[m.face[ds[i] ^ 1]] + m.sides[m.face[ds[j] ^ 1]] + Math.random(); if (i !== j && s < low) { low = s; best = [ds[i], ds[j]]; } } build(best[0], .5, best[1], .5); };
+  const o = card.querySelector('[data-do=out]'); if (o) o.onclick = () => { closeCard(); turnOut(f); };
+}
+function placeCard() { const c = $('card'); if (c.hidden) return; const x = c.dataset.x * view.k + view.x, y = c.dataset.y * view.k + view.y; c.style.left = clamp(x + 14, 8, Math.max(8, W - 226)) + 'px'; c.style.top = clamp(y + 14, 8, Math.max(8, H - 230)) + 'px'; }
+function closeCard() { if (cardFace < 0) return; cardFace = -1; $('card').hidden = true; dirty = true; }
+
+/* =====================================================================
+   14. THE PANEL
+   ===================================================================== */
+function setTab(t) { ui.tab = t; for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('t-' + b.dataset.tab).hidden = !on; } saveLook(); refreshFacts(); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+$('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = [...$('tabs').children], i = (l.findIndex(b => b.dataset.tab === ui.tab) + d + l.length) % l.length; setTab(l[i].dataset.tab); l[i].focus(); });
+function togglePanel(on = document.body.classList.contains('wide')) { document.body.classList.toggle('wide', !on); $('wide').setAttribute('aria-pressed', on); resize(); }
+
+const MAPS = [
+  ['Double bubble', () => PlaneMap.theta()], ['Tetrahedron', () => PlaneMap.fromFaces(SHAPES.tetra)], ['Prism', () => PlaneMap.fromFaces(prism(3))],
+  ['Cube', () => PlaneMap.fromFaces(prism(4))], ['Frucht graph', () => PlaneMap.fromFaces(SHAPES.frucht)], ['Dodecahedron', () => PlaneMap.fromFaces(dual(SHAPES.icosa))],
+  ['Truncated octahedron', () => PlaneMap.fromFaces(truncated(SHAPES.octa))], ['Soccer ball', () => PlaneMap.fromFaces(truncated(SHAPES.icosa))], ['Tutte graph', () => PlaneMap.fromFaces(SHAPES.tutte)],
+];
+function fillShapes() {
+  $('shapes').replaceChildren(...MAPS.map(([name, make]) => { const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = name; b.append(c, s); b.onclick = () => { openMap(make(), name); if (innerWidth <= 820) togglePanel(false); }; return b; }));
+  let i = 0; const next = () => { if (i >= MAPS.length) return; const map = drawFresh(MAPS[i][1]()).map; let s = 7; colorAll(map, () => (s = s * 16807 % 2147483647) / 2147483647); MAPS[i][2] = map; thumb(i++); setTimeout(next, 30); }; setTimeout(next, 200);
+}
+function thumb(i) { const map = MAPS[i][2]; if (!map) return; const c = $('shapes').children[i].firstChild, d = Math.min(2, devicePixelRatio || 1); c.width = c.height = 66 * d; const x = c.getContext('2d'); x.scale(d, d); const mode = ui.fill, dots = look.dots; ui.fill = 'four'; look.dots = false; paint(x, map, fitView(map, 66, 66, { l: 3, r: 3, t: 3, b: 3 }), { bare: true, all: true, halo: false, unit: .9 }); ui.fill = mode; look.dots = dots; }
+
+function legend() {
+  const box = $('legend'); box.replaceChildren(); radio($('fillMode'), ui.fill);
+  if (ui.fill === 'four') {
+    const n = [0, 0, 0, 0]; if (m) for (const f of m.F) n[m.color[f]]++; const top = Math.max(...n, 1);
+    n.forEach((v, c) => { const r = document.createElement('div'); r.className = 'ink'; r.innerHTML = `<input type="color" value="${paletteHex(c)}" aria-label="Change ${colorName(c)}"><i style="width:${Math.max(4, 100 * v / top)}%;background:${paletteHex(c)}"></i><span>${plural(v, 'cell')}</span>`; r.firstChild.oninput = e => { ui.custom = (ui.custom || PALETTES[ui.palette].hex).slice(); ui.custom[c] = e.target.value; saveLook(); r.children[1].style.background = e.target.value; syncKempe(); dirty = true; }; r.firstChild.onchange = legend; box.append(r); });
+    const row = document.createElement('div'); row.className = 'row note'; row.innerHTML = `<select aria-label="Palette" style="width:auto">${Object.entries(PALETTES).map(([k, p]) => `<option value="${k}"${!ui.custom && k === ui.palette ? ' selected' : ''}>${p.label}</option>`).join('')}${ui.custom ? '<option value="custom" selected>Your colors</option>' : ''}</select><button class="btn">Find another coloring</button>`;
+    row.firstChild.onchange = e => { ui.palette = e.target.value; ui.custom = null; saveLook(); legend(); syncKempe(); hint(); MAPS.forEach((_, i) => thumb(i)); dirty = true; };
+    row.lastChild.onclick = () => { if (builder) return; keep(); const old = m.color.slice(); for (let t = 0; t < 12; t++) { colorAll(m); if (!sameColoring(old, m.color)) break; } const same = sameColoring(old, m.color); commit('kempe', 'Another coloring'); say(same ? 'This map seems to have only one coloring, up to renaming the colors.' : 'A different coloring. No two neighbors match.'); }; box.append(row);
+  } else {
+    const p = document.createElement('p'); p.textContent = { sides: 'Pale and warm: fewer than six sides. Gray: six. Blue: more than six.', age: 'From the first cells, dark, to the latest, pale.', none: 'Only the graph.' }[ui.fill]; box.append(p);
+  }
+}
+const sameColoring = (a, b) => { const to = {}; return m.F.every(f => (to[a[f]] ??= b[f]) === b[f]); };
+function refreshFacts() {
+  if (!m) return; if (ui.tab === 'color') { legend(); showHam(); } else if (ui.ham) showHam(); if (ui.tab !== 'facts') return;
+  const { V, E, F } = m, count = new Map(); for (const f of F) count.set(m.sides[f], (count.get(m.sides[f]) || 0) + 1);
+  $('euler').innerHTML = `<b>${V.length}</b><span>−</span><b>${E.length}</b><span>+</span><b>${F.length}</b><span>=</span><b>2</b><small>vertices</small><i></i><small>edges</small><i></i><small>cells</small>`;
+  const top = Math.max(...count.values()), keys = [...count.keys()].sort((a, b) => a - b);
+  $('hist').replaceChildren(...keys.map(n => { const b = document.createElement('button'), v = count.get(n); b.className = 'bar'; b.setAttribute('aria-label', `${plural(v, 'cell')} with ${n} sides`); b.innerHTML = `<span>${n}</span><span><i style="width:${Math.max(2, 78 * v / top)}%;background:${sidesHex(n)}"></i><em>${v}</em></span>`; const on = () => { mark = n; dirty = true; }, off = () => { mark = null; dirty = true; }; b.onpointerenter = b.onfocus = on; b.onpointerleave = b.onblur = off; return b; }));
+  const less = keys.filter(n => n < 6).reduce((s, n) => s + (6 - n) * count.get(n), 0), more = keys.filter(n => n > 6).reduce((s, n) => s + (n - 6) * count.get(n), 0);
+  $('twelve').textContent = `Count the sides each cell lacks to reach six, and subtract those it has beyond six: ${less} − ${more} = 12. It is 12 on every map like this, so small cells can never be avoided.`;
+  const con = connectivity(m), low = keys[0], even = keys.every(n => n % 2 === 0), list = [];
+  list.push(['Smallest cell', low < 5 ? `${low} sides. Every map has a cell with five sides or fewer.` : 'Five sides, the most a smallest cell can have.']);
+  list.push(con === 2 ? ['Two cells meet twice', 'Cutting two edges splits this map into two parts with loops, so it is not a polyhedron.'] : ['A polyhedron', V.length === 2 ? 'Not yet: with two vertices there is nothing to build.' : 'This map is the skeleton of a solid with flat faces, by Steinitz’s theorem.']);
+  if (con > 2) list.push([`Cyclic connectivity ${con}`, con === 5 && low === 5 ? 'The highest possible, with no cell under five sides. A smallest counterexample to the four color theorem would have to look like this.' : con === 5 ? 'The highest possible.' : `Cutting ${con} well-chosen edges leaves a loop on both sides. Such maps can be colored from two smaller ones.`]);
+  list.push(even ? ['Three colors are enough', 'Every cell has an even number of sides, and that is exactly when three colors will do.'] : ['Four colors are needed', 'Some cell has an odd number of sides, so its ring of neighbors uses up three colors.']);
+  $('facts').innerHTML = list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+}
+function showHam() {
+  $('ham').checked = ui.ham; if (!ui.ham || builder) { hamWalk = null; $('hamSay').textContent = ''; dirty = true; return; }
+  const r = hamilton(m, growing ? 4000 : 250000); hamWalk = r.walk ? new Set(r.walk) : null; dirty = true;
+  $('hamSay').textContent = r.walk ? `Found one: ${r.walk.length} edges through all ${m.V.length} vertices.` : r.none ? 'There is none. Every possibility has been checked.' : 'None found in the time allowed. There may still be one.';
+}
+function showTait() { $('tait').checked = ui.tait; $('taitKey').innerHTML = ''; dirty = true; saveLook(); if (ui.tait) $('taitKey').innerHTML = [1, 2, 3].map(k => { const p = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k - 1]; return `<div class="ink"><i style="background:${TAIT[k]}"></i><span style="color:var(--ink)">${TAIT_NAMES[k][0].toUpperCase() + TAIT_NAMES[k].slice(1)}</span><span>${colorName(p[0])}–${colorName(p[1])}, ${colorName(p[2])}–${colorName(p[3])}</span></div>`; }).join(''); }
+
+const SHOWN = { wall: v => (+v).toFixed(1) + '×', dot: v => (+v).toFixed(1) + '×', text: v => (+v).toFixed(1) + '×', pressure: v => +v, bySides: v => (+v).toFixed(1) };
+function syncLook() {
+  for (const i of document.querySelectorAll('[data-look]')) { const k = i.dataset.look; if (i.type === 'checkbox') i.checked = look[k]; else { i.value = look[k]; i.previousElementSibling.textContent = SHOWN[k](look[k]); } }
+  Object.assign(foam.opt, { pressure: look.pressure, bySides: look.bySides }); document.body.dataset.theme = ui.theme; radio($('theme'), ui.theme); saveLook(); dirty = true; drawTicks();
+}
+for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') hint(); });
+const press = (id, f) => $(id).addEventListener('click', f);
+$('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
+$('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; saveLook(); legend(); dirty = true; } });
+$('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.kempe = b.dataset.v; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; } });
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
+press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLook(); });
+press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('fit', () => { view.fit = true; dirty = true; }); press('help', () => $('about').showModal()); press('closeAbout', () => $('about').close()); press('wide', () => togglePanel()); press('sheet', () => togglePanel(false));
+press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
+$('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
+press('grow', () => setGrowing(!growing)); press('growBtn', () => setGrowing(!growing)); press('one', () => growOne());
+$('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
+for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
+for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
+for (const id of ['edgeA', 'edgeB']) for (const ev of ['focus', 'blur']) $(id).addEventListener(ev, () => { dirty = true; });
+$('byNumber').addEventListener('submit', e => {      // bridging without a pointer
+  e.preventDefault(); if (builder) return; const a = +$('edgeA').value, b = +$('edgeB').value;
+  for (const x of [a, b]) if (!m.hasEdge(x)) { say(`There is no edge ${x}. The numbers are on the map while you type.`); return; }
+  const p = commonCell(a, b); if (!p) { say(`Edges ${a} and ${b} have no cell in common, so a bridge would cross another edge.`, 7000); return; }
+  letGo(); if (a === b) build(p[0], .33, p[1], .67); else build(p[0], .5, p[1], .5); $('edgeA').value = $('edgeB').value = ''; $('edgeA').focus();
+});
+
+/* =====================================================================
+   15. FILES AND LINKS
+   ===================================================================== */
+function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const fileName = ext => `split-and-bridge-${m.F.length}-cells.${ext}`, text = (s, type) => new Blob([s], { type });
+function exportMap() {                   // the map with its drawing; renumbered from zero
+  const { next, outer, re } = m.compact(), q = PlaneMap.fromNext(next, outer), old = []; for (const e of m.E) for (const d of [2 * e, 2 * e + 1]) old[re(d)] = d; const r = v => +v.toFixed(5);
+  return { app: 'split-and-bridge', version: 2, next, outer, colors: q.F.map(f => m.color[m.face[old[q.fd[f]]]]), x: q.V.map(v => r(m.x[m.org[old[q.vd[v]]]])), y: q.V.map(v => r(m.y[m.org[old[q.vd[v]]]])), points: q.E.map(e => m.line(old[2 * e]).slice(2, -2).map(r)) };
+}
+function importMap(o) {                  // back from exportMap; `drawn` tells whether it can be shown as it is
+  const q = PlaneMap.fromNext(o.next, o.outer); let drawn = false;
+  if (Array.isArray(o.colors) && o.colors.length === q.F.length && o.colors.every(c => [0, 1, 2, 3].includes(c))) q.color = o.colors.slice();
+  if (o.x && o.y && o.points && o.x.length === q.V.length && o.y.length === q.V.length && o.points.length === q.E.length && [o.x, o.y, ...o.points].every(l => Array.isArray(l) && l.every(Number.isFinite)) && o.points.every(l => l.length % 2 === 0)) { q.x = o.x.slice(); q.y = o.y.slice(); q.pts = o.points.map(l => l.slice()); drawn = !findCrossing(q) && q.area(q.outer) < 0; }
+  return { map: q, drawn, colored: validColors(q) };
+}
+function showMap({ map, drawn, colored }, name) {
+  if (map.F.length > 400) throw new Error('This map has ' + map.F.length + ' cells. This page can draw up to 400.');
+  if (!drawn) { openMap(map, name, colored ? map.color.slice() : null); return; }
+  setGrowing(false); setReplay(false); letGo(); shelve(); builder = morph = null; m = map; if (!colored) colorAll(m); rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
+}
+function openText(raw, name) {
+  let data; const t = raw.trim();
+  try { data = JSON.parse(t); } catch { try { data = JSON.parse(t.split('\n')[0]); } catch { say(/^\s*(strict\s+)?(di)?graph\b/i.test(t) ? 'A DOT file does not say how edges run around each vertex, so it cannot be opened. Save as JSON or cell list instead.' : 'This file could not be read. Open a JSON map or a cell list.', 9000); return; } }
+  try {
+    if (data && Array.isArray(data.next)) showMap(importMap(data), name);
+    else if (Array.isArray(data) && data.length > 2 && data.every(Array.isArray)) showMap({ map: PlaneMap.fromFaces(data.map(c => c.map(v => Array.isArray(v) ? v[0] : v))) }, name);
+    else throw new Error('This file does not hold a map this page knows.');
+  } catch (e) { say(e.message, 9000); }
+}
+function cellList() { const id = new Map(), num = v => { if (!id.has(v)) id.set(v, id.size); return id.get(v); }; return [...m.F.filter(f => f !== m.outer), m.outer].map(f => m.darts(f).map(d => [num(m.org[d]), num(m.org[d ^ 1])])); }
+function dot() {
+  const r = v => (v * 1.4).toFixed(3); let s = 'graph {\n  node [shape=point];\n';
+  for (const v of m.V) s += `  "${v}" [pos="${r(m.x[v])},${r(-m.y[v])}!"];\n`;
+  for (const e of m.E) s += `  "${m.org[2 * e]}" -- "${m.org[2 * e + 1]}" [label="${e}", color="${TAIT[edgeColor(m, e)]}"];\n`; return s + '}\n';
+}
+class SvgPath { constructor() { this.d = ''; } n(...a) { return a.map(v => +v.toFixed(2)).join(' '); } moveTo(x, y) { this.d += 'M' + this.n(x, y); } lineTo(x, y) { this.d += 'L' + this.n(x, y); } quadraticCurveTo(a, b, x, y) { this.d += 'Q' + this.n(a, b, x, y); } }
+function svg() {
+  const S = 1200, v = fitView(m, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(m.line(2 * e)), true)), clear = $('clear').checked;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">\n`; if (!clear) s += `<rect width="${S}" height="${S}" fill="${th.bg[0]}"/>\n`;
+  const tints = [...new Set(m.F.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
+  for (const f of m.F) if (f !== m.outer) s += `<path d="${P(p => m.darts(f).forEach((d, i) => trace(p, X(m.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+  s += `</g>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n<path d="${m.E.map(line).join('')}" stroke="${th.wall}" stroke-width="${(5.6 * base).toFixed(2)}"/>\n`;
+  if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${TAIT[k]}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
+  if (ui.ham && hamWalk) s += `<path d="${[...hamWalk].map(line).join('')}" stroke="${th.core}" stroke-width="${(6 * base).toFixed(2)}"/>\n`; s += '</g>\n';
+  if (look.dots) s += `<g fill="${th.core}" stroke="${th.wall}" stroke-width="2">` + m.V.map(u => `<circle cx="${(m.x[u] * v.k + v.x).toFixed(2)}" cy="${(m.y[u] * v.k + v.y).toFixed(2)}" r="${(3.5 * look.dot * clamp(v.k / 90, .55, 1.6)).toFixed(2)}"/>`).join('') + '</g>\n';
+  const word = (t, x, y, z) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(z * look.text).toFixed(1)}">${t}</text>`, words = [];
+  if (look.fnum) for (const f of m.F) if (f !== m.outer) { const l = labelSpot(m.outline(f)); words.push(word(m.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, clamp(v.k * .2, 10, 24))); }
+  if (look.enum) for (const e of m.E) { const q = m.pointAt(e, .5); words.push(word(e, q[0] * v.k + v.x, q[1] * v.k + v.y, 13)); } if (look.vnum) for (const u of m.V) words.push(word(u, m.x[u] * v.k + v.x, m.y[u] * v.k + v.y - 13, 13));
+  if (words.length) s += `<g font-family="Avenir Next, Segoe UI, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${th.text}" stroke="${th.halo}" stroke-width="3.4" paint-order="stroke">${words.join('')}</g>\n`; return s + '</svg>\n';
+}
+function pngCanvas(S, clear) {
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), th = THEMES[ui.theme], pad = S * .05;
+  if (!clear) { const g = x.createRadialGradient(S / 2, S * .42, 0, S / 2, S * .42, S * .75); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+  const b = bounds(m), k = (S - 2 * pad) / Math.max(b.x1 - b.x0, b.y1 - b.y0), v = { k, x: S / 2 - (b.x0 + b.x1) / 2 * k, y: S / 2 - (b.y0 + b.y1) / 2 * k };
+  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
+}
+press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
+press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });
+press('json', () => { save(text(JSON.stringify(exportMap()), 'application/json'), fileName('json')); say('Saved the map with its drawing.'); });
+press('cells', () => { save(text(JSON.stringify(cellList()), 'application/json'), `split-and-bridge-${m.F.length}-cells-list.json`); say('Saved the cell list. The outside cell is the last one.'); });
+press('dotfile', () => { save(text(dot(), 'text/vnd.graphviz'), fileName('dot')); say('Saved a DOT file. Draw it with neato to keep the positions.'); });
+press('open', () => $('file').click()); $('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) openText(await f.text(), f.name.replace(/\.\w+$/, '')); e.target.value = ''; });
+let over = 0; stage.addEventListener('dragenter', e => { e.preventDefault(); over++; $('drop').hidden = false; }); stage.addEventListener('dragover', e => e.preventDefault()); stage.addEventListener('dragleave', () => { if (--over <= 0) { over = 0; $('drop').hidden = true; } });
+stage.addEventListener('drop', async e => { e.preventDefault(); over = 0; $('drop').hidden = true; const f = e.dataTransfer.files[0]; if (f) openText(await f.text(), f.name.replace(/\.\w+$/, '')); });
+
+/* The link holds the order of darts around the cells and the colors, squeezed; positions are worked out again. */
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+async function toLink() {
+  const { next, outer, re } = m.compact(), q = PlaneMap.fromNext(next, outer), old = []; for (const e of m.E) for (const d of [2 * e, 2 * e + 1]) old[re(d)] = d;
+  const col = q.F.map(f => m.color[m.face[old[q.fd[f]]]]), a = Uint16Array.from([next.length, outer, ...next]), bytes = new Uint8Array(a.length * 2 + col.length); a.forEach((v, i) => { bytes[2 * i] = v & 255; bytes[2 * i + 1] = v >> 8; }); bytes.set(col, a.length * 2);
+  const z = await pipe(bytes, new CompressionStream('deflate-raw')); return location.origin + location.pathname + '#m=' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function fromLink(hash) {
+  const z = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), b = await pipe(z, new DecompressionStream('deflate-raw')), u = i => b[2 * i] | b[2 * i + 1] << 8, n = u(0);
+  if (!(n >= 6 && n <= 2400 && b.length >= 2 * (n + 2))) throw new Error('The link is damaged.'); return importMap({ next: Array.from({ length: n }, (_, i) => u(i + 2)), outer: u(1), colors: Array.from(b.subarray(2 * (n + 2))) });
+}
+press('link', async () => { let url; try { url = await toLink(); await navigator.clipboard.writeText(url); say(`Link copied, ${url.length} characters. It opens this very map.`); } catch { if (url) { history.replaceState(null, '', url); say('The link is in the address bar. Copy it from there.', 9000); } else say('This browser cannot make links. Save JSON instead.'); } });
+
+/* =====================================================================
+   16. START
+   ===================================================================== */
+/* The address is cleared once read, so that a reload shows the map as you left it and not as the link had it. */
+function takeHash() { const h = location.hash.match(/^#m=([\w-]+)/); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }
+async function start() {
+  document.body.dataset.theme = ui.theme; if (innerWidth <= 820) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
+  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); fillShapes(); requestAnimationFrame(frame);
+  const h = takeHash();
+  const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }
+  if (h) { try { showMap(await fromLink(h[1]), 'Shared map'); return; } catch { note = 'The link is damaged, so its map could not be opened.'; } }
+  if (m) { if (note) say(note, 9000); return; }
+  openMap(PlaneMap.fromFaces(dual(SHAPES.icosa)), 'Dodecahedron'); builder.note = note;
+}
+addEventListener('hashchange', async () => { const h = takeHash(); if (h) try { showMap(await fromLink(h[1]), 'Shared map'); } catch { say('The link is damaged.'); } });
+start();
+</script>
+</body>
+</html>
