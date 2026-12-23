@@ -41,6 +41,8 @@
   #cv[data-cursor="edge"]{cursor:crosshair} #cv[data-cursor="grab"]{cursor:grab} #cv[data-cursor="grabbing"]{cursor:grabbing}
   #cv[data-cursor="point"]{cursor:pointer}
   #head{position:absolute;top:var(--gap);left:calc(var(--gap) + 4px);pointer-events:none}
+  .home{display:flex;align-items:center;gap:6px;width:fit-content;margin:-6px 0 2px -8px;padding:4px 8px;border-radius:8px;color:var(--ink-2);text-decoration:none;pointer-events:auto;transition:background .15s}
+  .home:hover{color:var(--ink);background:var(--fill-2)} .home svg.i{width:17px;height:17px}
   #head h1{font-weight:500;font-size:25px;line-height:1.1;letter-spacing:-.015em}
   #counts{color:var(--ink-2);margin-top:5px;font-variant-numeric:tabular-nums}
   /* once the map is zoomed it can run under the words, so they get a ground of their own */
@@ -182,7 +184,7 @@
 <body data-theme="film">
 <main id="stage">
   <canvas id="cv" tabindex="0" aria-label="The map. Use Bridge by number in the Build tab to work without a pointer."></canvas>
-  <header id="head"><h1>Split &amp; Bridge</h1><div id="counts"></div></header>
+  <header id="head"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><h1>Split &amp; Bridge</h1><div id="counts"></div></header>
   <div id="top">
     <button class="ib" id="undo" aria-label="Undo" title="Undo (Cmd or Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ib" id="redo" aria-label="Redo" title="Redo (Shift Cmd or Ctrl Z)"><svg class="i"><use href="#i-redo"/></svg></button>
@@ -304,6 +306,7 @@
 </dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 20 20"><path d="M3.300 9.600L10 3.800l6.700 5.800M5.400 8v8.200h9.200V8"/></symbol>
   <symbol id="i-undo" viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3.5-3.5M4 8l3.5 3.5"/></symbol>
   <symbol id="i-redo" viewBox="0 0 20 20"><path d="M16 8H8a4 4 0 0 0 0 8h4M16 8l-3.500-3.500M16 8l-3.500 3.500"/></symbol>
   <symbol id="i-fit" viewBox="0 0 20 20"><path d="M3.500 7V3.500H7M13 3.500h3.500V7M16.500 13v3.500H13M7 16.500H3.500V13"/><circle cx="10" cy="10" r="2.800"/></symbol>
@@ -1384,7 +1387,7 @@ let W = 0, H = 0, dpr = 1;
 function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const t = $('ticks'), q = $('track').getBoundingClientRect(); t.width = q.width * dpr; t.height = q.height * dpr; dirty = true; drawTicks(); }
 function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const d of map.darts(map.outer)) { const l = map.line(d); for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); } } return { x0, x1, y0, y1 }; }
 function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
-const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; return innerWidth <= 820 ? { l: 22, r: 22, t: 76, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
+const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
 
 function wantedRgb(map, f) {
   if (ui.fill === 'none') return THEMES[ui.theme].none;
