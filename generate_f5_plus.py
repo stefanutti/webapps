@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate closed F5+ maps using waterworld-colonization.html's algorithm.
+"""Generate closed F5+ maps using waterworld-colonization-v1.html's algorithm.
 
 Python 3.9+, standard library only. Each output line is exactly the compact
 JSON structure exported by the HTML: faces as directed edge lists, ocean last.

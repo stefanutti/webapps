@@ -370,14 +370,14 @@
 <div id="region" class="card" role="dialog" aria-label="Region" hidden></div>
 <div id="tip" hidden></div>
 <div id="nogl" hidden><p>This version draws with WebGL 2, which this browser has turned off or does not have.<br>
-<a href="waterworld-colonization.html" style="color:var(--mark)">Open the original version</a></p></div>
+<a href="waterworld-colonization-v1.html" style="color:var(--mark)">Open the original version</a></p></div>
 
 <script>
 "use strict";
 /* ============================================================
    WATERWORLD COLONIZATION, v2: the colour studio
 
-   The construction is the one in waterworld-colonization.html, move for move: a cubic planar map
+   The construction is the one in waterworld-colonization-v1.html, move for move: a cubic planar map
    grown on a fixed sphere by coastal moves that never bury a face with fewer than five sides, with
    the ocean counted as a face of degree C. The long notes on why each rule is what it is live in
    that file. What is new here is everything that happens after a region exists:
@@ -1301,7 +1301,7 @@ function draw(clear=0){
   }
   const sc=SCENES[look.scene], N=faces.length, end=meshEnd[N-1];
   const tait=look.border==='tait', near=clamp((px*DELTA-.8)/6,0,1);   // how much room a thin tile has for detail
-  const half=clamp(px*DELTA*.42,1.1,7)*u, wallW=Math.min(look.width,px*DELTA*.34+.12)*u;
+  const half=clamp(px*DELTA*.42,1.1,7)*u, wallW=borderWidth(px)*u;
   const shelf=clamp(px*30,16,70)*u, inkW=(1.5+1.3*clamp(Math.log2(Math.max(1,zoom))/4,0,1))*u, inkHalf=inkW*.5+2*u;
   const border=BORDERS[look.border];
   const base={uRot:camGet(),uC:[cx,h-cy],uRes:[w,h],uRad:rad,uU:u,uMask:0,uFaces:1,uLight:look.light,uRim:look.light*sc.rim,
@@ -1333,14 +1333,13 @@ function draw(clear=0){
 
   // 3. the land: through the globe first, then the near side
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vao.land);
-  const land={...base,uFar:0,uRelief:look.relief*near,uHalf:half,uWallW:wallW,uWallA:tait?0:border.alpha,uWall:f3(border.rgb||[0,0,0]),
+  const land={...base,uFar:0,uRelief:look.bevel*near,uHalf:half,uWallW:wallW,uWallA:tait?0:border.alpha,uWall:f3(border.rgb||[0,0,0]),
     uGrain:look.pigment*1.4,uWash:tait?.5:0,uPaper:f3(sc.paper)};
   if(look.glass>0){ set(P.land,{...land,uFar:look.glass*.7}); gl.drawElements(gl.TRIANGLES,end.i,gl.UNSIGNED_INT,0); }
   set(P.land,land); gl.drawElements(gl.TRIANGLES,end.i,gl.UNSIGNED_INT,0);
   if(tait){
-    const wT=clamp(px*DELTA*.55,.7,look.width*2.4)*u;
     lineVao('tait',taitL,7);
-    set(P.tait,{...base,uReach:wT*.5+u,uW:wT,uT:[...f3(sc.bad),...TAIT.flatMap(f3)]});
+    set(P.tait,{...base,uReach:wallW*.5+u,uW:wallW,uT:[...f3(sc.bad),...TAIT.flatMap(f3)]});
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,taitL.len/7);
   }
   gl.disable(gl.BLEND); gl.bindVertexArray(null);
@@ -1399,6 +1398,7 @@ const SCENES={
 const BORDERS={none:{label:'None',alpha:0}, light:{label:'Light',alpha:.85,rgb:[245,250,246]},
   ink:{label:'Ink',alpha:.9,rgb:[10,28,34]}, tait:{label:'Tait',alpha:0}};
 const TAIT=[[255,255,255],[13,30,38],[226,48,134]];        // one line colour per way of pairing A B C D
+const borderWidth=px=>look.border==='none'?0:look.border==='tait'?clamp(px*DELTA*.55,.7,look.width*2.4):Math.min(look.width,px*DELTA*.34+.12);   // css px
 
 const SCHEMES={
   four:  {label:'Four colours', hint:'No two regions that share a border are alike, the ocean included.'},
@@ -1410,7 +1410,8 @@ const SCHEMES={
 };
 
 /* everything the viewer can choose about the look, remembered between visits */
-const LOOK0={scene:'night',border:'light',width:1,inland:.9,relief:.6,light:.8,pigment:.35,shoals:.7,glass:0,labels:false,grat:true,ring:true};
+const LOOK0={scene:'night',border:'light',width:1,inland:.9,bevel:0,light:.8,pigment:.35,shoals:.7,glass:0,labels:false,grat:true,ring:true};
+/* `bevel` was `relief`, on by default: under a new name, a value saved back then does not return */
 const look={...LOOK0}, pal={name:'Lagoon',slots:PALETTES[0].slots.slice(),edited:false};
 let saved=[], scheme='four', oceanBySides=false, rampFlip=false, rampBands=0;
 const muted=new Set();             // 'scheme:class' keys switched off in the legend
@@ -1430,8 +1431,7 @@ let slotRGB=[], neutral=[0,0,0], ramp=[];
 function syncPalette(){
   slotRGB=pal.slots.map(hexRGB);
   const sea=slotRGB[0];
-  neutral=luma(sea)<135 ? mix(sea,[252,251,243],.86) : mix(sea,[250,250,246],.55);
-  if(luma(sea)>215) neutral=mix(sea,[120,135,140],.16);
+  neutral=luma(sea)<135 ? mix(sea,[206,210,204],.86) : mix(sea,[120,135,140],.42);   // grey enough for a white border to show
   const labs=[...new Set(pal.slots.slice(1))].map(h=>rgbLab(hexRGB(h))).sort((a,b)=>a[0]-b[0]);
   if(labs.length===1) labs.push([.95,0,0]);
   ramp=[]; for(let i=0;i<256;i++){ const t=i/255*(labs.length-1), k=Math.min(labs.length-2,t|0), u=t-k;
@@ -1687,7 +1687,8 @@ function recolour(wave=false){
   const now=performance.now(), tally=new Map();
   const count=(c)=>{ const k=scheme==='age'||scheme==='depth' ? c.map(v=>v>>4<<4).join() : c.join(); const t=tally.get(k); t?t.n++:tally.set(k,{c,n:1}); };
   for(let i=0;i<faces.length;i++){
-    const f=faces[i], flat=flatColour(f,i), j=i*3; count(flat);
+    const f=faces[i], j=i*3; let flat=flatColour(f,i); count(flat);
+    if(flat===neutral && look.border==='tait') flat=mix(flat,[30,56,64],.42);   // that view pales every colour by half
     const k=(f.sealed?look.inland:1)*(1+(f.rnd-.5)*look.pigment*.26);
     const r=Math.min(255,flat[0]*k), g=Math.min(255,flat[1]*k), b=Math.min(255,flat[2]*k);
     if(colOwner[i]!==f){                          // newly founded: comes up from a flash of white
@@ -1791,9 +1792,9 @@ function drawOverlay(){
     }
   }
   for(const r of [chosen,hovered]) if(r && r!==ocean && meshed[r.idx]===r && r.idx<faces.length && view.live){
+    // one line, wide enough to hide the border it runs along; Tait's view already uses magenta, so there it is blue
     const path=new Path2D(); trace(outlineOf(r),path,true);
-    ctx.strokeStyle=rgbHex(sc.coast); ctx.lineWidth=4.4*u; ctx.stroke(path);
-    ctx.strokeStyle='#fff'; ctx.lineWidth=2*u; ctx.stroke(path);
+    ctx.strokeStyle=look.border==='tait'?'#1f5eff':'#ff2492'; ctx.lineWidth=Math.max(3.2,borderWidth(px)+.8)*u; ctx.stroke(path);
   }
 }
 /* Two rings round the globe: how the map's colours are shared out, and the graduated magenta circle
@@ -2109,7 +2110,7 @@ function segment(box,options,get,setIt){ const m=new Map(); for(const k in optio
 const syncScene=segment($('sceneSeg'),SCENES,()=>look.scene,k=>{ look.scene=k; applyLook(); });
 const syncBorder=segment($('borderSeg'),BORDERS,()=>look.border,k=>{ look.border=k; applyLook(); recolour(); });
 $('taitBox').innerHTML='<div class="tait">'+['A with B, C with D','A with C, B with D','A with D, B with C'].map((t,i)=>`<div><i style="background:${rgbHex(TAIT[i])}"></i>${t}</div>`).join('')+'</div><p class="hint">Each border takes one of three colours from the pair it separates. All three meet at every junction: Tait showed in 1880 that this is the four-colour problem in another form.</p>';
-const SURFACE={inland:['Inland tone',.35,1],relief:['Relief',0,1],light:['Sunlight',0,1],pigment:['Pigment',0,1],shoals:['Shoals',0,1],glass:['See-through',0,1]};
+const SURFACE={inland:['Inland tone',.35,1],bevel:['Relief',0,1],light:['Sunlight',0,1],pigment:['Pigment',0,1],shoals:['Shoals',0,1],glass:['See-through',0,1]};
 const sliders=[];
 for(const k in SURFACE){ const [label,lo,hi]=SURFACE[k], f=make('label',{className:'field'},label), i=make('input',{type:'range',min:lo,max:hi,step:.01}), o=make('output'); f.append(i,o); $('surface').append(f); sliders.push([i,o,k,v=>Math.round(v*100)+'%']); }
 sliders.push([$('fWidth'),$('fWidth').nextElementSibling,'width',v=>v.toFixed(1)]);

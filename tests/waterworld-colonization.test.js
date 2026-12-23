@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(
-  path.join(__dirname, '..', 'waterworld-colonization.html'),
+  path.join(__dirname, '..', 'waterworld-colonization-v1.html'),
   'utf8',
 );
 
