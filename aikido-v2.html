@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Il programma d'esame di Aikido di ProgettoAiki, dal 3° kyu al 4° dan: mappa delle tecniche, video dei maestri al rallentatore, simulazione d'esame, glossario e progressi personali.">
+<title>合気道 · Aikido, programma d'esame</title>
+<script>
+/* Applica il tema prima del primo paint per evitare il flash.
+   La chiave è la stessa della v1, che salva il valore come JSON (tra virgolette). */
+(function(){var t=null;try{t=(localStorage.getItem("aikido.theme")||"").replace(/"/g,"");}catch(e){}
+if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+document.documentElement.dataset.theme=t;})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* ============================== Colori e caratteri ==============================
+   Cotone del keikogi, indaco della hakama, rosso del timbro. Il rosso compare
+   solo dove c'è un timbro: una tecnica acquisita. */
+/* Nei caratteri giapponesi gradi, virgolette e puntini occupano una casella intera: li prende dal font latino. */
+@font-face{font-family:"Segni";src:local("Helvetica Neue"),local("Segoe UI"),local("Roboto"),local("Arial");unicode-range:U+B0,U+2018-201D,U+2026}
+:root{
+  --min:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Songti SC",serif;
+  --sans:"Segni","Zen Kaku Gothic New","Hiragino Sans","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --gut:max(clamp(16px,3.2vw,44px),env(safe-area-inset-left,0px));
+  --bar:60px;
+  --hero:#1d2f5f; --hero-2:#16244b; --cotton:#f6f7f4; --cotton-2:#c3cbe0;
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#ffffff; --alt:#f2f3f0; --raise:#ffffff; --ink:#151a2a; --ink-2:#555c70; --ink-3:#868da0;
+  --line:#dfe1e4; --line-2:#b9bec9; --ai:#2b4590; --ai-soft:#e6eaf5; --seal:#c4311d; --on-ai:#fff;
+  --shade:0 18px 44px -16px rgba(20,28,60,.38);
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0e1326; --alt:#161d36; --raise:#1a2240; --ink:#eef0f7; --ink-2:#aab2ca; --ink-3:#7c86a5;
+  --line:#28314f; --line-2:#46517a; --ai:#a3b7ef; --ai-soft:#222d54; --seal:#d9452f; --on-ai:#10172e;
+  --shade:0 18px 44px -14px rgba(0,0,0,.8);
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable;scroll-padding-top:calc(var(--bar) + 14px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,figure{margin:0;padding:0}
+ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:disabled{opacity:.38;cursor:default}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ai);outline-offset:2px;border-radius:4px}
+[lang=ja]{font-family:var(--min);font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
+.i{width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Il segno di stato: cerchio aperto, cerchio pieno, timbro. */
+.mk{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;font-style:normal}
+.mk::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid var(--ink-3);border-right-color:transparent;transform:rotate(28deg)}
+.mk.new::before{border-color:var(--ai);border-right-color:transparent}
+.mk.s1::before{width:13px;height:13px;border:0;background:var(--ai)}
+.mk.s2::before{content:"済";width:20px;height:20px;border:0;border-radius:3px;background:var(--seal);color:#fff;font:700 13px/20px var(--min);text-align:center;transform:rotate(-5deg)}
+.mk.pop::before{animation:stamp .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes stamp{from{transform:scale(2.3) rotate(9deg);opacity:0}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:6px;border:1px solid var(--line-2);font-weight:500;font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){background:var(--ai-soft);border-color:var(--ai)}
+.btn.main{background:var(--ai);border-color:var(--ai);color:var(--on-ai)}
+.btn.main:hover:not(:disabled){background:color-mix(in srgb,var(--ai) 86%,var(--ink))}
+.btn.on{background:var(--ai);border-color:var(--ai);color:var(--on-ai)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.ib{width:42px;height:42px;display:grid;place-items:center;border-radius:6px;flex:none;color:var(--ink-2);transition:background .15s,color .15s}
+.ib:hover:not(:disabled){background:var(--ai-soft);color:var(--ink)}
+.fav[aria-pressed=true]{color:var(--ai)} .fav[aria-pressed=true] .i{fill:currentColor}
+.link{color:var(--ai);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;font-weight:500}
+.link:hover{text-decoration-thickness:2px}
+.seg{display:inline-flex;background:var(--alt);border-radius:7px;padding:3px;gap:2px}
+.seg button{min-height:34px;padding:5px 12px;border-radius:5px;color:var(--ink-2);font-weight:500;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+select,input[type=text],input[type=url],textarea{min-height:42px;border:1px solid var(--line-2);border-radius:6px;background:var(--raise);padding:8px 12px;font-size:16px;max-width:100%}
+select{appearance:none;-webkit-appearance:none;padding-right:32px;cursor:pointer;text-overflow:ellipsis;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(-45deg,transparent 50%,var(--ink-2) 50%);
+  background-size:5px 5px;background-repeat:no-repeat;background-position:right 17px center,right 12px center}
+
+/* ================================== Testata ================================== */
+.hero{position:relative;overflow:hidden;color:var(--cotton);background:linear-gradient(105deg,var(--hero) 20%,var(--hero-2))}
+.sash{position:absolute;inset:0;width:100%;height:100%;opacity:.2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 22%,#000 78%);mask-image:linear-gradient(90deg,transparent 22%,#000 78%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px clamp(20px,4vw,64px);align-items:center;padding-block:clamp(26px,3.6vw,46px)}
+.hero h1{font-weight:700;font-size:clamp(32px,4.5vw,54px);line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+.hero .lead{margin-top:14px;max-width:54ch;font-size:17px;color:var(--cotton-2);text-wrap:pretty}
+.hero .lead b{color:var(--cotton);font-weight:700}
+.belts{display:flex;gap:6px;margin-top:26px;flex-wrap:wrap}
+.belts button{display:grid;justify-items:center;gap:8px;min-width:78px;padding:10px 10px 11px;border-radius:6px;border:1px solid rgba(246,247,244,.26);font-weight:500;font-size:15px;line-height:1;transition:background .15s,color .15s}
+.belts button:hover{background:rgba(246,247,244,.12)}
+.belts button[aria-pressed=true]{background:var(--cotton);color:#151a2a;border-color:var(--cotton)}
+.belts i{width:100%;height:7px;border-radius:1px;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,26,42,.28)}
+.belts .dan i{background:#0b0d14;box-shadow:0 0 0 1px rgba(246,247,244,.3)}
+.belts .all i{background:linear-gradient(90deg,#fff 50%,#0b0d14 50%);box-shadow:0 0 0 1px rgba(246,247,244,.3)}
+.hero .go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.hero .btn{border-color:rgba(246,247,244,.4)}
+.hero .btn:hover{background:rgba(246,247,244,.14);border-color:var(--cotton)}
+.hero .btn.main{background:var(--cotton);color:#16244b;border-color:var(--cotton)}
+.hero .btn.main:hover{background:#fff}
+.hero :focus-visible{outline-color:#fff}
+.enso{position:relative;width:clamp(250px,32vw,390px);aspect-ratio:1;margin-block:-14px}
+.enso canvas{position:absolute;inset:0;width:100%;height:100%}
+.enso p{position:absolute;inset:0;display:grid;place-items:center;writing-mode:vertical-rl;font-size:clamp(46px,6.2vw,78px);line-height:1;letter-spacing:.06em}
+.enso span{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font-size:15px;color:var(--cotton-2)}
+.enso .full{position:absolute;right:15%;bottom:16%;width:46px;height:46px;border-radius:5px;background:#c4311d;color:#fff;font:700 30px/46px var(--min);text-align:center;transform:rotate(-7deg)}
+/* Fuori dalla mappa la testata si riduce alla scelta del grado */
+body:not([data-view=mappa]) .hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:20px}
+body:not([data-view=mappa]) :is(.enso,.hero .lead,.hero .go){display:none}
+body:not([data-view=mappa]) .hero h1{font-size:clamp(23px,2.7vw,30px)}
+body:not([data-view=mappa]) .belts{margin-top:14px}
+
+/* =============================== Barra fissa =============================== */
+.bar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:6px;height:var(--bar)}
+.tabs{display:flex;gap:2px;margin-left:-14px;align-self:stretch}
+.tabs a{display:flex;align-items:center;gap:8px;padding:0 14px;text-decoration:none;color:var(--ink-2);font-weight:500;position:relative}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);font-weight:700}
+.tabs a[aria-current=page]::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;background:var(--ai)}
+.tabs .i{display:none}
+.find{position:relative;flex:1 1 200px;max-width:380px;min-width:0;margin-left:auto}
+.find .i{position:absolute;left:11px;top:11px;color:var(--ink-3);pointer-events:none}
+.find input{width:100%;padding-inline:38px;background:var(--alt);border-color:transparent}
+.find input:focus{background:var(--raise);border-color:var(--ai);outline:none}
+.find button{position:absolute;right:3px;top:3px;width:36px;height:36px;font-size:20px;color:var(--ink-2)}
+#gsel{width:auto;flex:none;font-weight:500}
+main{padding-block:clamp(24px,3vw,40px) 64px;min-height:62vh}
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:20px}
+.vh h2{font-size:clamp(25px,2.6vw,34px);font-weight:700;line-height:1.12;letter-spacing:-.01em}
+.vh p{color:var(--ink-2);max-width:64ch;margin-top:5px;text-wrap:pretty}
+
+/* =================================== Mappa =================================== */
+.key{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px -10px}
+.key button,.key span.k{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;border-radius:6px;font-size:15px;color:var(--ink-2)}
+.key button:hover{background:var(--ai-soft);color:var(--ink)}
+.key b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--line-2);display:block}
+.map{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:calc(204px + var(--n)*31px + 52px);max-width:calc(260px + var(--n)*62px)}
+.map col.h{width:204px} .map col.t{width:52px}
+.map thead th{position:sticky;top:var(--bar);z-index:3;background:var(--bg);vertical-align:bottom;padding:10px 0;border-bottom:1px solid var(--line-2);height:166px}
+.map thead button{writing-mode:vertical-rl;margin-inline:auto;display:block;text-align:end;font-size:14px;line-height:1.24;font-weight:500;color:var(--ink-2);white-space:nowrap;border-radius:4px;padding:3px 0}
+.map thead button [lang]{display:block;font-size:14px;color:var(--ink);letter-spacing:.04em}
+.map thead button:hover{color:var(--ai)}
+.map .fam th{text-align:left;font-weight:400;padding:24px 0 6px;color:var(--ink-2);font-size:15px}
+.map .fam div{position:sticky;left:0;display:inline-flex;align-items:baseline;gap:10px;white-space:nowrap}
+.map .fam [lang]{font-size:23px;color:var(--ink)}
+.map .fam b{color:var(--ink);font-size:18px}
+.map tbody th[scope=row]{text-align:left;font-weight:500;padding:0;position:sticky;left:0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}
+.map tbody th button{display:block;width:100%;text-align:left;font-size:15px;line-height:1.2;padding:7px 8px 7px 0;font-weight:500}
+.map tbody th button:hover{color:var(--ai)}
+.map td{padding:0;border-top:1px solid var(--line);text-align:center;height:35px}
+.map td.x{background:var(--ai-soft)} .map tbody tr:hover>td,.map tbody tr:hover>th[scope=row]{background:var(--ai-soft)}
+.map tr.fam:hover>th{background:none}
+.map td.n{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:right;padding-right:2px}
+.map td button{width:100%;height:35px;display:grid;place-items:center;border-radius:4px}
+.map td button:hover .mk{transform:scale(1.2)} .map td .mk{transition:transform .12s}
+.mk.s0.miss::before{border-style:dotted;border-right-color:var(--ink-3)}
+.mk.s0.miss.new::before{border-color:var(--ai)}
+.map td button.hit{animation:hit 1.8s ease-out}
+@keyframes hit{0%,60%{box-shadow:inset 0 0 0 3px var(--ai)}100%{box-shadow:inset 0 0 0 3px transparent}}
+#peek{position:fixed;z-index:60;width:250px;background:var(--raise);border:1px solid var(--line-2);border-radius:8px;overflow:hidden;box-shadow:var(--shade);pointer-events:none}
+#peek img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--alt)}
+#peek div{padding:10px 13px 12px;line-height:1.32}
+#peek [lang]{font-size:19px;display:block;margin-bottom:3px}
+#peek b{font-weight:700} #peek small{display:block;font-size:14px;color:var(--ink-2);margin-top:3px}
+
+/* ================================= Catalogo ================================= */
+.filters{display:grid;gap:12px;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 13px 4px 10px;border:1px solid var(--line-2);border-radius:6px;font-size:15px;font-weight:500;white-space:nowrap}
+.chip [lang]{font-size:20px;line-height:1}
+.chip:hover{border-color:var(--ai);background:var(--ai-soft)}
+.chip[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:var(--on-ai)}
+.sel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sel select{flex:0 1 auto;font-size:15px} .sel .btn{min-height:42px}
+.sel .seg{margin-left:auto}
+.res{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;color:var(--ink-2);min-height:40px;border-top:1px solid var(--line);padding-top:12px}
+.res b{color:var(--ink)}
+.res .tag{display:inline-flex;align-items:center;gap:6px;background:var(--ai-soft);color:var(--ink);border-radius:5px;padding:4px 10px;font-size:15px}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center;margin:50px 0 10px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.ch:first-child{margin-top:26px}
+.ch [lang]{font-size:clamp(34px,4vw,50px);line-height:1.1;letter-spacing:.03em}
+.ch h3{font-size:22px;font-weight:700;line-height:1.2} .ch p{color:var(--ink-2)}
+.grp{display:grid;grid-template-columns:208px minmax(0,1fr);gap:16px 30px;padding:24px 0;border-top:1px solid var(--line)}
+.ch+.grp{border-top:0}
+.grp>div:first-child{position:sticky;top:calc(var(--bar) + 18px);align-self:start}
+.grp h4{font-size:19px;font-weight:700;line-height:1.2}
+.grp h4+[lang]{font-size:21px;margin-top:2px}
+.grp>div p:not([lang]){color:var(--ink-2);font-size:15px;line-height:1.42;margin-top:6px;text-wrap:pretty}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(246px,1fr));gap:26px 22px}
+.card{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 8px;align-content:start}
+.spine{writing-mode:vertical-rl;font-size:21px;line-height:1;letter-spacing:.07em;justify-self:center;padding-top:2px;white-space:nowrap;grid-area:1/1/3/2}
+.card>.shot,.card>.cb{grid-column:2}
+.shot{position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--alt)}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(20,26,42,.14)}
+.shot em{position:absolute;right:7px;bottom:7px;background:rgba(12,17,36,.82);color:#fff;font-style:normal;font-size:13px;line-height:1;padding:5px 7px;border-radius:4px}
+.shot .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink-2);font-size:15px;padding:12px}
+.card:hover .shot::after{box-shadow:inset 0 0 0 3px var(--ai)}
+.cb{display:grid;grid-template-columns:minmax(0,1fr) auto;padding-top:9px;line-height:1.3}
+.cb a{font-weight:700;font-size:18px;text-decoration:none} .cb a:hover{color:var(--ai)}
+.cb p{font-size:15px;color:var(--ink-2)}
+.cb>a,.cb>p{grid-column:1}
+.cb .fav{grid-area:1/2/3/3;margin:-7px -9px 0 0}
+.stbtn{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 11px 4px 7px;margin:5px 0 0 -7px;border-radius:6px;font-size:15px;color:var(--ink-2)}
+.stbtn:hover{background:var(--ai-soft);color:var(--ink)}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:38px 132px minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.35fr) 42px;gap:12px;align-items:center;border-top:1px solid var(--line);min-height:47px;font-size:15px}
+.row:hover{background:var(--ai-soft)}
+.row>button:first-child{height:44px;display:grid;place-items:center}
+.row [lang]{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row a{font-weight:700;text-decoration:none;font-size:16px} .row a:hover{color:var(--ai)}
+.row span{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.none{text-align:center;padding:70px 0;color:var(--ink-2)}
+.none [lang]{font-size:66px;color:var(--line-2);line-height:1.2} .none .btn{margin-top:16px;color:var(--ink)}
+
+/* =================================== Esame =================================== */
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.set{display:grid;gap:22px}
+.set fieldset{border:0;padding:0;margin:0;min-width:0} .set legend{font-weight:700;padding:0;margin-bottom:9px}
+.set small{display:block;color:var(--ink-2);font-size:15px;margin-top:6px}
+.set .seg{flex-wrap:wrap}
+.chk{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--ai);margin:0;flex:none}
+.side h3{font-size:19px;font-weight:700;margin-bottom:10px}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line)}
+.hist .pb{grid-column:1/-1;height:7px;background:var(--alt);border-radius:2px;overflow:hidden;display:flex}
+.pb i{background:var(--seal)} .pb i+i{background:var(--ai)}
+.hist span:nth-child(2){color:var(--ink-2)}
+.sum li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.sum a{font-weight:700;text-decoration:none} .sum a:hover{color:var(--ai)} .sum small{display:block;color:var(--ink-2);font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 26px}
+
+dialog{border:0;padding:0;color:var(--ink);max-width:none;max-height:none}
+html:has(dialog[open]){overflow:hidden}
+dialog::backdrop{background:rgba(9,13,30,.74)}
+#run{width:100%;height:100%;background:linear-gradient(160deg,var(--hero),var(--hero-2));color:var(--cotton);overflow:auto}
+#run[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#run header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px var(--gut);font-size:17px}
+#run header span{color:var(--cotton-2)}
+#run .stage{position:relative;display:grid;place-items:center;overflow:hidden;min-height:330px}
+#run canvas{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(98vw,84vh);height:min(98vw,84vh);opacity:.26}
+#run .call{position:relative;text-align:center;padding:10px var(--gut);line-height:1.08}
+#run .call [lang]{font-size:clamp(25px,4.4vw,46px);color:var(--cotton-2);letter-spacing:.05em;margin-bottom:14px}
+#run .call h2{font-size:clamp(33px,7.4vw,92px);font-weight:500;letter-spacing:-.02em}
+#run .call h2 b{display:block;font-weight:700}
+#run .call time{display:block;margin-top:18px;font-size:clamp(24px,3vw,34px);font-variant-numeric:tabular-nums;color:var(--cotton-2);min-height:1.2em}
+#run footer{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px var(--gut) max(22px,env(safe-area-inset-bottom))}
+#run .btn{min-height:54px;padding-inline:22px;font-size:17px;border-color:rgba(246,247,244,.4)}
+#run .btn:hover{background:rgba(246,247,244,.14);border-color:var(--cotton)}
+#run .btn.ok{background:var(--cotton);color:#16244b;border-color:var(--cotton)}
+#run .ib{color:var(--cotton)} #run .ib:hover{background:rgba(246,247,244,.14);color:#fff} #run :focus-visible{outline-color:#fff}
+
+/* ================================= Glossario ================================= */
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 44px;margin-bottom:46px}
+.gl li{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:0 10px;padding:16px 0;border-top:1px solid var(--line);align-content:start}
+.gl [lang]{font-size:27px;line-height:1.2;letter-spacing:.03em}
+.gl h4{font-size:18px;font-weight:700;margin-top:3px} .gl h4 span{font-weight:400;color:var(--ink-2)}
+.gl p:not([lang]){grid-column:1/-1;color:var(--ink-2);text-wrap:pretty}
+.gl .ib{grid-column:2;grid-row:1}
+.gl .link{grid-column:1/-1;justify-self:start;font-size:15px;margin-top:3px}
+.gs{font-size:22px;font-weight:700;margin-bottom:12px}
+#quiz{background:var(--alt);border-radius:8px;padding:clamp(18px,3vw,34px);margin-bottom:38px}
+#quiz .q{font-size:clamp(20px,2.3vw,27px);font-weight:700;line-height:1.28;margin:6px 0 18px;text-wrap:balance}
+#quiz .q [lang]{font-size:1.75em;display:block;line-height:1.25}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{min-height:56px;padding:11px 16px;border:1px solid var(--line-2);border-radius:6px;background:var(--raise);text-align:left;font-weight:500;line-height:1.3}
+.opts button:hover:not(:disabled){border-color:var(--ai)}
+.opts button:disabled{opacity:1} .opts .good{background:var(--ai);border-color:var(--ai);color:var(--on-ai)} .opts .bad{text-decoration:line-through;color:var(--ink-3)}
+.qf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;min-height:42px;color:var(--ink-2)}
+
+/* ============================== Scheda tecnica ============================== */
+#dlg{width:min(1260px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));height:min(860px,calc(100dvh - 32px));background:var(--bg);border-radius:10px;box-shadow:var(--shade);overflow:hidden}
+#dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.dh{display:flex;align-items:center;gap:4px;padding:14px 14px 12px 24px;border-bottom:1px solid var(--line)}
+.dh>div:first-child{flex:1;min-width:0}
+.dh h2{font-size:clamp(20px,2.3vw,28px);line-height:1.15;font-weight:500} .dh h2 b{font-weight:700}
+.dh [lang]{font-size:18px;color:var(--ink-2);letter-spacing:.04em;margin-top:2px}
+.db{display:grid;grid-template-columns:minmax(0,1fr) 348px;overflow:hidden}
+.dv{overflow-y:auto;padding:18px 24px 26px;min-width:0} .da{overflow-y:auto;padding:20px 24px 28px;border-left:1px solid var(--line);display:grid;gap:24px;align-content:start}
+.vt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px} .vt .chip{padding-left:13px;min-height:38px} .vt small{font-size:14px;opacity:.8}
+.pl{display:grid;gap:14px} .pl.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fr{position:relative;aspect-ratio:16/9;background:#05070f;border-radius:6px;overflow:hidden;color:#fff}
+.fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0} .mir .fr iframe{transform:scaleX(-1)}
+.fr .msg{position:absolute;inset:0;display:grid;place-items:center;place-content:center;gap:12px;text-align:center;padding:20px;background:#0b1022}
+.fr .btn{border-color:rgba(255,255,255,.45)} .fr .btn:hover{background:rgba(255,255,255,.16)}
+.tl{position:relative;height:30px;margin-top:6px}
+.tl u{position:absolute;left:0;right:0;top:13px;height:5px;border-radius:2px;background:var(--line);overflow:hidden}
+.tl u i{position:absolute;top:0;bottom:0;left:0;background:var(--ink-3)}
+.tl s{position:absolute;top:7px;height:17px;background:color-mix(in srgb,var(--ai) 28%,transparent);border-inline:3px solid var(--ai)}
+.tl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tl:focus-within{outline:2px solid var(--ai);outline-offset:1px;border-radius:4px}
+.ct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--ink-2)}
+.ct output{font-variant-numeric:tabular-nums;margin-right:auto}
+.ct .btn{min-height:36px;padding:5px 11px;font-size:14px;color:var(--ink)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.tools .seg button{padding-inline:10px;font-variant-numeric:tabular-nums}
+.vn{margin-top:12px;color:var(--ink-2);font-size:15px} .vn b{color:var(--ink)}
+.add{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap} .add input{flex:1 1 180px;min-width:0}
+.da h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.st3 button{display:grid;justify-items:center;gap:7px;padding:12px 4px 10px;border:1px solid var(--line-2);border-radius:6px;font-size:14px;font-weight:500;line-height:1.1}
+.st3 button:hover{border-color:var(--ai)} .st3 button[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.da dl{margin:0;display:grid;gap:12px} .da dt{font-weight:700} .da dt span{font-weight:400;color:var(--ink-2)} .da dd{margin:1px 0 0;color:var(--ink-2);font-size:15px;line-height:1.45}
+.da textarea{width:100%;min-height:92px;resize:vertical;display:block;line-height:1.45}
+.rel{display:flex;flex-wrap:wrap;gap:6px}
+.rel button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 11px 4px 8px;border-radius:6px;background:var(--alt);font-size:14px;font-weight:500;text-align:left;line-height:1.2}
+.rel button:hover{background:var(--ai-soft)}
+.rel .mk{scale:.78;margin:-2px}
+
+/* ============================ Estrazione, avvisi ============================ */
+#pick{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:22px;width:min(680px,calc(100vw - 28px));background:var(--raise);border:1px solid var(--line-2);border-radius:8px;box-shadow:var(--shade);padding:12px 10px 12px 20px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+#pick div:first-child{flex:1 1 210px;min-width:0;line-height:1.25} #pick [lang]{font-size:16px;color:var(--ink-2)} #pick strong{font-size:19px}
+#pick div:last-child{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;z-index:90;left:50%;translate:-50% 0;bottom:26px;margin:0;inset-inline-end:auto;top:auto;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:11px 18px;font-weight:500;max-width:calc(100vw - 32px)}
+
+/* ================================== Piede ================================== */
+.end{background:var(--alt);border-top:1px solid var(--line);padding-block:40px 52px}
+.end .wrap{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:34px clamp(28px,5vw,72px)}
+.end h2{font-size:19px;font-weight:700;margin-bottom:10px} .end p{color:var(--ink-2);font-size:15px;text-wrap:pretty}
+.end p+p,.end .acts,.end input+p{margin-top:12px} .end .acts{margin-bottom:0}
+.pls{columns:2;column-gap:28px} .pls li{break-inside:avoid;padding:4px 0}
+kbd{font:500 13px/1 var(--sans);border:1px solid var(--line-2);border-radius:4px;padding:3px 6px;background:var(--raise);color:var(--ink);display:inline-block;min-width:23px;text-align:center}
+.keys li{display:flex;justify-content:space-between;gap:14px;padding:4px 0;font-size:15px;color:var(--ink-2)} .keys span:last-child{white-space:nowrap}
+#sheet{display:none}
+
+/* ============================== Schermi piccoli ============================== */
+@media (max-width:1040px){
+  .db{grid-template-columns:minmax(0,1fr);overflow-y:auto;align-content:start} .dv,.da{overflow:visible} .da{border-left:0;border-top:1px solid var(--line)}
+  .row{grid-template-columns:38px 112px minmax(0,1fr) minmax(0,1fr) 42px} .row .lo{display:none}
+  .end .wrap{grid-template-columns:1fr 1fr} .end .wrap>:first-child{grid-column:1/-1}
+}
+@media (max-width:860px){
+  .grp{grid-template-columns:minmax(0,1fr);padding-block:20px} .grp>div:first-child{position:static}
+  .two{grid-template-columns:minmax(0,1fr)}
+  /* la mappa scorre nel suo riquadro, con intestazioni sempre visibili */
+  .mapw{overflow:auto;max-height:calc(100dvh - 150px);margin-right:calc(var(--gut)*-1);padding-right:10px;overscroll-behavior-x:contain}
+  .map{min-width:calc(136px + var(--n)*38px + 46px)} .map col.h{width:136px} .map col.t{width:46px}
+  .map thead th{top:0} .map thead th:first-child{left:0;z-index:4}
+  .map tbody th[scope=row],.map thead th:first-child,.map .fam div{left:0}
+  .map tbody th button{font-size:14px;padding-left:0} .map td,.map td button{height:42px}
+}
+@media (max-width:700px){
+  :root{--bar:58px}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:24px 28px}
+  .enso{grid-row:1;justify-self:center;width:min(64vw,250px);margin-block:-8px 8px} .enso p{font-size:46px}
+  .belts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .belts button{min-width:0;padding-inline:4px;font-size:14px}
+  .belts .all{grid-column:span 2}
+  .tabs{position:fixed;z-index:35;left:0;right:0;bottom:0;margin:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr)}
+  .tabs a{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:13px;line-height:1.1;justify-content:center} .tabs .i{display:block}
+  .tabs a[aria-current=page]{color:var(--ai)} .tabs a[aria-current=page]::after{top:-1px;bottom:auto;left:24%;right:24%}
+  .find{margin-left:0;max-width:none}
+  body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  #pick,#toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .chips.cats{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut);scrollbar-width:none}
+  .sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} .sel>*{width:100%} #fGr{grid-column:1/-1} .sel .seg{margin:0;grid-column:1/-1} .sel .seg button{flex:1;justify-content:center}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+  .row{grid-template-columns:34px minmax(0,1fr) 42px;gap:0 8px;padding-block:6px} .row [lang]{display:none} .row>button{grid-row:1/3}
+  .row a{grid-column:2} .row .at{grid-column:2;grid-row:2} .row .fav{grid-column:3}
+  .opts{grid-template-columns:minmax(0,1fr)}
+  .end .wrap{grid-template-columns:minmax(0,1fr)}
+  #dlg{width:100vw;height:100vh;height:100dvh;border-radius:0} .dh{padding:10px 6px 4px 16px;flex-wrap:wrap} .dh>div:first-child{flex:1 1 calc(100% - 60px)} .dh #dX{order:1} .dh .ib:not(#dX){order:2} .dh>div+.ib{margin-left:-11px} .dh [lang]{white-space:nowrap}
+  .ct output{flex:1 1 100%} .ct .btn{flex:1 1 auto;padding-inline:8px;min-height:42px} .dv{padding:14px 16px 20px} .da{padding:20px 16px 32px}
+  .pl.duo{grid-template-columns:minmax(0,1fr)}
+  #run footer .btn{flex:1 1 42%;padding-inline:10px}
+}
+@media (max-width:460px){#gsel{max-width:104px;padding-left:10px} .bar .wrap{gap:3px} .bar .ib{width:38px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* =================================== Stampa =================================== */
+@media print{
+  body>*:not(#sheet){display:none!important}
+  body{background:#fff;color:#000;padding:0}
+  #sheet{display:block;font-size:10.5pt;line-height:1.35}
+  #sheet h1{font-size:19pt;font-weight:700} #sheet h2{font-size:12.5pt;margin:12pt 0 3pt;border-bottom:1pt solid #000} #sheet h2 [lang]{margin-right:6pt}
+  #sheet div{display:grid;grid-template-columns:44mm 1fr;break-inside:avoid;border-bottom:.4pt solid #bbb;padding:3pt 0}
+  #sheet b{font-weight:700} #sheet span{display:inline-block;margin-right:11pt;white-space:nowrap}
+}
+</style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body data-view="mappa">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></symbol>
+  <symbol id="i-cat" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h14v15H6a2 2 0 00-2 2zM4 20a2 2 0 002 1h14v-3"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 1110 4a7 7 0 0010 10z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.800l5.900-.8z"/></symbol>
+  <symbol id="i-say" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs></svg>
+
+<header class="hero">
+  <svg class="sash" aria-hidden="true"><defs><pattern id="asanoha" width="76" height="131.640" patternUnits="userSpaceOnUse">
+    <path fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="6 4" d="M0 0H76M0 65.820H76M0 0L38 65.820L76 0M0 131.640L38 65.820L76 131.640M38 21.940L0 0M38 21.940L76 0M38 21.940V65.820M0 43.880V0M0 43.880L38 65.820M76 43.880V0M76 43.880L38 65.820M38 109.700V65.820M38 109.700L0 131.640M38 109.700L76 131.640M0 87.760V131.640M0 87.760L38 65.820M76 87.760V131.640M76 87.760L38 65.820M0 43.880V87.760M76 43.880V87.760"/>
+  </pattern></defs><rect width="100%" height="100%" fill="url(#asanoha)"/></svg>
+  <div class="wrap">
+    <div>
+      <h1 id="ttl">Aikido, il programma d'esame</h1>
+      <p class="lead" id="lead"></p>
+      <div class="belts" id="belts" role="group" aria-label="Grado da preparare"></div>
+      <div class="go">
+        <a class="btn main" href="#/esame">Simula l'esame</a>
+        <button class="btn" id="printBtn" type="button">Stampa la scheda</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://progettoaiki.org/files/ProgrammaEsamiDanAikidoProgettoAiki.pdf">Programma ufficiale (PDF)</a>
+      </div>
+    </div>
+    <div class="enso" role="img" id="enso" aria-label="Avanzamento">
+      <canvas id="ensoCv" width="860" height="860"></canvas>
+      <p lang="ja" id="ensoKj" aria-hidden="true">合気道</p>
+      <i class="full" id="ensoFull" hidden style="font-style:normal" aria-hidden="true">済</i>
+      <span id="ensoTx"></span>
+    </div>
+  </div>
+</header>
+
+<div class="bar" id="bar">
+  <div class="wrap">
+    <nav class="tabs" aria-label="Sezioni">
+      <a href="#/mappa" data-v="mappa"><svg class="i"><use href="#i-map"/></svg>Mappa</a>
+      <a href="#/catalogo" data-v="catalogo"><svg class="i"><use href="#i-cat"/></svg>Catalogo</a>
+      <a href="#/esame" data-v="esame"><svg class="i"><use href="#i-exam"/></svg>Esame</a>
+      <a href="#/glossario" data-v="glossario"><svg class="i"><use href="#i-book"/></svg>Glossario</a>
+    </nav>
+    <label class="find"><span class="sr">Cerca tecniche, attacchi, maestri</span>
+      <svg class="i" aria-hidden="true"><use href="#i-find"/></svg>
+      <input id="q" type="text" inputmode="search" placeholder="Cerca" autocomplete="off" spellcheck="false">
+      <button id="qx" type="button" aria-label="Cancella la ricerca" hidden>&times;</button></label>
+    <select id="gsel" aria-label="Grado da preparare" hidden></select>
+    <button class="ib" id="rnd" type="button" aria-label="Estrai una tecnica a caso" title="Estrai una tecnica a caso"><svg class="i"><use href="#i-dice"/></svg></button>
+    <button class="ib" id="theme" type="button" aria-label="Cambia tema" title="Cambia tema"><svg class="i"><use href="#i-moon"/></svg></button>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="v-mappa" aria-label="Mappa">
+    <div class="vh">
+      <div><h2>Attacchi in riga, tecniche in colonna</h2><p id="mapHint"></p></div>
+      <div class="seg" role="group" aria-label="Che cosa fa un tocco sulla mappa">
+        <button type="button" data-tap="open">Apri la scheda</button><button type="button" data-tap="mark">Segna lo stato</button></div>
+    </div>
+    <div class="key" id="key"></div>
+    <div class="mapw" id="mapw"></div>
+  </section>
+
+  <section id="v-catalogo" aria-label="Catalogo" hidden>
+    <div class="filters">
+      <div class="chips cats" id="cats" role="group" aria-label="Tipo di pratica"></div>
+      <div class="sel">
+        <select id="fSt" aria-label="Stato"><option value="">Qualsiasi stato</option><option value="0">Da vedere</option><option value="1">In studio</option><option value="2">Acquisite</option><option value="r">Da ripassare</option></select>
+        <select id="fBy" aria-label="Maestro"></select>
+        <select id="fGr" aria-label="Raggruppa"><option value="prog">Ordine del programma</option><option value="tech">Raggruppa per tecnica</option><option value="att">Raggruppa per attacco</option></select>
+        <button class="btn sm" id="fNew" type="button" aria-pressed="false">Solo nuove</button>
+        <button class="btn sm" id="fFav" type="button" aria-pressed="false">Preferite</button>
+        <div class="seg" role="group" aria-label="Aspetto"><button type="button" data-lay="cards">Schede</button><button type="button" data-lay="rows">Elenco</button></div>
+      </div>
+      <div class="res" id="res" aria-live="polite"></div>
+    </div>
+    <div id="catalog"></div>
+  </section>
+
+  <section id="v-esame" aria-label="Esame" hidden></section>
+  <section id="v-glossario" aria-label="Glossario" hidden></section>
+</main>
+
+<footer class="end" id="playlists">
+  <div class="wrap">
+    <div><h2>Playlist dei maestri</h2><ul class="pls" id="pls"></ul></div>
+    <div><h2>I tuoi progressi</h2>
+      <p>Stati, note, preferite e video aggiunti restano in questo browser. Salva una copia per portarli su un altro dispositivo.</p>
+      <div class="acts"><button class="btn sm" id="exp" type="button">Salva una copia</button><button class="btn sm" id="imp" type="button">Carica una copia</button><button class="btn sm" id="wipe" type="button">Azzera</button></div>
+      <input type="file" id="impF" accept="application/json,.json" hidden>
+      <p>I gradi sono quelli in cui la tecnica compare nel programma di <a class="link" href="https://progettoaiki.org" target="_blank" rel="noopener">ProgettoAiki</a>.</p></div>
+    <div><h2>Tastiera</h2><ul class="keys">
+      <li><span>Cerca</span><span><kbd>/</kbd></span></li>
+      <li><span>Estrai una tecnica</span><span><kbd>R</kbd></span></li>
+      <li><span>Segna la tecnica</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></li>
+      <li><span>Video o tecnica vicina</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></span></li>
+      <li><span>Pausa</span><span><kbd>Spazio</kbd></span></li>
+      <li><span>Inizio e fine del tratto</span><span><kbd>A</kbd> <kbd>B</kbd></span></li>
+      <li><span>Chiudi</span><span><kbd>Esc</kbd></span></li></ul></div>
+  </div>
+</footer>
+
+<div id="peek" hidden></div>
+<div id="pick" role="status" hidden></div>
+<div id="toast" role="status" popover="manual"></div>
+<dialog id="run" aria-label="Simulazione d'esame"></dialog>
+<dialog id="dlg" aria-labelledby="dT"></dialog>
+<div id="sheet"></div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   Dati: una tecnica per elemento, nello stesso formato della v1.
+     cat    tipo di pratica (chiave di CATS)
+     grades gradi in cui la tecnica compare nel programma esami (chiavi di GR)
+     attack attacco di uke (chiave di ATT)
+     tech   tecnica di tori (chiave di TECH)
+     videos [{id, by, role?, note?}] oppure [{missing:true}] se il video manca
+   Per aggiungere una tecnica basta un oggetto in più. Se usa un nome nuovo, va
+   aggiunto anche al vocabolario qui sotto.
+   ========================================================================== */
+const DATA = [
+  {"cat": "Suwari Waza","grades": ["3k","1d","2d","3d"],"attack": "Kata Dori","tech": "Ikkyo","videos": [{"id": "ppimQdRfu9Y","by": "Dojo Satori","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Kata Dori","tech": "Nikyo","videos": [{"id": "EfvVDLojkYQ","by": "Moriteru Ueshiba","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["2d","3d"],"attack": "Kata Dori","tech": "Sankyo","videos": [{"id": "8vAi8Md_u4s","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["2d","3d"],"attack": "Kata Dori","tech": "Kotegaeshi","videos": [{"id": "M-rwcq3iI-0","by": "Michel Erb","note": "La versione da kata dori non è stata trovata."}]},
+  {"cat": "Suwari Waza","grades": ["2d","3d"],"attack": "Ryote Dori","tech": "Ikkyo","videos": [{"id": "lKx_o9wo6Gk","by": "Gergely Juhasz","role": "o"},{"id": "7YB3155HG2E","by": "Gergely Juhasz","role": "u"}]},
+  {"cat": "Suwari Waza","grades": ["2d","3d"],"attack": "Ryote Dori","tech": "Nikyo","videos": [{"id": "7UO9_wXLx_s","by": "Gergely Juhasz","role": "o"},{"id": "JTB2WgwBhXY","by": "Gergely Juhasz","role": "u"}]},
+  {"cat": "Suwari Waza","grades": ["2d","3d"],"attack": "Ryote Dori","tech": "Sankyo","videos": [{"id": "xW4XKNBsU14","by": "Christophe Aloisio","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3d"],"attack": "Ryote Dori","tech": "Yonkyo","videos": [{"id": "mdSJchRXx8Y","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3d"],"attack": "Ryo Kata Dori","tech": "Ikkyo","videos": [{"id": "YuA3OqRRvxU","by": "Dojo AikiSpain","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3d"],"attack": "Ryo Kata Dori","tech": "Nikyo","videos": [{"id": "ScRgjzC6-ho","by": "Paul Muller","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3d"],"attack": "Ryo Kata Dori","tech": "Sankyo","videos": [{"id": "NkTNkrE6Pwc","by": "Dojo Aikido klub Centar","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3d"],"attack": "Ryo Kata Dori","tech": "Yonkyo","videos": [{"id": "WCnK0QXzWlo","by": "Dojo Aikido klub Centar","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Ikkyo","videos": [{"id": "sQqUeFzZaNg","by": "Christian Tissier","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["3k","1d","2d","3d"],"attack": "Shomen Uchi","tech": "Nikyo","videos": [{"id": "ETVi6khmA_g","by": "Christian Tissier","role": "o+u"},{"id": "uMYY8EYC4xE","by": "Moriteru Ueshiba","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Sankyo","videos": [{"id": "cNopeDu0_eo","by": "Christian Tissier","role": "o"},{"id": "8VcayghSyPY","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Yonkyo","videos": [{"id": "9hKavjjYZx8","by": "Moriteru Ueshiba","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Kotegaeshi","videos": [{"id": "cqrFTwe70Gw","by": "Christian Tissier"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Iriminage","videos": [{"id": "HOoSY2cvQSY","by": "Christian Tissier"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Ikkyo","videos": [{"id": "qtMIMFFdAa8","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Nikyo","videos": [{"id": "2QhwgJewf3w","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Sankyo","videos": [{"id": "WVI3ZByGh8o","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Yonkyo","videos": [{"id": "lGGI7hJjg_o","by": "François Pichereau","role": "o+u"},{"id": "hXrok6lxkM8","by": "Michel Erb","role": "o"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kotegaeshi","videos": [{"id": "dcLYSj8E1q0","by": "François Pichereau"}]},
+  {"cat": "Suwari Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Iriminage","videos": [{"id": "lyyMewZhorg","by": "François Pichereau"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Ikkyo","videos": [{"id": "fIDhArw7IbA","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Nikyo","videos": [{"id": "YnQHWC5DbUw","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Sankyo","videos": [{"id": "cpA4hb27XTk","by": "Wojciech Głogowski","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Yonkyo","videos": [{"id": "9FqdR44j0R4","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Kotegaeshi","videos": [{"id": "gCO1popi3kU","by": "François Pichereau"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Iriminage","videos": [{"id": "503gVAdBP_A","by": "François Pichereau"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Dori","tech": "Shihonage","videos": [{"id": "aPrGOf0qDac","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Dori","tech": "Kaiten Nage","videos": [{"id": "TplxaztrJSw","by": "Lars Stjernstedt","role": "uci"},{"id": "1sXRkvFDwm8","by": "Lars Stjernstedt","role": "soto"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Sumi Otoshi","videos": [{"id": "Cq1Y1wC433Y","by": "Dojo Aïkido Ryu Talant"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Kokyu Nage","videos": [{"id": "rpex8NlCwmk","by": "François Pichereau","role": "1st, 2nd, 3rd form"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Ryote Dori","tech": "Shihonage","videos": [{"id": "JdAFs8xrRHU","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["3d"],"attack": "Ushiro Kata Dori","tech": "Ikkyo","videos": [{"id": "BtYUkj287d4","by": "Dojo Aïkido Ryu Talant","role": "o"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["3d"],"attack": "Ushiro Kata Dori","tech": "Sankyo","videos": [{"id": "HdsX2oizp14","by": "François Pichereau","note": "Trovata solo la versione con presa alle due spalle (ushiro ryo kata dori)."}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["3d"],"attack": "Ushiro Kata Dori","tech": "Kokyu Nage","videos": [{"id": "pLs0ndYRDvY","by": "François Pichereau","note": "È la versione con presa alle due spalle (ushiro ryo kata dori)."}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["1k"],"attack": "Shomen Uchi","tech": "Kotegaeshi","videos": [{"id": "hTZbsGDiVJ4","by": "François Pichereau"}]},
+  {"cat": "Hanmi Handachi Waza","grades": ["1k"],"attack": "Shomen Uchi","tech": "Iriminage","videos": [{"id": "_tfD4mmaqJ8","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Ikkyo","videos": [{"id": "xHfu4kWAceM","by": "Christian Tissier","role": "o"},{"id": "3-117og5KN0","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Nikyo","videos": [{"id": "hmhUozNZoYo","by": "François Pichereau","role": "o+u"},{"id": "aOqSeySr5cw","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Sankyo","videos": [{"id": "5rbJFu5_U9k","by": "Christian Tissier","role": "o"},{"id": "JNucTtFGZGw","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Ai Hanmi Katate Dori","tech": "Yonkyo","videos": [{"id": "ge1SYHXPjOY","by": "Michel Erb","role": "o"},{"id": "QBTX52BEnfE","by": "Michel Erb","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Kotegaeshi","videos": [{"id": "hnjD0s5devg","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Iriminage","videos": [{"id": "z74nXcAJEv0","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Shihonage","videos": [{"id": "11esPKzz8I4","by": "Michel Erb","role": "o"},{"id": "gc19Vqi3mkU","by": "Michel Erb","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Udekimenage","videos": [{"id": "Eao8fdYiA48","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Koshinage","videos": [{"id": "IkG0ue8bXTo","by": "François Pichereau","role": "1st, 2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Ai Hanmi Katate Dori","tech": "Sumi Otoshi","videos": [{"id": "sKdx2D9G5m0","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Ikkyo","videos": [{"id": "twFAdMxyto8","by": "Christian Tissier","role": "o"},{"id": "xkHG7Me1DN4","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Nikyo","videos": [{"id": "ESeQSfg1o3Q","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Sankyo","videos": [{"id": "9BjDZOYZYVM","by": "Christian Tissier","role": "o"},{"id": "ZqFdQ4gDH5k","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Yonkyo","videos": [{"id": "PdLR-g5_avw","by": "Christian Tissier","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Kotegaeshi","videos": [{"id": "yc7LJlZrfTQ","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Iriminage","videos": [{"id": "mzpFTyaUEoI","by": "Christian Tissier","role": "1st, 2nd form"},{"id": "mFBpiRuQOrQ","by": "Christian Tissier","role": "3rd, 4th form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Shihonage","videos": [{"id": "j8HHvYYaTBQ","by": "Christian Tissier","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Udekimenage","videos": [{"id": "BymVlxGd6BM","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Tenchinage","videos": [{"id": "tp2Peirz_5Y","by": "Christian Tissier","role": "o"},{"id": "AaWe-rJxv7o","by": "Dojo Aikido klub Centar","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Dori","tech": "Kaiten Nage","videos": [{"id": "o4wwYZ8-BIU","by": "Christian Tissier","role": "o","note": "È la forma uchi (uchi kaiten nage)."},{"id": "9UTulCYqKp0","by": "Christian Tissier","role": "u","note": "È la forma uchi (uchi kaiten nage)."}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Sumi Otoshi","videos": [{"id": "wiBqYzuJJa4","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Katate Dori","tech": "Ude Garami","videos": [{"id": "BonMjaHqay4","by": "François Pichereau","role": "1st, 2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Koshinage","videos": [{"id": "7ZjGnP3dyDs","by": "Erik Louw"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Dori","tech": "Kokyu Nage","videos": [{"id": "rPiRb-2qUDQ","by": "François Pichereau","role": "1st, 2nd, 3rd, 4th form"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Ryote Dori","tech": "Ikkyo","videos": [{"id": "n_FsCsNiExc","by": "Christian Tissier","role": "o"},{"id": "VmxWUo8N534","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Kotegaeshi","videos": [{"id": "0P7hxhSgY3o","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Iriminage","videos": [{"id": "i3YOvWYpc1Y","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Shihonage","videos": [{"id": "WQc0-n9VM8Q","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Udekimenage","videos": [{"id": "fLkEsQ1fSHY","by": "Paul Muller","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Tenchinage","videos": [{"id": "dbNpOCvwBXg","by": "Christian Tissier","role": "o"},{"id": "592OryKq5rE","by": "Dojo Aikido klub Centar","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Koshinage","videos": [{"id": "CJf5PdOrwjE","by": "François Pichereau","role": "1st, 2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Ryote Dori","tech": "Kokyu Nage","videos": [{"id": "cf0uD0Ys3BU","by": "François Pichereau","role": "1st, 2nd, 3rd form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Kata Dori","tech": "Ikkyo","videos": [{"id": "cxRYw51XKDE","by": "Christian Tissier","role": "o"},{"id": "scM_JNBWork","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Kata Dori","tech": "Nikyo","videos": [{"id": "RU8khmsbObg","by": "Christian Tissier","role": "o"},{"id": "cFUOxaIi3Po","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Kata Dori","tech": "Sankyo","videos": [{"id": "XlMJQMbfKo8","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Kata Dori","tech": "Yonkyo","videos": [{"id": "QDwNQL3jQkE","by": "Alin","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Ikkyo","videos": [{"id": "umNi5fKeaLA","by": "Christian Tissier","role": "o"},{"id": "Lzl2q5kgy-8","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Shihonage","videos": [{"id": "GngZmO8DhLg","by": "Christian Tissier","role": "o","note": "Manca la forma ura."}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Kotegaeshi","videos": [{"id": "wzYiTwdsUMY","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Iriminage","videos": [{"id": "1OwjDQMrj8k","by": "Shirakawa Ryuji"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Kokyu Nage","videos": [{"id": "V1ZTDYl1fgI","by": "François Pichereau"},{"id": "6SW9vwDEAps","by": "Leonardo Sodré"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Ikkyo","videos": [{"id": "ZsLsRI3KukQ","by": "Paul Muller","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Nikyo","videos": [{"id": "Ork8roqH68A","by": "François Pichereau","role": "o+u"},{"id": "ofEGG2PUi_w","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","3d"],"attack": "Katate Ryote Dori","tech": "Kotegaeshi","videos": [{"id": "hQRDGc3Oc9A","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Katate Ryote Dori","tech": "Iriminage","videos": [{"id": "pR8oaFCPXXI","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Katate Ryote Dori","tech": "Juji Garami","videos": [{"id": "zG51CPcfiRQ","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Udekimenage","videos": [{"id": "Ml52h_GKrqw","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Katate Ryote Dori","tech": "Naname Kokyu Nage","videos": [{"id": "5tdqXPWGUOc","by": "Paul Muller"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Katate Ryote Dori","tech": "Koshinage","videos": [{"id": "THAjuIbpkcI","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Kokyu Nage","videos": [{"id": "KfM3kIRfNkY","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Muna Dori","tech": "Ikkyo","videos": [{"id": "_NJZ4dGA0I8","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Muna Dori","tech": "Nikyo","videos": [{"id": "h479PiVsDRA","by": "Dojo Copenhagen Aiki Shuren","role": "o"},{"id": "XD-rzmUzhLg","by": "Morihiro Saito","role": "variations"}]},
+  {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Muna Dori","tech": "Shihonage","videos": [{"id": "RZnxmCDsKTk","by": "François Pichereau"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Ikkyo","videos": [{"id": "3YLH5QuW4Xw","by": "Christian Tissier","role": "o"},{"id": "y1EwBB21zPA","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Shomen Uchi","tech": "Nikyo","videos": [{"id": "JHULMQtky3w","by": "Christian Tissier","role": "o"},{"id": "E9R7MmsAenU","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Shomen Uchi","tech": "Sankyo","videos": [{"id": "zt_Z43_v4ZY","by": "Christian Tissier","role": "o"},{"id": "Lz1pEzkwfWU","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Shomen Uchi","tech": "Uchi Kaiten Sankyo","videos": [{"id": "N-mdkNG6rRI","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Yonkyo","videos": [{"id": "KWTFWqk-0i0","by": "Christian Tissier","role": "o"},{"id": "Zr-VDIOJR44","by": "Michel Erb","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Shomen Uchi","tech": "Gokyo","videos": [{"id": "Hge2r42U9sI","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Kotegaeshi","videos": [{"id": "TvkMWCS50i8","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Iriminage","videos": [{"id": "IYuWQen5NjQ","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Shomen Uchi","tech": "Shihonage","videos": [{"id": "1ekCrUW2SDs","by": "Christian Tissier","role": "o 1st form"},{"id": "mJZ7IFLm4N4","by": "Christian Tissier","role": "o 2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Soto Kaiten Nage","videos": [{"id": "7JLwrECfGK4","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Shomen Uchi","tech": "Kokyu Nage","videos": [{"id": "PL2EOtLgqe0","by": "François Pichereau","role": "1st, 2nd, 3rd form"},{"id": "i-Vq69mQ1T8","by": "Peter Van Marcke","role": "6 variations"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Ikkyo","videos": [{"id": "VoP8GloXlwA","by": "Christian Tissier","role": "o"},{"id": "WgLAr54c9Ko","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Nikyo","videos": [{"id": "Sqx6kDmkq0A","by": "François Pichereau","role": "o+u"},{"id": "DHk2mfjCQns","by": "Christian Tissier","role": "u 1st form"},{"id": "oEYnCn6C058","by": "Christian Tissier","role": "u 2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Sankyo","videos": [{"id": "EmJbj2cCq-g","by": "Christian Tissier","role": "o 1st form"},{"id": "CJpkyz4ZEhI","by": "Christian Tissier","role": "o 2nd form"},{"id": "7iRhtnYV17s","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Yonkyo","videos": [{"id": "9O0XzO95PRc","by": "Christian Tissier","role": "o"},{"id": "OzooAlk8Y5k","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Gokyo","videos": [{"id": "O_YeVrqbd1I","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kotegaeshi","videos": [{"id": "LTGRZgRZjvc","by": "Christian Tissier","role": "int"},{"id": "Zkgb9lem_mU","by": "Christian Tissier","role": "ext"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Iriminage","videos": [{"id": "QRLgIxLdldk","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Shihonage","videos": [{"id": "7tebWp2MzgM","by": "Christian Tissier","role": "o"},{"id": "ORoAK6tIc00","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kokyu Nage","videos": [{"id": "LhWuYF16CIk","by": "François Pichereau","role": "1st, 2nd, 3rd, 4th form"},{"id": "vQJCBIJp7bc","by": "Leonardo Sodré","role": "1st, 2nd, 3rd form"}]},
+  {"cat": "Tachi Waza","grades": ["1k","2d","3d"],"attack": "Chudan Tsuki","tech": "Ikkyo","videos": [{"id": "x5v9LU7iCec","by": "Christian Tissier","role": "o"},{"id": "u81MkfKdLZI","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Uchi Kaiten Sankyo","videos": [{"id": "oj8QK_Kvs9c","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Chudan Tsuki","tech": "Kotegaeshi","videos": [{"id": "2DosmmcHATw","by": "Christian Tissier","role": "1st form"},{"id": "7w4yyeT8UeU","by": "Christian Tissier","role": "2nd form"}]},
+  {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Chudan Tsuki","tech": "Iriminage","videos": [{"id": "WleULqVQ2QI","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Chudan Tsuki","tech": "Soto Kaiten Nage","videos": [{"id": "C2zFDezyfvw","by": "Christian Tissier"}]},
+  {"cat": "Tachi Waza","grades": ["3d"],"attack": "Chudan Tsuki","tech": "Udekimenage","videos": [{"id": "Ec5R8nyYWOg","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Hiji Kime Osae","videos": [{"id": "cgpGb0wCpSQ","by": "Christian Tissier"},{"id": "gGksHc6Ej5Q","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Kokyu Nage","videos": [{"id": "AhdjO06_93o","by": "François Pichereau"},{"id": "6fGHfGl3s7k","by": "Leonardo Sodré"}]},
+  {"cat": "Tachi Waza","grades": ["4d"],"attack": "Jodan Tsuki","tech": "Ikkyo","videos": [{"id": "VUh06k0aQ7o","by": "Christian Tissier","role": "o"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Yonkyo","videos": [{"id": "4lWtwVfYLfg","by": "Dojo Darmstadt","role": "o"},{"id": "Kbqaf2YwJQQ","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Iriminage","videos": [{"id": "_735W6ZDzGA","by": "Christian Tissier"},{"id": "JG9MGAGUguI","by": "Leonardo Sodré"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Shihonage","videos": [{"id": "B_2KDjB8O44","by": "François Pichereau","role": "o+u"},{"id": "T0a2kN9sE4M","by": "Paul Muller","role": "o"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Ushiro Kiri Otoshi","videos": [{"id": "srfjVjm5ge8","by": "Paul Muller"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Koshinage","videos": [{"id": "IT52cQMPn5c","by": "Paul Muller"}]},
+  {"cat": "Tachi Waza","grades": ["1k","2d","3d"],"attack": "Shomen Uchi","tech": "Jiyu Waza","videos": [{"id": "c4r6oHqzPEw","by": "Bak László"}]},
+  {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"id": "ImTGtaBbAkk","by": "Leonardo Sodré"}]},
+  {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Ikkyo","videos": [{"id": "PWEZfhmkt4I","by": "Christian Tissier","role": "o"},{"id": "n07sJtm8RPg","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Ushiro Waza","grades": ["3k","1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Nikyo","videos": [{"id": "0qcSRQYx-dc","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Hiji Kime Osae","videos": [{"id": "ubKKuDYzBKw","by": "Paul Muller"}]},
+  {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Sankyo","videos": [{"id": "--P1sYxcfZo","by": "Christian Tissier","role": "o"},{"id": "eJlRvR0sU5M","by": "Christian Tissier","role": "u"}]},
+  {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Yonkyo","videos": [{"id": "VchT_WOLtIM","by": "Paul Muller","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["3k","1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Kotegaeshi","videos": [{"id": "2zRk5LOzkdE","by": "Christian Tissier"}]},
+  {"cat": "Ushiro Waza","grades": ["3k","1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Iriminage","videos": [{"id": "WlTchEjLeFA","by": "Christian Tissier"}]},
+  {"cat": "Ushiro Waza","grades": ["3k","1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Shihonage","videos": [{"id": "jRTJYoXv8N4","by": "Christian Tissier"}]},
+  {"cat": "Ushiro Waza","grades": ["1k","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Koshinage","videos": [{"id": "Hrx8EYUgV7w","by": "François Pichereau","role": "1st, 2nd form"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Kokyu Nage","videos": [{"id": "19X3GZo2GgY","by": "François Pichereau","role": "1st, 2nd, 3rd form"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Ryote Dori","tech": "Juji Garami","videos": [{"id": "Fg_gJL9A6Yg","by": "Christian Tissier"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Ikkyo","videos": [{"id": "1AxrrJbjWYA","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Nikyo","videos": [{"id": "ra5PXm-Y9fk","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Sankyo","videos": [{"id": "aRVemLiiwkc","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Yonkyo","videos": [{"id": "8nlgJNchuUE","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Kokyu Nage","videos": [{"id": "qEHvH_B7azQ","by": "François Pichereau"},{"id": "6CWkLZFw5vo","by": "Dojo Wadokan"}]},
+  {"cat": "Ushiro Waza","grades": ["2d","3d"],"attack": "Ushiro Ryo Kata Dori","tech": "Aiki Otoshi","videos": [{"id": "zX5o42BR0Zc","by": "Christian Tissier"}]},
+  {"cat": "Ushiro Waza","grades": ["1k","3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Ikkyo","videos": [{"id": "tx7XCx60Cj0","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Sankyo","videos": [{"id": "B-rPybNXlV8","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Kotegaeshi","videos": [{"id": "gV5mMz73WCI","by": "François Pichereau"}]},
+  {"cat": "Ushiro Waza","grades": ["1k","3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Shihonage","videos": [{"id": "Zc6-_WX7RRY","by": "François Pichereau"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Koshinage","videos": [{"id": "8iBTJK6po4s","by": "François Pichereau"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Katate Dori Kubishime","tech": "Kokyu Nage","videos": [{"id": "UUzWQGbWAn0","by": "François Pichereau"}]},
+  {"cat": "Ushiro Waza","grades": ["1k","3d"],"attack": "Ushiro Eri Dori","tech": "Ikkyo","videos": [{"id": "BLiJ7bLLqFk","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["3d"],"attack": "Ushiro Eri Dori","tech": "Nikyo","videos": [{"id": "UXpVDqKI8d0","by": "François Pichereau","role": "o+u"}]},
+  {"cat": "Ushiro Waza","grades": ["1k"],"attack": "Ushiro Eri Dori","tech": "Kotegaeshi","videos": [{"id": "lrBvKPIr4Fw","by": "Dojo Darmstadt"}]},
+  {"cat": "Ushiro Waza","grades": ["1k"],"attack": "Ushiro Eri Dori","tech": "Shihonage","videos": [{"id": "G5DdZJS0Jj0","by": "Dojo Darmstadt"}]},
+  {"cat": "Futari Dori","grades": ["4d"],"attack": "","tech": "3 tecniche","videos": [{"id": "Ug6IqIZrax8","by": "Koichi Tohei"}]},
+  {"cat": "Randori","grades": ["1d","2d","3d"],"attack": "Mae Ryo Kata Dori","tech": "Jiyu Waza","videos": [{"missing": true}]},
+  {"cat": "Randori","grades": ["2d","3d"],"attack": "Shomen Uchi","tech": "Jiyu Waza","videos": [{"missing": true}]},
+  {"cat": "Randori","grades": ["3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"missing": true}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Gokyo","videos": [{"id": "jaBjyrGxzR4","by": "François Pichereau","note": "Nel video il coltello è in gyakute: la versione honte non è stata trovata."}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Sankyo","videos": [{"id": "Lv6xr0n7wVU","by": "François Pichereau","note": "Nel video il coltello è in gyakute: la versione honte non è stata trovata."}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Kotegaeshi","videos": [{"id": "_9ovwAFfK38","by": "Paul Muller","note": "Nel video il coltello è in gyakute: la versione honte non è stata trovata."}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Shomen Uchi Gyakute","tech": "Gokyo","videos": [{"id": "jaBjyrGxzR4","by": "François Pichereau"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Shomen Uchi Gyakute","tech": "Kotegaeshi","videos": [{"id": "_9ovwAFfK38","by": "Paul Muller"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Honte","tech": "Gokyo","videos": [{"id": "Im-_PTdxMXE","by": "Kükoshin Walsei"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Honte","tech": "Sankyo","videos": [{"id": "C5EyNALXQFE","by": "François Pichereau","role": "1st, 2nd form","note": "Nel video il coltello è in gyakute: la versione honte non è stata trovata."}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Kotegaeshi","videos": [{"id": "Ud5EVrXv1hQ","by": "Kükoshin Walsei"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Shihonage","videos": [{"id": "9HUYMhkOhB0","by": "Kükoshin Walsei","role": "o"},{"id": "2Q_xlOYpCSM","by": "Kükoshin Walsei","role": "u"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Naname Kokyu Nage","videos": [{"missing": true}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Gokyo","videos": [{"id": "WbLNDOMnhpM","by": "François Pichereau"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Kotegaeshi","videos": [{"id": "ES6aUoF5WHw","by": "François Pichereau"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Shihonage","videos": [{"id": "rMkDuYwXsGo","by": "François Pichereau"}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Naname Kokyu Nage","videos": [{"missing": true}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Gokyo","videos": [{"id": "YKcREeOGeBg","by": "Paul Muller"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Sankyo","videos": [{"id": "Xy_BIsbXAQE","by": "François Pichereau"},{"id": "ANHYfGxUyds","by": "Armen Hüsüman"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Kotegaeshi","videos": [{"id": "cocSYV6xqCE","by": "Kükoshin Walsei"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Hiji Kime Osae","videos": [{"id": "sxss0yxNu0w","by": "Kükoshin Walsei"}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Naname Kokyu Nage","videos": [{"missing": true}]}
+];
+
+/* ==========================================================================
+   Vocabolario: per ogni nome kanji, lettura (per la voce), senso letterale e
+   spiegazione. L'ordine di TECH è l'ordine delle colonne della mappa.
+   ========================================================================== */
+const CATS = {
+  "Suwari Waza":         {s:"suwari", j:"座り技",     k:"すわりわざ",         l:"tecniche da seduti",      d:"Tori e uke sono entrambi in ginocchio."},
+  "Hanmi Handachi Waza": {s:"hanmi",  j:"半身半立ち技", k:"はんみはんだちわざ", l:"metà seduti, metà in piedi", d:"Tori è in ginocchio, uke attacca in piedi."},
+  "Tachi Waza":          {s:"tachi",  j:"立ち技",     k:"たちわざ",           l:"tecniche in piedi",       d:"Tori e uke sono entrambi in piedi."},
+  "Ushiro Waza":         {s:"ushiro", j:"後ろ技",     k:"うしろわざ",         l:"tecniche da dietro",      d:"Uke conclude la presa alle spalle di tori."},
+  "Futari Dori":         {s:"futari", j:"二人取り",   k:"ふたりどり",         l:"presa in due",            d:"Due uke afferrano tori insieme."},
+  "Randori":             {s:"randori",j:"乱取り",     k:"らんどり",           l:"presa disordinata",       d:"Lavoro libero, con attacchi che si susseguono."},
+  "Tanto Dori":          {s:"tanto",  j:"短刀取り",   k:"たんとうどり",       l:"prendere il coltello",    d:"Uke attacca con il coltello e tori lo disarma."}
+};
+const TECH = {
+  "Ikkyo":             {j:"一教",       k:"いっきょう",           l:"primo insegnamento",  d:"Si controllano gomito e polso e si porta uke a terra, a faccia in giù."},
+  "Nikyo":             {j:"二教",       k:"にきょう",             l:"secondo insegnamento",d:"Come ikkyo, ma il polso è piegato e ruotato verso l'interno, con una leva che fa cedere le ginocchia."},
+  "Sankyo":            {j:"三教",       k:"さんきょう",           l:"terzo insegnamento",  d:"La mano di uke è ruotata a spirale e la torsione sale lungo l'avambraccio fino alla spalla."},
+  "Uchi Kaiten Sankyo":{j:"内回転三教", k:"うちかいてんさんきょう", l:"sankyo con rotazione interna", d:"Tori passa sotto il braccio di uke e da lì prende sankyo."},
+  "Yonkyo":            {j:"四教",       k:"よんきょう",           l:"quarto insegnamento", d:"Pressione sull'avambraccio, vicino al polso, con la base dell'indice."},
+  "Gokyo":             {j:"五教",       k:"ごきょう",             l:"quinto insegnamento", d:"Simile a ikkyo, ma con la presa al polso rovesciata: tiene lontana la lama, per questo si usa contro il coltello."},
+  "Hiji Kime Osae":    {j:"肘極め押さえ", k:"ひじきめおさえ",     l:"controllo con blocco del gomito", d:"Il braccio di uke è disteso e bloccato con una leva sul gomito."},
+  "Ude Garami":        {j:"腕絡み",     k:"うでがらみ",           l:"braccio intrecciato", d:"Il braccio di uke è piegato e avvolto, con una leva su gomito e spalla."},
+  "Kotegaeshi":        {j:"小手返し",   k:"こてがえし",           l:"rovesciare il polso", d:"Il polso è ruotato verso l'esterno e uke cade sulla schiena; di solito segue un'immobilizzazione."},
+  "Iriminage":         {j:"入身投げ",   k:"いりみなげ",           l:"proiezione entrando", d:"Tori entra alle spalle di uke, ne controlla la testa e lo rovescia all'indietro."},
+  "Shihonage":         {j:"四方投げ",   k:"しほうなげ",           l:"proiezione nelle quattro direzioni", d:"Tori passa sotto il braccio di uke come per un taglio di spada e glielo piega dietro la spalla."},
+  "Kaiten Nage":       {j:"回転投げ",   k:"かいてんなげ",         l:"proiezione rotatoria", d:"La testa di uke è tenuta bassa, il braccio è spinto in alto e in avanti: uke rotola."},
+  "Soto Kaiten Nage":  {j:"外回転投げ", k:"そとかいてんなげ",     l:"proiezione rotatoria esterna", d:"Kaiten nage eseguito restando all'esterno del braccio di uke."},
+  "Tenchinage":        {j:"天地投げ",   k:"てんちなげ",           l:"proiezione cielo e terra", d:"Una mano sale verso il cielo, l'altra scende verso terra, e uke cade all'indietro."},
+  "Udekimenage":       {j:"腕極め投げ", k:"うできめなげ",         l:"proiezione con blocco del braccio", d:"Tori proietta in avanti facendo leva sul braccio disteso di uke."},
+  "Koshinage":         {j:"腰投げ",     k:"こしなげ",             l:"proiezione d'anca",   d:"Uke è caricato sulle anche di tori e proiettato."},
+  "Sumi Otoshi":       {j:"隅落とし",   k:"すみおとし",           l:"caduta nell'angolo",  d:"Tori sbilancia uke in diagonale, verso l'angolo in cui non ha appoggio."},
+  "Aiki Otoshi":       {j:"合気落とし", k:"あいきおとし",         l:"caduta di aiki",      d:"Tori si abbassa, raccoglie le gambe di uke e lo rovescia."},
+  "Juji Garami":       {j:"十字絡み",   k:"じゅうじがらみ",       l:"intreccio a croce",   d:"Le braccia di uke sono incrociate una sull'altra e servono a proiettarlo."},
+  "Kokyu Nage":        {j:"呼吸投げ",   k:"こきゅうなげ",         l:"proiezione del respiro", d:"Famiglia di proiezioni basate su tempo ed equilibrio, senza una leva articolare."},
+  "Naname Kokyu Nage": {j:"斜め呼吸投げ", k:"ななめこきゅうなげ", l:"proiezione del respiro in diagonale", d:"Kokyu nage con uscita in diagonale."},
+  "Ushiro Kiri Otoshi":{j:"後ろ切り落とし", k:"うしろきりおとし", l:"taglio verso il basso, da dietro", d:"Tori si porta alle spalle di uke e lo fa cadere all'indietro con un gesto di taglio."},
+  "Jiyu Waza":         {j:"自由技",     k:"じゆうわざ",           l:"tecnica libera",      d:"Tori sceglie le tecniche e le varia a ogni attacco."},
+  "3 tecniche":        {j:"三本",       k:"さんぼん",             l:"tre tecniche",        d:"Tre tecniche a scelta contro due attaccanti."}
+};
+const ATT = {
+  "Ai Hanmi Katate Dori": {j:"相半身片手取り", k:"あいはんみかたてどり", l:"presa a una mano, stessa guardia", d:"Uke afferra il polso in diagonale: la destra prende la destra."},
+  "Katate Dori":          {j:"片手取り",     k:"かたてどり",       l:"presa a una mano",       d:"Uke afferra il polso che ha di fronte: la sinistra prende la destra."},
+  "Ryote Dori":           {j:"両手取り",     k:"りょうてどり",     l:"presa a due mani",       d:"Uke afferra entrambi i polsi."},
+  "Katate Ryote Dori":    {j:"片手両手取り", k:"かたてりょうてどり", l:"due mani su una",      d:"Uke afferra un solo polso con tutte e due le mani."},
+  "Kata Dori":            {j:"肩取り",       k:"かたどり",         l:"presa alla spalla",      d:"Uke afferra il keikogi alla spalla con una mano."},
+  "Ryo Kata Dori":        {j:"両肩取り",     k:"りょうかたどり",   l:"presa alle due spalle",  d:"Uke afferra entrambe le spalle, di fronte."},
+  "Mae Ryo Kata Dori":    {j:"前両肩取り",   k:"まえりょうかたどり", l:"presa frontale alle due spalle", d:"Uke arriva di fronte e afferra entrambe le spalle."},
+  "Kata Dori Menuchi":    {j:"肩取り面打ち", k:"かたどりめんうち", l:"presa alla spalla e colpo alla testa", d:"Uke afferra la spalla e colpisce alla testa con l'altra mano."},
+  "Muna Dori":            {j:"胸取り",       k:"むなどり",         l:"presa al petto",         d:"Uke afferra il bavero all'altezza del petto."},
+  "Shomen Uchi":          {j:"正面打ち",     k:"しょうめんうち",   l:"colpo frontale",         d:"Fendente verticale alla testa, dall'alto in basso."},
+  "Yokomen Uchi":         {j:"横面打ち",     k:"よこめんうち",     l:"colpo laterale",         d:"Fendente diagonale al lato della testa."},
+  "Chudan Tsuki":         {j:"中段突き",     k:"ちゅうだんつき",   l:"pugno a livello medio",  d:"Pugno diretto al corpo."},
+  "Jodan Tsuki":          {j:"上段突き",     k:"じょうだんつき",   l:"pugno a livello alto",   d:"Pugno diretto al viso."},
+  "Ushiro Ryote Dori":    {j:"後ろ両手取り", k:"うしろりょうてどり", l:"presa ai due polsi da dietro", d:"Uke gira alle spalle di tori e gli afferra entrambi i polsi."},
+  "Ushiro Kata Dori":     {j:"後ろ肩取り",   k:"うしろかたどり",   l:"presa alla spalla da dietro", d:"Uke afferra la spalla da dietro."},
+  "Ushiro Ryo Kata Dori": {j:"後ろ両肩取り", k:"うしろりょうかたどり", l:"presa alle due spalle da dietro", d:"Uke afferra entrambe le spalle da dietro."},
+  "Ushiro Katate Dori Kubishime": {j:"後ろ片手取り首絞め", k:"うしろかたてどりくびしめ", l:"presa al polso e strangolamento da dietro", d:"Uke tiene un polso e con l'altro braccio cinge il collo."},
+  "Ushiro Eri Dori":      {j:"後ろ襟取り",   k:"うしろえりどり",   l:"presa al colletto da dietro", d:"Uke afferra il colletto dietro la nuca."},
+  "Shomen Uchi Honte":    {j:"正面打ち本手", k:"しょうめんうちほんて", l:"colpo frontale, impugnatura diritta", d:"Fendente verticale con il coltello impugnato diritto, lama dalla parte del pollice."},
+  "Shomen Uchi Gyakute":  {j:"正面打ち逆手", k:"しょうめんうちぎゃくて", l:"colpo frontale, impugnatura rovesciata", d:"Fendente verticale con il coltello rovesciato, lama dalla parte del mignolo."},
+  "Yokomen Uchi Honte":   {j:"横面打ち本手", k:"よこめんうちほんて", l:"colpo laterale, impugnatura diritta", d:"Fendente diagonale con il coltello impugnato diritto."},
+  "Yokomen Uchi Gyakute": {j:"横面打ち逆手", k:"よこめんうちぎゃくて", l:"colpo laterale, impugnatura rovesciata", d:"Fendente diagonale con il coltello rovesciato."},
+  "Tsuki Honte":          {j:"突き本手",     k:"つきほんて",       l:"affondo, impugnatura diritta", d:"Affondo di punta con il coltello impugnato diritto."}
+};
+const WORDS = {
+  "Tori":{j:"取り",k:"とり",l:"chi prende",d:"Chi esegue la tecnica."},
+  "Uke":{j:"受け",k:"うけ",l:"chi riceve",d:"Chi attacca e poi riceve la tecnica."},
+  "Omote":{j:"表",k:"おもて",l:"davanti, faccia visibile",d:"Forma eseguita passando davanti a uke."},
+  "Ura":{j:"裏",k:"うら",l:"dietro, faccia nascosta",d:"Forma eseguita girando alle spalle di uke."},
+  "Irimi":{j:"入り身",k:"いりみ",l:"entrare con il corpo",d:"Spostamento diretto verso uke, fuori dalla linea d'attacco."},
+  "Tenkan":{j:"転換",k:"てんかん",l:"conversione",d:"Rotazione sul piede avanti che lascia passare l'attacco."},
+  "Kaiten":{j:"回転",k:"かいてん",l:"rotazione",d:"Movimento di rotazione del corpo."},
+  "Uchi":{j:"内",k:"うち",l:"interno",d:"Dalla parte interna del braccio di uke. In shomen uchi è un'altra parola, 打ち: colpo."},
+  "Soto":{j:"外",k:"そと",l:"esterno",d:"Dalla parte esterna del braccio di uke."},
+  "Mae":{j:"前",k:"まえ",l:"davanti",d:"Direzione frontale."},
+  "Ushiro":{j:"後ろ",k:"うしろ",l:"dietro",d:"Direzione alle spalle."},
+  "Migi":{j:"右",k:"みぎ",l:"destra",d:"Lato destro."},
+  "Hidari":{j:"左",k:"ひだり",l:"sinistra",d:"Lato sinistro."},
+  "Hanmi":{j:"半身",k:"はんみ",l:"mezzo corpo",d:"La guardia di profilo, un piede avanti."},
+  "Honte":{j:"本手",k:"ほんて",l:"mano regolare",d:"Coltello impugnato diritto."},
+  "Gyakute":{j:"逆手",k:"ぎゃくて",l:"mano rovesciata",d:"Coltello impugnato al contrario."},
+  "Maai":{j:"間合い",k:"まあい",l:"intervallo",d:"La distanza giusta tra tori e uke."},
+  "Zanshin":{j:"残心",k:"ざんしん",l:"spirito che resta",d:"L'attenzione che continua dopo la fine della tecnica."},
+  "Ukemi":{j:"受け身",k:"うけみ",l:"corpo che riceve",d:"La caduta, e il modo di seguire la tecnica."},
+  "Shikko":{j:"膝行",k:"しっこう",l:"andare sulle ginocchia",d:"La camminata in ginocchio, base di suwari waza."},
+  "Hajime":{j:"始め",k:"はじめ",l:"inizio",d:"Il comando per cominciare."},
+  "Yame":{j:"止め",k:"やめ",l:"fermi",d:"Il comando per fermarsi."}
+};
+const GR = {"3k":["3° kyu","三級"],"1k":["1° kyu","一級"],"1d":["1° dan","初段"],"2d":["2° dan","二段"],"3d":["3° dan","三段"],"4d":["4° dan","四段"]};
+const ROLES = {"o":"omote","u":"ura","o+u":"omote e ura","uci":"uchi","soto":"soto","int":"entrata interna","ext":"entrata esterna","variations":"varianti","6 variations":"6 varianti"};
+const PLAYLISTS = [["Michel Erb","https://www.youtube.com/@aikidocom/playlists"],["Peter Van Marcke","https://www.youtube.com/@petervmarcke/playlists"],["Shirakawa Ryuji","https://www.youtube.com/@Shinburenseijyuku/playlists"],["Stefan Stenudd","https://www.youtube.com/@StefanStenudd"],["Bruno Gonzalez","https://www.youtube.com/@BrunoGonzalezAikido/playlists"],["Anis Aikido (Tissier)","https://www.youtube.com/@anisaikido6528/playlists"],["Aikido Lleida (Tissier…)","https://www.youtube.com/@clubaikidolleida8610/playlists"],["How to do Aikido (NY Aikikai)","https://www.youtube.com/playlist?list=PL970B7BDB368DB950"],["Stefan Stenudd, tanto","https://www.youtube.com/playlist?list=PLB0410E922787DE51"]];
+
+/* ================================= Utilità ================================= */
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic = n => '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const slugify = s => plain(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const num = (n, one, many) => n + " " + (n === 1 ? one : many);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("aikido2." + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("aikido2." + k, JSON.stringify(v)); } catch(e){ toast("Il browser non permette di salvare i progressi."); } }
+};
+let toastT;
+function toast(m){
+  const el = $("#toast"); el.textContent = m;
+  /* popover: resta sopra anche alle finestre modali */
+  if (el.showPopover){ if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } else el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => el.hidePopover ? el.hidePopover() : el.hidden = true, 2600);
+}
+const roleLabel = r => {
+  if (!r) return "";
+  if (ROLES[r]) return ROLES[r];
+  const side = r.match(/^(o|u) /);
+  return (side ? ROLES[side[1]] + ", " : "") + r.replace(/^(o|u) /, "").replace(/(\d)(st|nd|rd|th)/g, "$1ª").replace("form", "forma");
+};
+
+/* ============================= Dati derivati ============================= */
+const GRADES = Object.keys(GR), CATN = Object.keys(CATS), TECHN = Object.keys(TECH), ATTN = Object.keys(ATT);
+const SLUG = DATA.map(t => slugify(CATS[t.cat].s + " " + t.attack + " " + t.tech));
+const BYSLUG = new Map(SLUG.map((s, i) => [s, i]));
+const name = i => [DATA[i].attack || DATA[i].cat, DATA[i].tech].join(" ");
+const kanji = i => [(ATT[DATA[i].attack] || CATS[DATA[i].cat]).j, TECH[DATA[i].tech].j].join("　");
+const kana = i => (ATT[DATA[i].attack] || CATS[DATA[i].cat]).k + "、" + TECH[DATA[i].tech].k;
+const inGrade = (i, g) => !g || DATA[i].grades.includes(g);
+const isNew = (i, g) => !!g && DATA[i].grades.includes(g) && !DATA[i].grades.some(x => GRADES.indexOf(x) < GRADES.indexOf(g));
+const ALL = DATA.map((_, i) => i);
+const gradeText = t => {
+  const k = t.grades.filter(g => g.endsWith("k")).map(g => g[0] + "°"), d = t.grades.filter(g => g.endsWith("d")).map(g => g[0] + "°");
+  return [k.length && k.join(" ") + " kyu", d.length && d.join(" ") + " dan"].filter(Boolean).join(", ");
+};
+const thumb = (id, n) => "https://i.ytimg.com/vi/" + id + "/hq" + (n || "default") + ".jpg";
+const ytSearch = i => "https://www.youtube.com/results?search_query=" + encodeURIComponent("aikido " + DATA[i].cat + " " + name(i));
+
+/* ============================ Stato e progressi ============================ */
+const STATI = ["Da vedere", "In studio", "Acquisita"];
+let P = cleanProgress(store.get("prog", {}));       /* {slug:{s,f,n,v:[{id,by}]}} */
+let CLIPS = store.get("clips", {});                 /* {videoId:[inizio,fine]} */
+const S = Object.assign({grade:"", view:"mappa", tap:"open", lay:"cards", group:"prog"}, store.get("ui", {}));
+const F = {cats:new Set(), st:"", by:"", nu:false, fav:false, q:"", tech:"", att:""};
+if (S.grade && !GR[S.grade]) S.grade = "";
+
+function cleanProgress(o){
+  const r = {};
+  if (o && typeof o === "object") for (const k in o){
+    if (!BYSLUG.has(k) || !o[k]) continue;
+    const e = o[k], c = {};
+    if (e.s === 1 || e.s === 2) c.s = e.s;
+    if (e.f) c.f = 1;
+    if (typeof e.n === "string" && e.n) c.n = e.n.slice(0, 4000);
+    if (Array.isArray(e.v)) c.v = e.v.filter(v => v && /^[\w-]{11}$/.test(v.id)).map(v => ({id:v.id, by:String(v.by || "").slice(0, 80)}));
+    if (Object.keys(c).length) r[k] = c;
+  }
+  return r;
+}
+const st = i => (P[SLUG[i]] || {}).s || 0;
+const fav = i => !!(P[SLUG[i]] || {}).f;
+const mine = i => (P[SLUG[i]] || {}).v || [];
+const videos = i => DATA[i].videos.filter(v => !v.missing).concat(mine(i).map(v => ({id:v.id, by:v.by || "Video aggiunto", own:true})));
+const saveUI = () => store.set("ui", S);
+function edit(i, patch){ P[SLUG[i]] = Object.assign({}, P[SLUG[i]], patch); P = cleanProgress(P); store.set("prog", P); }
+const mk = (i, extra) => '<i class="mk s' + st(i) + (isNew(i, S.grade) ? " new" : "") + (videos(i).length ? "" : " miss") + (extra || "") + '" data-mk="' + i + '"></i>';
+
+function setStatus(i, s){
+  edit(i, {s});
+  for (const el of $$('[data-mk="' + i + '"]')){
+    el.classList.remove("s0", "s1", "s2", "pop"); void el.offsetWidth; el.classList.add("s" + s, "pop");
+  }
+  for (const el of $$('[data-stx="' + i + '"]')) el.textContent = STATI[s];
+  for (const el of $$('[data-cell="' + i + '"]')) el.setAttribute("aria-label", cellLabel(i));
+  counts(); hero(true);
+}
+function setFav(i){
+  edit(i, {f: fav(i) ? 0 : 1});
+  for (const el of $$('[data-fav="' + i + '"]')) el.setAttribute("aria-pressed", fav(i));
+}
+const favBtn = i => '<button class="ib fav" type="button" data-fav="' + i + '" aria-pressed="' + fav(i) + '" aria-label="Preferita: ' + esc(name(i)) + '">' + ic("star") + "</button>";
+
+/* =================================== Voce =================================== */
+let VOICES = [];
+if ("speechSynthesis" in window){ const f = () => VOICES = speechSynthesis.getVoices(); f(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", f); }
+function say(ka, latin){
+  if (!("speechSynthesis" in window)) return;
+  const ja = VOICES.find(v => /^ja/i.test(v.lang)), u = new SpeechSynthesisUtterance(ja ? ka : latin);
+  u.lang = ja ? "ja-JP" : "it-IT"; if (ja) u.voice = ja; u.rate = .85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ========================== Ensō dipinto a setole ==========================
+   Ogni setola è un arco con il proprio carico d'inchiostro: verso la fine del
+   tratto si asciuga e si interrompe. frac è la parte di cerchio già chiusa. */
+function rng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const A0 = 2.25, SWEEP = Math.PI * 2 * .945;
+function brush(x, size, frac, alpha, seed){
+  if (frac <= 0) return;
+  const r = rng(seed), R = size * .4, W = size * .098, B = 120, N = Math.max(14, Math.round(300 * frac)), C = size / 2;
+  x.save(); x.strokeStyle = x.fillStyle = "#f6f7f4"; x.lineCap = "round"; x.lineJoin = "round";
+  for (let b = 0; b < B; b++){
+    const o = (b + r() * .8) / B * 2 - 1, load = .5 + r() * .5, dry = .3 + r() * .75, from = Math.abs(o) ** 3 * .02 + r() * .012,
+          to = 1 - Math.abs(o) * .05 * r() - r() * r() * .16, no = Array.from({length: 46}, r), lw = W / B * (1.5 + r() * 2.4);
+    let run = -1, open = false;
+    for (let k = 0; k <= N; k++){
+      const u = k / N, th = A0 + SWEEP * frac * u;
+      const p = u * 45, n = no[p | 0] + (no[Math.min(45, (p | 0) + 1)] - no[p | 0]) * (p % 1);
+      const d = Math.max(0, (u - dry) / (1.15 - dry));
+      let a = u < from || u > to ? 0 : load * (1 - d * .75) * (n > d * 1.25 ? 1 : .08);
+      const q = Math.round(a * 5);                       /* pochi livelli: tratti lunghi, niente giunture */
+      const w = W * (.5 + .5 * Math.min(1, u * 14)) * (1.12 - .5 * u) * (1 + .07 * Math.sin(th * 2.3));
+      const rad = R * (1 + .017 * Math.sin(th * 2 + .6)) + o * w / 2, X = C + Math.cos(th) * rad, Y = C + Math.sin(th) * rad;
+      if (open) x.lineTo(X, Y);
+      if (q !== run){ if (open) x.stroke(); open = q > 0; run = q; if (open){ x.globalAlpha = alpha * q / 5; x.lineWidth = lw; x.beginPath(); x.moveTo(X, Y); } }
+    }
+    if (open) x.stroke();
+  }
+  x.restore();
+}
+function ensoImage(size, frac){
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d"); brush(x, size, 1, frac >= 0 ? .3 : 1, 11); if (frac > 0) brush(x, size, frac, 1, 5); return c;
+}
+function reveal(cv, img, f){                              /* mostra solo lo spicchio già percorso */
+  const x = cv.getContext("2d"), s = cv.width; x.clearRect(0, 0, s, s); if (f <= 0) return;
+  x.save(); if (f < 1){ x.beginPath(); x.moveTo(s / 2, s / 2); x.arc(s / 2, s / 2, s, A0 - .12, A0 - .12 + (SWEEP + .2) * f); x.closePath(); x.clip(); }
+  x.drawImage(img, 0, 0, s, s); x.restore();
+}
+
+/* ================================= Testata ================================= */
+let heroKey = "", heroRaf;
+const pool = g => ALL.filter(i => inGrade(i, g));
+function hero(){
+  const g = S.grade, p = pool(g), done = p.filter(i => st(i) === 2).length, stu = p.filter(i => st(i) === 1).length, nu = p.filter(i => isNew(i, g)).length;
+  $("#ttl").textContent = g ? "Programma per il " + GR[g][0] : "Aikido, il programma d'esame";
+  $("#lead").innerHTML = (g
+      ? "<b>" + num(p.length, "tecnica", "tecniche") + "</b> da presentare" + (g !== GRADES[0] ? ", <b>" + nu + "</b> " + (nu === 1 ? "nuova" : "nuove") + " rispetto ai gradi precedenti. " : ". ")
+      : "<b>" + p.length + " tecniche</b> dal 3° kyu al 4° dan, ognuna con i video dei maestri. Scegli il grado che prepari. ") +
+    (done || stu ? "<b>" + done + "</b> " + (done === 1 ? "acquisita" : "acquisite") + ", <b>" + stu + "</b> in studio." : "Segna le tecniche che impari: il cerchio si chiude quando le hai acquisite tutte.");
+  $("#ensoKj").textContent = g ? GR[g][1] : "合気道";
+  $("#ensoTx").textContent = done + " di " + p.length;
+  $("#enso").setAttribute("aria-label", "Acquisite " + done + " tecniche su " + p.length);
+  $("#ensoFull").hidden = done < p.length;
+  for (const b of $$("#belts button")) b.setAttribute("aria-pressed", b.dataset.g === g);
+  $("#gsel").value = g;
+  const key = g + done, first = !heroKey || heroKey.slice(0, 2) !== key.slice(0, 2); if (key === heroKey) return; heroKey = key;
+  const cv = $("#ensoCv"), img = ensoImage(cv.width, done ? Math.max(.04, done / p.length) : 0); cancelAnimationFrame(heroRaf);
+  if (calm || !first || document.hidden) return reveal(cv, img, 1);
+  const t0 = performance.now(), run = t => { const u = Math.min(1, (t - t0) / 1100); reveal(cv, img, 1 - (1 - u) ** 3); if (u < 1) heroRaf = requestAnimationFrame(run); };
+  heroRaf = requestAnimationFrame(run);
+}
+$("#belts").innerHTML = [""].concat(GRADES).map(g => '<button type="button" data-g="' + g + '" class="' + (g ? g.endsWith("d") ? "dan" : "kyu" : "all") + '">' + (g ? GR[g][0] : "Tutto") + "<i></i></button>").join("");
+$("#gsel").innerHTML = '<option value="">Tutto</option>' + GRADES.map(g => '<option value="' + g + '">' + GR[g][0] + "</option>").join("");
+function setGrade(g){ S.grade = GR[g] ? g : ""; saveUI(); hidePick(); render(); }
+$("#belts").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setGrade(b.dataset.g); });
+$("#gsel").addEventListener("change", e => setGrade(e.target.value));
+new IntersectionObserver(es => { $("#gsel").hidden = es[0].isIntersecting; }, {rootMargin: "-60px 0px 0px"}).observe($("#belts"));
+
+/* ================================== Mappa ================================== */
+const cellLabel = i => name(i) + ", " + DATA[i].cat + ": " + (inGrade(i, S.grade) ? STATI[st(i)].toLowerCase() : "non richiesta per il " + GR[S.grade][0]);
+let mapList = [];
+function renderMap(){
+  const g = S.grade, cols = TECHN.filter(k => ALL.some(i => DATA[i].tech === k && inGrade(i, g)));
+  const at = new Map(ALL.map(i => [DATA[i].cat + "|" + DATA[i].attack + "|" + DATA[i].tech, i]));
+  mapList = [];
+  let h = '<table class="map" style="--n:' + cols.length + '"><colgroup><col class="h">' + "<col>".repeat(cols.length) + '<col class="t"></colgroup><thead><tr><th><span class="sr">Attacco</span></th>' +
+    cols.map(k => '<th scope="col"><button type="button" data-tech="' + esc(k) + '" title="Tutte le ' + esc(k) + ' nel catalogo"><span lang="ja">' + TECH[k].j + "</span>" + esc(k) + "</button></th>").join("") + '<th><span class="sr">Acquisite</span></th></tr></thead>';
+  for (const c of CATN){
+    const idx = ALL.filter(i => DATA[i].cat === c), rows = [...new Set(idx.map(i => DATA[i].attack))].filter(a => idx.some(i => DATA[i].attack === a && inGrade(i, g)));
+    if (!rows.length) continue;
+    h += '<tbody><tr class="fam"><th colspan="' + (cols.length + 2) + '" scope="rowgroup"><div><span lang="ja">' + CATS[c].j + "</span><b>" + c + "</b>" + CATS[c].l + "</div></th></tr>";
+    for (const a of rows){
+      const mineIdx = [];
+      h += '<tr><th scope="row"><button type="button" data-att="' + esc(a) + '" data-cat="' + esc(c) + '">' + esc(a || c) + "</button></th>";
+      for (const k of cols){
+        const i = at.get(c + "|" + a + "|" + k);
+        if (i === undefined){ h += "<td></td>"; continue; }
+        const ok = inGrade(i, g); if (ok){ mineIdx.push(i); mapList.push(i); }
+        h += '<td><button type="button" tabindex="-1" data-cell="' + i + '" aria-label="' + esc(cellLabel(i)) + '">' + (ok ? mk(i) : '<i class="dot"></i>') + "</button></td>";
+      }
+      h += '<td class="n" data-count="' + mineIdx.join() + '"></td></tr>';
+    }
+    h += "</tbody>";
+  }
+  const sx = $("#mapw").scrollLeft; $("#mapw").innerHTML = h + "</table>"; $("#mapw").scrollLeft = sx;
+  const f = $("[data-cell]", $("#mapw")); if (f) f.tabIndex = 0;
+  $("#mapHint").textContent = S.tap === "mark" ? "Tocca un cerchio per farlo passare da vedere a in studio ad acquisita." : "Tocca un cerchio per aprire i video, un'intestazione per filtrare il catalogo.";
+  for (const b of $$("[data-tap]")) b.setAttribute("aria-pressed", b.dataset.tap === S.tap);
+  counts();
+}
+function counts(){
+  for (const el of $$("[data-count]")){ const a = el.dataset.count.split(",").filter(Boolean); el.textContent = a.filter(i => st(+i) === 2).length + "/" + a.length; }
+  const p = pool(S.grade), n = s => p.filter(i => st(i) === s).length, nu = p.filter(i => isNew(i, S.grade)).length, miss = p.filter(i => !videos(i).length).length;
+  $("#key").innerHTML = [0, 1, 2].map(s => '<button type="button" data-key="' + s + '"><i class="mk s' + s + '"></i><span><b>' + n(s) + "</b> " + ["da vedere", "in studio", n(s) === 1 ? "acquisita" : "acquisite"][s] + "</span></button>").join("") +
+    (S.grade && S.grade !== GRADES[0] ? '<button type="button" data-key="n"><i class="mk new"></i><span><b>' + nu + "</b> " + (nu === 1 ? "nuova" : "nuove") + " a questo grado</span></button>" : "") +
+    (miss ? '<span class="k"><i class="mk s0 miss"></i><span><b>' + miss + "</b> senza video</span></span>" : "") +
+    (S.grade ? '<span class="k"><i class="dot"></i>chiesta ad altri gradi</span>' : "");
+}
+$("#key").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; resetF(); if (b.dataset.key === "n") F.nu = true; else F.st = b.dataset.key; go("catalogo"); });
+for (const b of $$("[data-tap]")) b.addEventListener("click", () => { S.tap = b.dataset.tap; saveUI(); renderMap(); });
+const mapw = $("#mapw"), peek = $("#peek");
+mapw.addEventListener("click", e => {
+  const c = e.target.closest("[data-cell]"), t = e.target.closest("[data-tech]"), a = e.target.closest("[data-att]");
+  if (c){ const i = +c.dataset.cell; if (S.tap === "mark" && inGrade(i, S.grade)){ setStatus(i, (st(i) + 1) % 3); showPeek(c); } else openTech(i, 0, inGrade(i, S.grade) ? mapList : null); }
+  else if (t){ resetF(); F.tech = t.dataset.tech; go("catalogo"); }
+  else if (a){ resetF(); if (a.dataset.att) F.att = a.dataset.att; F.cats = new Set([a.dataset.cat]); go("catalogo"); }
+});
+mapw.addEventListener("keydown", e => {
+  const c = e.target.closest("[data-cell]"), d = {ArrowRight:[1,0], ArrowLeft:[-1,0], ArrowDown:[0,1], ArrowUp:[0,-1]}[e.key]; if (!c) return;
+  if (/^[123]$/.test(e.key) && inGrade(+c.dataset.cell, S.grade)){ setStatus(+c.dataset.cell, e.key - 1); return; }
+  if (!d) return; e.preventDefault(); e.stopPropagation();
+  const r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let best, bd = 1e9;
+  for (const o of $$("[data-cell]", mapw)){ const q = o.getBoundingClientRect(), dx = q.left + q.width / 2 - x, dy = q.top + q.height / 2 - y, along = dx * d[0] + dy * d[1], off = Math.abs(dx * d[1]) + Math.abs(dy * d[0]);
+    if (along < 4) continue; const s = along + off * 6; if (s < bd){ bd = s; best = o; } }
+  if (best){ c.tabIndex = -1; best.tabIndex = 0; best.focus(); }
+});
+let peekCol = -1;
+function markCol(n){ if (n === peekCol) return; $$("td.x", mapw).forEach(x => x.classList.remove("x")); peekCol = n; if (n > 0) $$("tbody tr:not(.fam)", mapw).forEach(r => r.cells[n] && r.cells[n].classList.add("x")); }
+function showPeek(c){
+  if (touch) return; const i = +c.dataset.cell, t = DATA[i], v = videos(i)[0], r = c.getBoundingClientRect();
+  peek.innerHTML = (v ? '<img alt="" src="' + thumb(v.id) + '">' : "") + '<div><span lang="ja">' + kanji(i) + "</span>" + esc(t.attack || t.cat) + " <b>" + esc(t.tech) + "</b><small>" +
+    (inGrade(i, S.grade) ? STATI[st(i)] : "Non richiesta per il " + GR[S.grade][0]) + ". " + gradeText(t) + "</small></div>";
+  peek.hidden = false; const h = peek.offsetHeight, w = 250;
+  peek.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  peek.style.top = (r.bottom + h + 14 > innerHeight ? r.top - h - 8 : r.bottom + 8) + "px";
+}
+mapw.addEventListener("pointerover", e => { const c = e.target.closest("[data-cell]"), td = e.target.closest("td:not(.n)"); if (e.pointerType === "touch") return; markCol(td ? td.cellIndex : -1); if (c) showPeek(c); else peek.hidden = true; });
+mapw.addEventListener("pointerleave", () => { peek.hidden = true; markCol(-1); });
+addEventListener("scroll", () => { peek.hidden = true; }, {passive:true});
+
+/* ================================= Catalogo ================================= */
+const HAY = DATA.map(t => { const a = ATT[t.attack], k = TECH[t.tech], c = CATS[t.cat];
+  return plain([t.cat, t.attack, t.tech, (t.attack + t.tech).replace(/ /g, ""), a && a.l, k.l, c.l, t.grades.join(" "), t.grades.map(g => GR[g][0]).join(" "), t.videos.map(v => v.missing ? "" : v.by + " " + roleLabel(v.role)).join(" ")].join(" ")) + " " + [a && a.j, k.j, c.j].join(" "); });
+function found(){
+  const w = plain(F.q).split(/\s+/).filter(Boolean);
+  return ALL.filter(i => { const t = DATA[i];
+    return inGrade(i, S.grade) && (!F.cats.size || F.cats.has(t.cat)) && (F.st === "" || (F.st === "r" ? st(i) < 2 : st(i) === +F.st)) &&
+      (!F.by || t.videos.some(v => v.by === F.by)) && (!F.nu || isNew(i, S.grade)) && (!F.fav || fav(i)) && (!F.tech || t.tech === F.tech) && (!F.att || t.attack === F.att) && w.every(x => HAY[i].includes(x)); });
+}
+function resetF(){ F.cats.clear(); F.st = F.by = F.tech = F.att = F.q = ""; F.nu = F.fav = false; }
+const BY = {}; DATA.forEach(t => new Set(t.videos.filter(v => !v.missing).map(v => v.by)).forEach(b => BY[b] = (BY[b] || 0) + 1));
+$("#fBy").innerHTML = '<option value="">Tutti i maestri</option>' + Object.entries(BY).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b, n]) => '<option value="' + esc(b) + '">' + esc(b) + " (" + n + ")</option>").join("");
+$("#cats").innerHTML = CATN.map(c => '<button class="chip" type="button" data-c="' + c + '"><span lang="ja" aria-hidden="true">' + CATS[c].j[0] + "</span>" + c + "</button>").join("");
+
+const stBtn = i => '<button class="stbtn" type="button" data-cyc="' + i + '" title="Cambia stato">' + mk(i) + '<span data-stx="' + i + '">' + STATI[st(i)] + "</span></button>";
+const href = i => 'href="#/t/' + SLUG[i] + '" data-open="' + i + '"';
+/* Il titolo del gruppo dice già attacco o tecnica: qui va l'altra metà del nome. */
+const groupBy = () => F.tech ? "tech" : F.att && S.group === "prog" ? "att" : S.group;     /* con un filtro preciso un solo gruppo basta */
+const label = i => { const t = DATA[i], g = groupBy(); return g === "tech" ? [(ATT[t.attack] || CATS[t.cat]).j, t.attack || t.cat, t.cat] : [TECH[t.tech].j, t.tech, g === "att" ? t.cat : TECH[t.tech].l]; };
+function card(i){
+  const t = DATA[i], v = videos(i), [kj, big, small] = label(i);
+  return '<article class="card"><a class="shot" tabindex="-1" aria-hidden="true" ' + href(i) + ">" +
+      (v[0] ? '<img loading="lazy" decoding="async" alt="" src="' + thumb(v[0].id) + '" data-id="' + v[0].id + '">' : '<span class="no">Nessun video.<br>Aggiungine uno</span>') +
+      (v.length > 1 ? "<em>" + v.length + " video</em>" : "") + "</a>" +
+    '<div class="cb"><a ' + href(i) + ">" + esc(big) + "</a>" + favBtn(i) + "<p>" + esc(small) + "<br>" + gradeText(t) + "</p>" + stBtn(i) + "</div>" +
+    '<div class="spine" lang="ja" aria-hidden="true">' + kj + "</div></article>";
+}
+function row(i){
+  const t = DATA[i], by = [...new Set(videos(i).map(v => v.by))].join(", "), [kj, big, small] = label(i);
+  return '<div class="row"><button type="button" data-cyc="' + i + '" aria-label="Cambia stato di ' + esc(name(i)) + '">' + mk(i) + '</button><div lang="ja">' + kj + "</div><a " + href(i) + ">" + esc(big) + '</a><span class="at">' + esc(small) +
+    '</span><span class="lo">' + gradeText(t) + '</span><span class="lo">' + (esc(by) || "Nessun video") + "</span>" + favBtn(i) + "</div>";
+}
+let catList = [];
+function renderCat(){
+  const L = found(); catList = [];
+  for (const b of $$("#cats button")) b.setAttribute("aria-pressed", F.cats.has(b.dataset.c));
+  $("#fSt").value = F.st; $("#fBy").value = F.by; $("#fGr").value = S.group;
+  $("#fNew").hidden = !S.grade || S.grade === GRADES[0]; for (const [k, id] of [["nu", "#fNew"], ["fav", "#fFav"]]){ $(id).setAttribute("aria-pressed", F[k]); $(id).classList.toggle("on", F[k]); }
+  for (const b of $$("[data-lay]")) b.setAttribute("aria-pressed", b.dataset.lay === S.lay);
+  const on = F.cats.size || F.st || F.by || F.tech || F.att || F.q || F.nu || F.fav;
+  $("#res").innerHTML = "<span><b>" + num(L.length, "tecnica", "tecniche") + "</b>, " + L.reduce((n, i) => n + videos(i).length, 0) + " video" + (S.grade ? ", programma " + GR[S.grade][0] : "") + "</span>" +
+    [["tech", F.tech], ["att", F.att], ["q", F.q && "“" + F.q + "”"]].filter(x => x[1]).map(([k, v]) => '<button class="tag" type="button" data-un="' + k + '" aria-label="Togli il filtro ' + esc(v) + '">' + esc(v) + " &times;</button>").join("") +
+    (on ? '<button class="link" type="button" data-un="*">Azzera filtri</button>' : "");
+  const box = $("#catalog");
+  if (!L.length){ box.innerHTML = '<div class="none"><div lang="ja" aria-hidden="true">空</div><p>Nessuna tecnica corrisponde ai filtri.</p><button class="btn" type="button" data-un="*">Azzera filtri</button></div>'; return; }
+  const items = a => { catList.push(...a); return S.lay === "rows" ? '<div class="rows">' + a.map(row).join("") + "</div>" : '<div class="cards">' + a.map(card).join("") + "</div>"; };
+  const group = (title, o, a) => '<section class="grp"><div><h4>' + esc(title) + "</h4>" + (o ? '<p lang="ja">' + o.j + "</p><p>" + o.d + "</p>" : "") + "</div>" + items(a) + "</section>";
+  const g = groupBy();
+  if (g === "tech") box.innerHTML = TECHN.map(k => [k, L.filter(i => DATA[i].tech === k)]).filter(x => x[1].length).map(([k, a]) => group(k, TECH[k], a)).join("");
+  else if (g === "att") box.innerHTML = ATTN.concat("").map(k => [k, L.filter(i => DATA[i].attack === k)]).filter(x => x[1].length).map(([k, a]) => k ? group(k, ATT[k], a) : group("Futari Dori", CATS["Futari Dori"], a)).join("");
+  else box.innerHTML = CATN.map(c => { const a = L.filter(i => DATA[i].cat === c); if (!a.length) return "";
+    return '<header class="ch"><div lang="ja" aria-hidden="true">' + CATS[c].j + "</div><div><h3>" + c + "</h3><p>" + CATS[c].d + "</p></div></header>" +
+      [...new Set(a.map(i => DATA[i].attack))].map(k => group(k || "Attacco libero", ATT[k], a.filter(i => DATA[i].attack === k))).join(""); }).join("");
+}
+function filt(){ renderCat(); syncHash(); }
+$("#cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; F.cats.has(b.dataset.c) ? F.cats.delete(b.dataset.c) : F.cats.add(b.dataset.c); filt(); });
+$("#fSt").addEventListener("change", e => { F.st = e.target.value; filt(); });
+$("#fBy").addEventListener("change", e => { F.by = e.target.value; filt(); });
+$("#fGr").addEventListener("change", e => { S.group = e.target.value; saveUI(); filt(); });
+$("#fNew").addEventListener("click", () => { F.nu = !F.nu; filt(); }); $("#fFav").addEventListener("click", () => { F.fav = !F.fav; filt(); });
+for (const b of $$("[data-lay]")) b.addEventListener("click", () => { S.lay = b.dataset.lay; saveUI(); filt(); });
+$("#v-catalogo").addEventListener("click", e => { const b = e.target.closest("[data-un]"); if (!b) return; if (b.dataset.un === "*") resetF(); else F[b.dataset.un] = ""; syncQ(); filt(); });
+
+/* Al passaggio del mouse la miniatura scorre tre fotogrammi del video. */
+let flipT;
+$("#catalog").addEventListener("pointerover", e => {
+  const s = e.target.closest(".shot"), img = s && $("img", s); if (!img || img.dataset.on || e.pointerType === "touch" || calm) return;
+  let n = 0; img.dataset.on = 1; clearInterval(flipT);
+  const step = () => { n = n % 3 + 1; const u = thumb(img.dataset.id, n), pre = new Image(); pre.onload = () => { if (img.dataset.on && pre.naturalWidth > 120) img.src = u; }; pre.src = u; };
+  step(); flipT = setInterval(step, 850);
+  s.addEventListener("pointerleave", () => { clearInterval(flipT); delete img.dataset.on; img.src = thumb(img.dataset.id); }, {once:true});
+});
+/* Per i video rimossi YouTube risponde con un'immagine grigia larga 120 pixel. */
+function dead(img){ const s = img.closest(".shot"); if (s) s.innerHTML = '<span class="no">Anteprima non disponibile</span>'; }
+document.addEventListener("load", e => { if (e.target.tagName === "IMG" && e.target.naturalWidth <= 120) dead(e.target); }, true);
+document.addEventListener("error", e => { if (e.target.tagName === "IMG") dead(e.target); }, true);
+
+/* Azioni comuni a tutte le viste */
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"), c = e.target.closest("[data-cyc]"), f = e.target.closest("[data-fav]"), s = e.target.closest("[data-say]");
+  if (o && !e.metaKey && !e.ctrlKey && !e.shiftKey){ e.preventDefault(); openTech(+o.dataset.open, 0, o.closest("#catalog") ? catList : o.closest("#v-esame") ? sumList : null); }
+  else if (c) setStatus(+c.dataset.cyc, (st(+c.dataset.cyc) + 1) % 3);
+  else if (f) setFav(+f.dataset.fav);
+  else if (s) say(s.dataset.say, s.dataset.lat);
+});
+
+/* ================================== Ricerca ================================== */
+function syncQ(){ const q = $("#q"); if (q.value.trim() !== F.q) q.value = F.q; $("#qx").hidden = !F.q; }
+$("#q").addEventListener("input", e => { F.q = e.target.value.trim(); $("#qx").hidden = !F.q; if (S.view === "glossario") return renderGl(); if (S.view !== "catalogo"){ if (F.q){ const q = F.q; resetF(); F.q = q; go("catalogo", true); } } else filt(); });
+$("#qx").addEventListener("click", () => { F.q = ""; $("#q").value = ""; $("#q").focus(); $("#qx").hidden = true; S.view === "glossario" ? renderGl() : S.view === "catalogo" && filt(); });
+
+/* ============================= Scheda tecnica ============================= */
+const dlg = $("#dlg");
+let cur = -1, curV = 0, nav = ALL, clips = [], rate = 1, mirror = false, duo = false, tick, ytP;
+function loadYT(){
+  return ytP || (ytP = new Promise((ok, no) => {
+    if (window.YT && YT.Player) return ok();
+    window.onYouTubeIframeAPIReady = ok; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = no; document.head.append(s); setTimeout(no, 9000, new Error("tempo scaduto"));
+  }).catch(e => { ytP = null; throw e; }));
+}
+const mmss = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") + "," + Math.floor(s * 10 % 10); };
+
+/* Un video con la sua linea del tempo e il tratto da ripetere. */
+class Clip {
+  constructor(v, auto){
+    this.v = v; [this.a, this.b] = CLIPS[v.id] || [null, null]; this.dur = 0;
+    const el = this.el = document.createElement("div");
+    el.innerHTML = '<div class="fr"><div></div></div><div class="tl"><u><i></i></u><s hidden></s><input type="range" min="0" max="1000" value="0" aria-label="Posizione nel video"></div>' +
+      '<div class="ct"><output>0:00,0</output><button class="btn" type="button" data-x="back">&minus;5 s</button><button class="btn" type="button" data-x="play">Play</button><button class="btn" type="button" data-x="a">Inizio tratto</button><button class="btn" type="button" data-x="b">Fine tratto</button><button class="btn" type="button" data-x="clr" hidden>Togli</button></div>';
+    el.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (b){ clips.forEach(c => c.lead = c === this); ({back: () => this.back(), play: () => this.play(), a: () => this.markA(), b: () => this.markB(), clr: () => this.clr()})[b.dataset.x](); } });
+    this.range = $("input", el); this.range.addEventListener("input", () => { if (this.ok) this.p.seekTo(this.range.value / 1000 * this.dur, true); });
+    loadYT().then(() => { if (this.off) return;
+      this.p = new YT.Player($(".fr>div", el), {host:"https://www.youtube-nocookie.com", videoId:v.id, width:"100%", height:"100%",
+        playerVars:{autoplay: auto && !touch ? 1 : 0, rel:0, playsinline:1, start: this.a ? Math.floor(this.a) : undefined},
+        events:{onReady: () => { this.ok = true; this.dur = this.p.getDuration(); this.p.setPlaybackRate(rate); this.band(); },
+          onStateChange: e => { const on = e.data === 1; $('[data-x="play"]', el).textContent = on ? "Pausa" : "Play"; this.on = on; if (on){ this.dur = this.p.getDuration(); if (this.p.getPlaybackRate() !== rate) this.p.setPlaybackRate(rate); this.band(); } if (e.data === 0 && this.a != null){ this.p.seekTo(this.a, true); this.p.playVideo(); } },
+          onError: () => this.fail("Questo video non si può vedere qui.")}});
+    }).catch(() => { if (!this.off) this.fail("Il lettore di YouTube non si è caricato."); });
+    this.band();
+  }
+  fail(m){ this.ok = false; $(".fr", this.el).innerHTML = '<div class="msg"><p>' + m + '</p><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + this.v.id + '">Apri su YouTube</a></div>'; $(".tl", this.el).hidden = $(".ct", this.el).hidden = true; }
+  now(){ return this.ok ? this.p.getCurrentTime() || 0 : 0; }
+  play(f){ if (!this.ok) return; (f === undefined ? !this.on : f) ? this.p.playVideo() : this.p.pauseVideo(); }
+  back(){ if (this.ok) this.p.seekTo(Math.max(0, this.now() - 5), true); }
+  set(){ if (this.a == null && this.b == null) delete CLIPS[this.v.id]; else CLIPS[this.v.id] = [this.a, this.b]; store.set("clips", CLIPS); this.band(); }
+  markA(){ if (!this.ok) return; this.a = +this.now().toFixed(1); if (this.b != null && this.b <= this.a + .3) this.b = null; this.set(); toast("Inizio a " + mmss(this.a)); }
+  markB(){ if (!this.ok) return; const t = +this.now().toFixed(1); if (t <= (this.a || 0) + .3) return toast("La fine deve venire dopo l'inizio."); if (this.a == null) this.a = 0; this.b = t; this.set(); this.p.seekTo(this.a, true); this.play(true); toast("Ripeto da " + mmss(this.a) + " a " + mmss(this.b)); }
+  clr(){ this.a = this.b = null; this.set(); }
+  band(){ const s = $("s", this.el), has = this.a != null; $('[data-x="clr"]', this.el).hidden = !has; s.hidden = !has || !this.dur; if (!s.hidden){ s.style.left = this.a / this.dur * 100 + "%"; s.style.width = ((this.b == null ? this.dur : this.b) - this.a) / this.dur * 100 + "%"; } }
+  frame(){ if (!this.ok) return; const t = this.now(); if (this.b != null && this.on && t >= this.b) this.p.seekTo(this.a, true);
+    if (this.dur){ $("u i", this.el).style.width = t / this.dur * 100 + "%"; if (document.activeElement !== this.range) this.range.value = t / this.dur * 1000; } $("output", this.el).textContent = mmss(t) + " / " + mmss(this.dur).split(",")[0]; }
+  end(){ this.off = true; try { this.p && this.p.destroy(); } catch(e){} this.el.remove(); }
+}
+
+function openTech(i, v, list){
+  if (list) nav = list.slice(); else if (!dlg.open) nav = pool(S.grade);
+  if (!nav.includes(i)) nav = [i];
+  const h = "#/t/" + SLUG[i]; dlg.open ? history.replaceState(history.state, "", h) : history.pushState({d:1}, "", h); lastHash = h; showTech(i, v || 0);
+}
+function closeTech(){ if (history.state && history.state.d) history.back(); else { history.replaceState(null, "", viewHash()); lastHash = location.hash; hideTech(); } }
+function hideTech(){ if (!dlg.open) return; endClips(); clearInterval(tick); cur = -1; dlg.close(); dlg.innerHTML = ""; }
+function endClips(){ clips.forEach(c => c.end()); clips = []; }
+function step(d){                                        /* video successivo, poi tecnica successiva */
+  const vs = videos(cur); if (!duo && vs[curV + d]) return pickVideo(curV + d); const k = nav.indexOf(cur) + d; if (nav[k] !== undefined) openTech(nav[k], d < 0 && !duo ? Math.max(0, videos(nav[k]).length - 1) : 0, nav);
+}
+function pickVideo(n){ curV = n; duo = false; paintVideos(true); }
+function paintVideos(auto){
+  const vs = videos(cur), box = $("#dP"); endClips(); if (vs.length < 2) duo = false;
+  $("#dT1").innerHTML = vs.map((v, n) => '<button class="chip" type="button" data-v="' + n + '" aria-pressed="' + (duo ? n === curV || n === (curV + 1) % vs.length : n === curV) + '">' + esc(v.by) + (v.role ? " <small>" + esc(roleLabel(v.role)) + "</small>" : "") + "</button>").join("");
+  $("#dDuo").hidden = vs.length < 2; $("#dDuo").setAttribute("aria-pressed", duo); $("#dDuo").classList.toggle("on", duo); box.classList.toggle("duo", duo); box.classList.toggle("mir", mirror);
+  $(".tools", dlg).hidden = !vs.length;
+  if (!vs.length) box.innerHTML = '<div class="fr"><div class="msg"><p>Per questa tecnica il programma non ha ancora un video.</p><a class="btn" target="_blank" rel="noopener" href="' + ytSearch(cur) + '">Cercalo su YouTube</a></div></div>';
+  else { box.innerHTML = ""; clips = (duo ? [vs[curV], vs[(curV + 1) % vs.length]] : [vs[curV]]).map(v => new Clip(v, auto)); clips.forEach(c => box.append(c.el)); clips[0].lead = true; }
+  const v = vs[curV]; $("#dN").innerHTML = v ? (v.note ? "<p><b>Attenzione.</b> " + esc(v.note) + "</p>" : "") + '<p><a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + v.id + '">Apri su YouTube</a>' + (v.own ? ' &nbsp; <button class="link" type="button" id="dDel">Togli questo video</button>' : "") + "</p>" : "";
+}
+function showTech(i, v){
+  cur = i; curV = Math.min(v, Math.max(0, videos(i).length - 1)); const t = DATA[i], a = ATT[t.attack], k = TECH[t.tech], c = CATS[t.cat], at = nav.indexOf(i);
+  const others = (f, lab) => { const L = ALL.filter(x => x !== i && f(DATA[x])); return L.length ? '<div class="rel">' + L.map(x => '<button type="button" data-go="' + x + '">' + mk(x) + esc(lab(DATA[x])) + "</button>").join("") + "</div>" : ""; };
+  const same = others(x => x.tech === t.tech, x => (x.attack || x.cat) + (x.cat === "Tachi Waza" || /Ushiro|Tanto/.test(x.cat) ? "" : ", " + CATS[x.cat].s)), near = t.attack ? others(x => x.attack === t.attack && x.cat === t.cat, x => x.tech) : "";
+  dlg.innerHTML = '<header class="dh"><div><h2 id="dT">' + esc(t.attack || t.cat) + " <b>" + esc(t.tech) + '</b></h2><p lang="ja">' + kanji(i) + "</p></div>" +
+      '<button class="ib" type="button" data-say="' + kana(i) + '" data-lat="' + esc(name(i)) + '" aria-label="Ascolta il nome" title="Ascolta il nome">' + ic("say") + "</button>" + favBtn(i) +
+      '<button class="ib" type="button" id="dLink" aria-label="Copia il link" title="Copia il link">' + ic("link") + "</button>" +
+      '<button class="ib" type="button" data-nav="-1" aria-label="Tecnica precedente" title="Tecnica precedente"' + (at > 0 ? "" : " disabled") + ">" + ic("prev") + '</button><button class="ib" type="button" data-nav="1" aria-label="Tecnica successiva" title="Tecnica successiva"' + (at < nav.length - 1 ? "" : " disabled") + ">" + ic("next") + "</button>" +
+      '<button class="ib" type="button" id="dX" aria-label="Chiudi" title="Chiudi">' + ic("x") + "</button></header>" +
+    '<div class="db"><div class="dv"><div class="vt" id="dT1"></div><div class="pl" id="dP"></div>' +
+      '<div class="tools"><div class="seg" role="group" aria-label="Velocità">' + [.25, .5, .75, 1].map(r => '<button type="button" data-r="' + r + '" aria-pressed="' + (r === rate) + '">' + String(r).replace(".", ",") + "×</button>").join("") + "</div>" +
+      '<button class="btn sm' + (mirror ? " on" : "") + '" type="button" id="dMir" aria-pressed="' + mirror + '" title="Mostra il lato opposto">Specchia</button><button class="btn sm" type="button" id="dDuo">Affianca due video</button></div>' +
+      '<div class="vn" id="dN"></div><form class="add" id="dAdd"><input type="text" id="dUrl" placeholder="Incolla un link di YouTube" aria-label="Link di YouTube" autocomplete="off"><input type="text" id="dBy" placeholder="Chi la esegue" aria-label="Chi la esegue" autocomplete="off" maxlength="80"><button class="btn">Aggiungi video</button></form></div>' +
+    '<aside class="da"><div class="st3" role="radiogroup" aria-label="Stato">' + STATI.map((s, n) => '<button type="button" role="radio" data-s="' + n + '"><i class="mk s' + n + '"></i>' + s + "</button>").join("") + "</div>" +
+      "<dl>" + (a ? "<div><dt>" + esc(t.attack) + " <span>" + a.l + "</span></dt><dd>" + a.d + "</dd></div>" : "") + "<div><dt>" + esc(t.tech) + " <span>" + k.l + "</span></dt><dd>" + k.d + "</dd></div><div><dt>" + t.cat + " <span>" + c.l + "</span></dt><dd>" + c.d + "</dd></div><div><dt>Richiesta per</dt><dd>" + gradeText(t) + "</dd></div></dl>" +
+      '<div><h3><label for="dNote">Le tue note</label></h3><textarea id="dNote" placeholder="Che cosa correggere, che cosa ha detto il maestro"></textarea></div>' +
+      (same ? "<div><h3>" + esc(t.tech) + " da altri attacchi</h3>" + same + "</div>" : "") + (near ? "<div><h3>Altre tecniche da " + esc(t.attack) + "</h3>" + near + "</div>" : "") + "</aside></div>";
+  $("#dNote").value = (P[SLUG[i]] || {}).n || ""; paintSt();
+  if (!dlg.open) dlg.showModal(); $("#dX").focus({preventScroll:true});
+  paintVideos(true); clearInterval(tick); tick = setInterval(() => clips.forEach(c => c.frame()), 100);
+  peek.hidden = true;
+}
+function paintSt(){ for (const b of $$(".st3 button", dlg)) b.setAttribute("aria-checked", +b.dataset.s === st(cur)); }
+dlg.addEventListener("cancel", e => { e.preventDefault(); closeTech(); });
+dlg.addEventListener("click", e => {
+  if (e.target === dlg) return closeTech();
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (b.id === "dX") closeTech();
+  else if (b.id === "dLink"){ const u = location.href; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("Link copiato"), () => prompt("Copia il link", u)); }
+  else if (b.id === "dMir"){ mirror = !mirror; b.setAttribute("aria-pressed", mirror); b.classList.toggle("on", mirror); $("#dP").classList.toggle("mir", mirror); }
+  else if (b.id === "dDuo"){ duo = !duo; paintVideos(true); }
+  else if (b.id === "dDel"){ const id = videos(cur)[curV].id; edit(cur, {v: mine(cur).filter(v => v.id !== id)}); curV = 0; paintVideos(false); toast("Video tolto"); }
+  else if (d.nav){ const n = nav[nav.indexOf(cur) + +d.nav]; if (n !== undefined) openTech(n, 0, nav); }
+  else if (d.go) openTech(+d.go, 0, nav.includes(+d.go) ? nav : ALL);
+  else if (d.v) pickVideo(+d.v);
+  else if (d.r){ rate = +d.r; for (const x of $$("[data-r]", dlg)) x.setAttribute("aria-pressed", +x.dataset.r === rate); clips.forEach(c => c.ok && c.p.setPlaybackRate(rate)); }
+  else if (d.s){ setStatus(cur, +d.s); paintSt(); }
+});
+dlg.addEventListener("input", e => { if (e.target.id === "dNote") edit(cur, {n: e.target.value}); });
+dlg.addEventListener("submit", e => { e.preventDefault(); const s = $("#dUrl").value.trim(), m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})(?![\w-])/) || s.match(/^([\w-]{11})$/);
+  if (!m) return toast("Non riconosco questo link di YouTube."); if (videos(cur).some(v => v.id === m[1])) return toast("Questo video c'è già.");
+  edit(cur, {v: mine(cur).concat({id:m[1], by:$("#dBy").value.trim()})}); $("#dUrl").value = $("#dBy").value = ""; curV = videos(cur).length - 1; duo = false; paintVideos(false); toast("Video aggiunto"); });
+
+/* =================================== Esame =================================== */
+const E = Object.assign({n:15, src:"all", ord:"prog", sec:45, voice:true, cats:[]}, store.get("exam", {}));
+let HIST = store.get("hist", []), X = null, sumList = [], lock;
+if (!Array.isArray(HIST)) HIST = [];
+const examPool = () => pool(S.grade).filter(i => (!E.cats.length || E.cats.includes(DATA[i].cat)) && ({all: () => 1, nu: () => isNew(i, S.grade), rip: () => st(i) < 2, stu: () => st(i) === 1, fav: () => fav(i)})[E.src]());
+const segm = (k, opts) => '<div class="seg" role="group">' + opts.map(([v, l]) => '<button type="button" data-e="' + k + '" data-val="' + v + '" aria-pressed="' + (String(E[k]) === String(v)) + '">' + l + "</button>").join("") + "</div>";
+function renderExam(){
+  if (X && X.over) return renderSum();
+  const n = examPool().length, cs = CATN.filter(c => ALL.some(i => DATA[i].cat === c && inGrade(i, S.grade)));
+  const src = [["all", "Tutto il programma"], ["rip", "Da ripassare"], ["stu", "In studio"], ["fav", "Preferite"]]; if (S.grade && S.grade !== GRADES[0]) src.splice(1, 0, ["nu", "Solo nuove"]); else if (E.src === "nu") E.src = "all";
+  $("#v-esame").innerHTML = '<div class="vh"><div><h2>Simula l\'esame</h2><p>Una voce chiama attacco e tecnica in giapponese, come fa la commissione. Tu esegui, poi segni com\'è andata.</p></div></div><div class="two"><div class="set">' +
+    "<fieldset><legend>Da dove si pesca</legend>" + segm("src", src) + "<small>" + num(n, "tecnica disponibile", "tecniche disponibili") + "</small></fieldset>" +
+    '<fieldset><legend>Tipo di pratica</legend><div class="chips">' + cs.map(c => '<button class="chip" type="button" data-ec="' + c + '" aria-pressed="' + E.cats.includes(c) + '"><span lang="ja" aria-hidden="true">' + CATS[c].j[0] + "</span>" + c + "</button>").join("") + "</div><small>" + (E.cats.length ? "Solo quelle scelte" : "Nessuna scelta: valgono tutte") + "</small></fieldset>" +
+    "<fieldset><legend>Quante tecniche</legend>" + segm("n", [[5, 5], [10, 10], [15, 15], [25, 25], [40, 40], [999, "Tutte"]]) + "</fieldset>" +
+    "<fieldset><legend>Tempo per ogni tecnica</legend>" + segm("sec", [[0, "Senza tempo"], [20, "20 s"], [30, "30 s"], [45, "45 s"], [60, "1 min"], [90, "1 min 30"]]) + "<small>" + (E.sec && n ? "Durata circa " + Math.max(1, Math.round(Math.min(E.n, n) * E.sec / 60)) + " minuti. Allo scadere si passa da sé alla successiva." : "Vai avanti tu quando hai finito.") + "</small></fieldset>" +
+    "<fieldset><legend>Ordine</legend>" + segm("ord", [["prog", "Come nel programma"], ["mix", "Mescolato"]]) + "</fieldset>" +
+    '<label class="chk"><input type="checkbox" id="eV"' + (E.voice ? " checked" : "") + '> Chiama le tecniche a voce</label><div><button class="btn main" type="button" id="eGo"' + (n ? "" : " disabled") + ' style="min-height:52px;padding-inline:28px;font-size:17px">Comincia</button></div></div>' +
+    '<aside class="side"><h3>Esami fatti</h3>' + (HIST.length ? '<ul class="hist">' + HIST.slice(0, 8).map(h => "<li><span><b>" + (h.g ? esc((GR[h.g] || [h.g])[0]) : "Tutto il programma") + "</b>, " + new Date(h.d).toLocaleDateString("it-IT", {day:"numeric", month:"long"}) + "</span><span>" + (+h.ok) + " riuscite su " + (+h.n) + '</span><div class="pb"><i style="width:' + h.ok / h.n * 100 + '%"></i><i style="width:' + h.ko / h.n * 100 + '%"></i></div></li>').join("") + "</ul>" : '<p style="color:var(--ink-2)">Qui trovi l\'esito di ogni simulazione, per vedere se migliori.</p>') + "</aside></div>";
+}
+$("#v-esame").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.e){ E[d.e] = d.e === "n" || d.e === "sec" ? +d.val : d.val; store.set("exam", E); renderExam(); }
+  else if (d.ec){ E.cats = E.cats.includes(d.ec) ? E.cats.filter(c => c !== d.ec) : E.cats.concat(d.ec); store.set("exam", E); renderExam(); }
+  else if (b.id === "eGo") startExam(examPool());
+  else if (d.vote){ const k = +d.k; X.res[k] = X.res[k] === +d.vote ? 0 : +d.vote; saveHist(); renderSum(); }
+  else if (b.id === "sOk"){ X.list.forEach((i, k) => X.res[k] === 1 && setStatus(i, 2)); toast("Timbrate come acquisite"); renderSum(); }
+  else if (b.id === "sKo"){ X.list.forEach((i, k) => X.res[k] === 2 && setStatus(i, 1)); toast("Messe in studio"); renderSum(); }
+  else if (b.id === "sRe") startExam(X.list.filter((_, k) => X.res[k] !== 1), true);
+  else if (b.id === "sNew"){ X = null; renderExam(); }
+});
+$("#v-esame").addEventListener("change", e => { if (e.target.id === "eV"){ E.voice = e.target.checked; store.set("exam", E); } });
+
+const run = $("#run"); let runT, brushImg, AC;
+function knock(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime; for (const [f, d] of [[1180, .07], [1770, .04]]){ const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = "triangle"; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); } } catch(e){} }
+function startExam(p, all){
+  let L = shuffle(p); if (!all) L = L.slice(0, E.n); if (E.ord === "prog") L.sort((a, b) => a - b);
+  X = {list:L, res:L.map(() => 0), k:0, left:E.sec, pause:false, over:false, d:new Date().toISOString(), g:S.grade}; brushImg = brushImg || ensoImage(900, -1);
+  run.showModal(); if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => lock = l, () => {}); knock(); call(); clearInterval(runT); let last = performance.now();
+  runT = setInterval(() => { const t = performance.now(), dt = (t - last) / 1000; last = t; if (!X || X.pause || dlg.open || !E.sec) return; X.left -= dt; if (X.left <= 0) return answer(0); paintTime(); }, 100);
+}
+function call(){
+  const i = X.list[X.k], t = DATA[i]; X.left = E.sec; X.pause = false;
+  run.innerHTML = '<header><div><b>' + (X.k + 1) + " di " + X.list.length + "</b> <span>" + t.cat + ", " + CATS[t.cat].l + '</span></div><button class="ib" type="button" data-r="end" aria-label="Termina">' + ic("x") + '</button></header><div class="stage"><canvas width="900" height="900"></canvas><div class="call" aria-live="assertive"><p lang="ja">' + kanji(i) + "</p><h2>" + esc(t.attack || t.cat) + " <b>" + esc(t.tech) + "</b></h2><time></time></div></div>" +
+    '<footer><button class="btn" type="button" data-r="ko">Da rivedere</button><button class="btn ok" type="button" data-r="ok">Riuscita</button><button class="btn" type="button" data-r="say">Ripeti il nome</button><button class="btn" type="button" data-r="vid">Guarda il video</button>' + (E.sec ? '<button class="btn" type="button" data-r="pause">Pausa</button>' : "") + "</footer>";
+  $(".ok", run).focus(); paintTime(); if (E.voice) setTimeout(() => X && !X.over && X.list[X.k] === i && say(kana(i), name(i)), 280);
+}
+function paintTime(){ reveal($("canvas", run), brushImg, E.sec ? Math.max(0, X.left / E.sec) : 1); $("time", run).textContent = E.sec ? X.pause ? "In pausa" : Math.ceil(X.left) : ""; }
+function answer(r){ X.res[X.k] = r; knock(); if (++X.k >= X.list.length) return endExam(); call(); }
+function endExam(){
+  clearInterval(runT); if (lock){ lock.release().catch(() => {}); lock = null; } if ("speechSynthesis" in window) speechSynthesis.cancel();
+  X.list.length = X.res.length = X.k; if (run.open) run.close(); if (!X.k){ X = null; return renderExam(); }
+  X.over = true; saveHist(); renderSum(); scrollTo({top: Math.min(scrollY, $("#bar").offsetTop)});
+}
+function saveHist(){ const h = {d:X.d, g:X.g, n:X.list.length, ok:X.res.filter(r => r === 1).length, ko:X.res.filter(r => r === 2).length}; HIST = [h].concat(HIST.filter(x => x.d !== X.d)).slice(0, 60); store.set("hist", HIST); }
+function renderSum(){
+  const ok = X.res.filter(r => r === 1).length, ko = X.res.filter(r => r === 2).length, no = X.res.length - ok - ko; sumList = X.list;
+  $("#v-esame").innerHTML = '<div class="vh"><div><h2>' + ok + (ok === 1 ? " riuscita" : " riuscite") + " su " + X.list.length + "</h2><p>" + (no ? num(no, "tecnica è senza voto: dalle", "tecniche sono senza voto: dai") + " un giudizio qui sotto." : ko ? "Riguarda i video di quelle da rivedere, poi ripetile." : "Tutte riuscite.") + '</p></div></div><div class="acts">' +
+    (ok ? '<button class="btn main" type="button" id="sOk">Timbra le riuscite come acquisite</button>' : "") + (ko ? '<button class="btn" type="button" id="sKo">Metti in studio quelle da rivedere</button>' : "") + (ko + no ? '<button class="btn" type="button" id="sRe">Ripeti le altre ' + (ko + no) + "</button>" : "") + '<button class="btn" type="button" id="sNew">Nuovo esame</button></div>' +
+    '<ul class="sum">' + X.list.map((i, k) => "<li><div style=\"display:flex;gap:12px;align-items:center\">" + mk(i) + "<div><a " + href(i) + ">" + esc(name(i)) + "</a><small>" + DATA[i].cat + '</small></div></div><div class="seg">' + [[2, "Da rivedere"], [1, "Riuscita"]].map(([v, l]) => '<button type="button" data-vote="' + v + '" data-k="' + k + '" aria-pressed="' + (X.res[k] === v) + '">' + l + "</button>").join("") + "</div></li>").join("") + "</ul>";
+}
+function runDo(a){
+  if (a === "end") endExam(); else if (a === "ok") answer(1); else if (a === "ko") answer(2); else if (a === "say") say(kana(X.list[X.k]), name(X.list[X.k]));
+  else if (a === "vid") openTech(X.list[X.k], 0, [X.list[X.k]]); else if (a === "pause" && E.sec){ X.pause = !X.pause; $('[data-r="pause"]', run).textContent = X.pause ? "Riprendi" : "Pausa"; paintTime(); }
+}
+run.addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (b) runDo(b.dataset.r); });
+run.addEventListener("cancel", e => { e.preventDefault(); endExam(); });
+
+/* ================================= Glossario ================================= */
+let Q = null;
+function renderGl(){
+  const w = plain(F.q).split(/\s+/).filter(Boolean), hit = (n, o) => { const h = plain(n + " " + o.l + " " + o.d) + o.j; return w.every(x => h.includes(x)); };
+  const block = (title, O, f) => { const L = Object.keys(O).filter(n => n !== "3 tecniche" && hit(n, O[n])); return L.length ? '<h3 class="gs">' + title + '</h3><ul class="gl">' + L.map(n => { const o = O[n], c = f ? ALL.filter(i => DATA[i][f] === n).length : 0;
+    return '<li><p lang="ja">' + o.j + '</p><button class="ib" type="button" data-say="' + o.k + '" data-lat="' + esc(n) + '" aria-label="Ascolta ' + esc(n) + '">' + ic("say") + "</button><h4>" + esc(n) + " <span>" + o.l + "</span></h4><p>" + o.d + "</p>" + (c ? '<button class="link" type="button" data-f="' + f + '" data-n="' + esc(n) + '">' + num(c, "tecnica", "tecniche") + " nel programma</button>" : "") + "</li>"; }).join("") + "</ul>" : ""; };
+  const h = block("Attacchi", ATT, "attack") + block("Tecniche", TECH, "tech") + block("Tipi di pratica", CATS, "cat") + block("Parole del dojo", WORDS);
+  $("#v-glossario").innerHTML = '<div class="vh"><div><h2>I nomi e che cosa vogliono dire</h2><p>All\'esame la chiamata è in giapponese. Tocca l\'altoparlante per ascoltare la pronuncia.</p></div>' + (Q ? "" : '<button class="btn main" type="button" id="qGo">Mettiti alla prova</button>') + '</div><div id="quiz"' + (Q ? "" : " hidden") + "></div>" + (h || '<div class="none"><div lang="ja" aria-hidden="true">空</div><p>Nessuna parola corrisponde a “' + esc(F.q) + "”.</p></div>");
+  if (Q) paintQ();
+}
+function newQuiz(){
+  const all = [].concat(...[ATT, TECH, CATS, WORDS].map(O => Object.keys(O).filter(n => n !== "3 tecniche").map(n => ({n, o:O[n], O}))));
+  Q = {k:0, ok:0, list:shuffle(all).slice(0, 10).map((x, k) => { const t = k % 3, sib = shuffle(Object.keys(x.O).filter(n => n !== x.n && n !== "3 tecniche" && x.O[n].l !== x.o.l)).slice(0, 3);
+    return {x, t, opts:shuffle([x.n].concat(sib)), O:x.O}; })};
+}
+function paintQ(){
+  const el = $("#quiz"); el.hidden = false;
+  if (Q.k >= Q.list.length){ el.innerHTML = '<p>Quiz finito</p><p class="q">' + Q.ok + " risposte giuste su " + Q.list.length + '</p><div class="qf"><span></span><span style="display:flex;gap:8px"><button class="btn" type="button" id="qEnd">Chiudi</button><button class="btn main" type="button" id="qGo">Altre 10 domande</button></span></div>'; return; }
+  const q = Q.list[Q.k], x = q.x, done = q.pick !== undefined;
+  el.innerHTML = "<p>Domanda " + (Q.k + 1) + " di " + Q.list.length + '</p><p class="q">' + [() => "Che cosa vuol dire " + esc(x.n) + "?", () => '<span lang="ja">' + x.o.j + "</span>Come si legge?", () => "Come si chiama? " + x.o.d][q.t]() + '</p><div class="opts">' +
+    q.opts.map(n => '<button type="button" data-a="' + esc(n) + '"' + (done ? " disabled" : "") + ' class="' + (done ? n === x.n ? "good" : n === q.pick ? "bad" : "" : "") + '">' + (q.t === 0 ? q.O[n].l.replace(/^./, c => c.toUpperCase()) : esc(n)) + "</button>").join("") + '</div><div class="qf"><span>' + (done ? (q.pick === x.n ? "Giusto. " : "Era " + esc(x.n) + ". ") + x.o.l.replace(/^./, c => c.toUpperCase()) + "." : "") + "</span>" + (done ? '<button class="btn main" type="button" id="qNx">Avanti</button>' : '<button class="link" type="button" id="qEnd">Chiudi il quiz</button>') + "</div>";
+}
+$("#v-glossario").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "qGo"){ newQuiz(); renderGl(); } else if (b.id === "qEnd"){ Q = null; renderGl(); } else if (b.id === "qNx"){ Q.k++; paintQ(); }
+  else if (b.dataset.a){ const q = Q.list[Q.k]; q.pick = b.dataset.a; if (q.pick === q.x.n) Q.ok++; say(q.x.o.k, q.x.n); paintQ(); $("#qNx").focus(); }
+  else if (b.dataset.f){ resetF(); setGradeQuiet(b.dataset); go("catalogo"); }
+});
+/* Il conteggio del glossario riguarda tutto il programma: se il grado scelto lo taglierebbe, si torna a "Tutto". */
+function setGradeQuiet(d){ const k = d.f; if (k === "cat") F.cats = new Set([d.n]); else F[k === "tech" ? "tech" : "att"] = d.n; if (S.grade && ALL.some(i => DATA[i][k] === d.n && !inGrade(i, S.grade))){ S.grade = ""; saveUI(); } }
+
+/* =========================== Estrazione a sorte =========================== */
+let picked = -1;
+function hidePick(){ picked = -1; $("#pick").hidden = true; }
+function draw(){
+  let L = S.view === "catalogo" ? found() : pool(S.grade); if (!L.length) return toast("Nessuna tecnica da estrarre con questi filtri."); if (L.length > 1) L = L.filter(i => i !== picked);
+  picked = L[Math.random() * L.length | 0]; const i = picked;
+  $("#pick").innerHTML = '<div><p lang="ja">' + kanji(i) + "</p><strong>" + esc(name(i)) + '</strong></div><div><button class="btn sm main" type="button" data-open="' + i + '">Apri</button><button class="btn sm" type="button" id="pAgain">Un\'altra</button><a class="btn sm" target="_blank" rel="noopener" href="' + ytSearch(i) + '">Cerca su YouTube</a><button class="ib" type="button" id="pX" aria-label="Chiudi">' + ic("x") + "</button></div>";
+  $("#pick").hidden = false; $$(".hit", mapw).forEach(x => x.classList.remove("hit")); const c = $('[data-cell="' + i + '"]', mapw);
+  if (S.view === "mappa" && c){ c.classList.add("hit"); c.scrollIntoView({block:"center", inline:"center", behavior: calm ? "auto" : "smooth"}); }
+}
+$("#rnd").addEventListener("click", draw);
+$("#pick").addEventListener("click", e => { if (e.target.closest("#pX")) hidePick(); else if (e.target.closest("#pAgain")) draw(); });
+
+/* ============================ Viste e indirizzi ============================ */
+const VIEWS = {mappa: renderMap, catalogo: renderCat, esame: renderExam, glossario: renderGl};
+let lastHash = null;
+function viewHash(){
+  if (S.view !== "catalogo") return "#/" + S.view + (S.grade ? "?g=" + S.grade : "");
+  const q = new URLSearchParams(), put = (k, v) => v && q.set(k, v); put("g", S.grade); put("c", [...F.cats].map(c => CATS[c].s).join(".")); put("s", F.st); put("m", F.by); put("t", F.tech); put("a", F.att); put("q", F.q); put("n", F.nu && 1); put("f", F.fav && 1);
+  return "#/catalogo" + (String(q) ? "?" + q : "");
+}
+function syncHash(){ if (dlg.open) return; const h = viewHash(); if (h !== location.hash){ history.replaceState(null, "", h); } lastHash = h; }
+function go(v, keep){ S.view = v; saveUI(); history.pushState(null, "", viewHash()); lastHash = location.hash; render(); if (!keep) toTop(); }
+function toTop(){ const y = $("#bar").offsetTop; if (scrollY > y || S.view === "catalogo") scrollTo(0, S.view === "catalogo" && (F.tech || F.att || F.st || F.nu) ? y : Math.min(scrollY, y)); }
+function render(){
+  document.body.dataset.view = S.view; for (const v in VIEWS) $("#v-" + v).hidden = v !== S.view;
+  for (const a of $$(".tabs a")) a.dataset.v === S.view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  syncQ(); hero(); VIEWS[S.view](); syncHash(); peek.hidden = true;
+}
+function route(){
+  if (location.hash === lastHash) return; lastHash = location.hash;
+  const [path, qs] = location.hash.replace(/^#\/?/, "").split("?"), seg = path.split("/"), q = new URLSearchParams(qs || "");
+  if (seg[0] === "t" && BYSLUG.has(seg[1])){ if (!document.body.dataset.ready) render0(); const i = BYSLUG.get(seg[1]); if (!nav.includes(i)) nav = ALL; return showTech(i, 0); }
+  const was = dlg.open; hideTech(); if (was && seg[0] === S.view && location.hash === viewHash()){ if (S.view === "mappa") counts(); return; }
+  if (VIEWS[seg[0]]){ S.view = seg[0]; if (q.has("g") || (qs && S.view === "catalogo")) S.grade = GR[q.get("g")] ? q.get("g") : ""; }
+  if (S.view === "catalogo" && qs){ resetF(); F.cats = new Set((q.get("c") || "").split(".").map(s => CATN.find(c => CATS[c].s === s)).filter(Boolean)); F.st = /^[012r]$/.test(q.get("s")) ? q.get("s") : ""; F.by = BY[q.get("m")] ? q.get("m") : ""; F.tech = TECH[q.get("t")] ? q.get("t") : ""; F.att = ATT[q.get("a")] ? q.get("a") : ""; F.q = q.get("q") || ""; F.nu = q.has("n"); F.fav = q.has("f"); }
+  saveUI(); render(); if (document.body.dataset.ready) toTop(); document.body.dataset.ready = 1;
+}
+function render0(){ const h = location.hash; lastHash = h; document.body.dataset.view = S.view; for (const v in VIEWS) $("#v-" + v).hidden = v !== S.view; for (const a of $$(".tabs a")) a.dataset.v === S.view && a.setAttribute("aria-current", "page"); hero(); VIEWS[S.view](); document.body.dataset.ready = 1; }
+addEventListener("popstate", route); addEventListener("hashchange", route);
+
+/* ============================= Tema e tastiera ============================= */
+const paintTheme = () => $("#theme use").setAttribute("href", document.documentElement.dataset.theme === "dark" ? "#i-sun" : "#i-moon");
+$("#theme").addEventListener("click", () => { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("aikido.theme", JSON.stringify(n)); } catch(e){} paintTheme(); });
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return; const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !/range|checkbox/.test(e.target.type), k = e.key.toLowerCase(), onBtn = e.target.tagName === "BUTTON" || e.target.tagName === "A";
+  if (dlg.open){ if (typing) return; const c = clips.find(c => c.lead) || clips[0], range = e.target.type === "range";
+    if (/^[123]$/.test(k)){ setStatus(cur, k - 1); paintSt(); } else if (!range && k === "arrowleft") step(-1); else if (!range && k === "arrowright") step(1);
+    else if (k === " " && (!onBtn || e.target.id === "dX")){ e.preventDefault(); clips.forEach(x => x.play(!c.on)); } else if (k === "a" && c) c.markA(); else if (k === "b" && c) c.markB(); return; }
+  if (run.open){ if (k === "arrowright") runDo("ok"); else if (k === "arrowleft") runDo("ko"); else if (k === " " && E.sec){ e.preventDefault(); runDo("pause"); } else if (k === "v") runDo("vid"); return; }
+  if (k === "escape" && e.target.id === "q"){ $("#qx").click(); $("#q").blur(); } if (k === "escape") hidePick(); if (typing) return;
+  if (k === "/"){ e.preventDefault(); $("#q").focus(); $("#q").select(); } else if (k === "r") draw();
+});
+
+/* ============================ Copia e stampa ============================ */
+$("#pls").innerHTML = PLAYLISTS.map(([n, u]) => '<li><a class="link" target="_blank" rel="noopener" href="' + u + '">' + esc(n) + "</a></li>").join("");
+$("#exp").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({app:"aikido-v2", prog:P, clips:CLIPS, hist:HIST}, null, 1)], {type:"application/json"})); a.download = "aikido-progressi.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+$("#imp").addEventListener("click", () => $("#impF").click());
+$("#impF").addEventListener("change", async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (o.app !== "aikido-v2") throw 0; const p = cleanProgress(o.prog); if (Object.keys(P).length && !confirm("Sostituire i progressi di questo browser con quelli della copia?")) return;
+    P = p; CLIPS = {}; for (const k in o.clips || {}) if (/^[\w-]{11}$/.test(k) && Array.isArray(o.clips[k])) CLIPS[k] = o.clips[k].slice(0, 2).map(x => typeof x === "number" ? x : null);
+    HIST = (Array.isArray(o.hist) ? o.hist : []).filter(h => h && +h.n > 0 && !isNaN(new Date(h.d))).map(h => ({d:String(h.d), g:GR[h.g] ? h.g : "", n:+h.n, ok:+h.ok || 0, ko:+h.ko || 0}));
+    store.set("prog", P); store.set("clips", CLIPS); store.set("hist", HIST); heroKey = ""; render(); toast("Copia caricata"); } catch(err){ toast("Questo file non è una copia dei progressi."); } });
+$("#wipe").addEventListener("click", () => { if (!confirm("Cancellare stati, note, video aggiunti ed esami da questo browser? Non si può annullare.")) return; P = {}; CLIPS = {}; HIST = []; X = null; store.set("prog", P); store.set("clips", CLIPS); store.set("hist", HIST); render(); toast("Progressi azzerati"); });
+function sheet(){
+  const g = S.grade; $("#sheet").innerHTML = "<h1>Aikido, " + (g ? "programma per il " + GR[g][0] : "tutto il programma") + "</h1>" + CATN.map(c => { const a = ALL.filter(i => DATA[i].cat === c && inGrade(i, g)); return a.length ? '<h2><span lang="ja">' + CATS[c].j + "</span>" + c + "</h2>" + [...new Set(a.map(i => DATA[i].attack))].map(k => "<div><b>" + esc(k || "Attacco libero") + "</b><p>" + a.filter(i => DATA[i].attack === k).map(i => "<span>" + (st(i) === 2 ? "☑" : "☐") + " " + esc(DATA[i].tech) + "</span>").join("") + "</p></div>").join("") : ""; }).join("");
+}
+addEventListener("beforeprint", sheet); $("#printBtn").addEventListener("click", () => { sheet(); print(); });
+
+paintTheme(); route();
+</script>
+</body>
+</html>
