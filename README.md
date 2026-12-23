@@ -3,7 +3,7 @@
 ## Generatore batch di mappe F5+
 
 `generate_f5_plus.py` porta in Python l'algoritmo di
-`waterworld-colonization.html`. Richiede Python 3.9 o successivo, senza
+`waterworld-colonization-v1.html`. Richiede Python 3.9 o successivo, senza
 dipendenze esterne.
 
 ```sh

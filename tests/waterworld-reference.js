@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { draws, target } = JSON.parse(fs.readFileSync(0, 'utf8'));
-const html = fs.readFileSync(path.join(__dirname, '..', 'waterworld-colonization.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'waterworld-colonization-v1.html'), 'utf8');
 const algorithm = html.slice(html.indexOf('const DELTA ='), html.indexOf('/* ---------- v15:'))
   .replace("addEventListener('resize', resize); resize();", '')
   .replace('if(maxR>=RMAX)', 'if(false)'); // Display cap does not apply to batch generation.

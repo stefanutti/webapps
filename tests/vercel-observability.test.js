@@ -7,7 +7,7 @@ const pages = [
   'index.html',
   'aikido.html',
   'split_and_bridge.html',
-  'waterworld-colonization.html',
+  'waterworld-colonization-v1.html',
 ];
 
 const integrations = [
