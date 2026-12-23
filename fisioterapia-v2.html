@@ -80,6 +80,7 @@ label.f{display:grid;gap:6px;font-weight:600} label.f small,.f+small{font-weight
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:clamp(8px,2vw,24px);height:var(--bar)}
 .bar b{font:800 21px/1 var(--tit);letter-spacing:-.01em;white-space:nowrap}
+.bar .home{margin:0 -10px 0 -12px;color:var(--ink2)} .bar .home:hover{color:var(--ink)} .bar .short{display:none}
 .bar nav{display:flex;align-self:stretch}
 .bar nav a{display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:600;color:var(--ink2);text-decoration:none;position:relative}
 .bar nav a:hover{color:var(--ink)}
@@ -252,7 +253,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:760px){
   body{font-size:16px;padding-bottom:66px}
-  .bar b{font-size:18px;margin-right:auto} .bar .ib{margin-right:-10px}
+  .bar b{font-size:18px;margin-right:auto} .bar .ib{margin-right:-10px} .bar .home{margin-right:-6px}
   .bar nav{position:fixed;inset:auto 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
   .bar nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;font-size:14px;padding:0}
   .bar nav .i{display:block} .bar nav a[aria-current=page]::after{inset:0 26% auto;border-radius:0 0 4px 4px}
@@ -272,6 +273,7 @@ html:has(dialog[open]){overflow:hidden}
   .dial circle{stroke-width:13}
   #run footer .btn{min-height:52px;font-size:16px;padding-inline:15px} #run footer{gap:7px}
 }
+@media(max-width:430px){.bar .long{display:none} .bar .short{display:inline}}
 @media(prefers-reduced-motion:no-preference){.stage img{animation:in .28s ease-out}@keyframes in{from{transform:translateX(18px)}}}
 @media print{
   @page{margin:13mm}
@@ -280,6 +282,14 @@ html:has(dialog[open]){overflow:hidden}
   html[data-doc] main{display:none!important} html[data-doc] #doc{display:block!important;position:static} html[data-doc] #doc .no{display:none}
 }
 </style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -288,6 +298,7 @@ html:has(dialog[open]){overflow:hidden}
 <symbol id="i-dia" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 2.800V6M16 2.800V6"/></symbol>
 <symbol id="i-pr" viewBox="0 0 24 24"><path d="M7 8V3.500h10V8M7 17H4.500a1 1 0 0 1-1-1V9.500a1.500 1.500 0 0 1 1.500-1.500h14a1.500 1.500 0 0 1 1.500 1.500V16a1 1 0 0 1-1 1H17M7 14h10v6.500H7z"/></symbol>
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-l" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></symbol>
 <symbol id="i-r" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></symbol>
@@ -303,7 +314,8 @@ html:has(dialog[open]){overflow:hidden}
 </defs></svg>
 
 <header class="bar"><div class="wrap">
-  <b>Scheda fisioterapia</b>
+  <a class="ib home" href="/" aria-label="Torna alla homepage" title="Torna alla homepage"><svg class="i"><use href="#i-home"/></svg></a>
+  <b><span class="long">Scheda fisioterapia</span><span class="short">Fisioterapia</span></b>
   <nav aria-label="Sezioni">
     <a href="#oggi"><svg class="i"><use href="#i-oggi"/></svg>Oggi</a>
     <a href="#esercizi"><svg class="i"><use href="#i-es"/></svg>Esercizi</a>

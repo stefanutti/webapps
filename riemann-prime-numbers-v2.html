@@ -52,12 +52,14 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}
 /* ================================ Frontispiece ================================ */
 .front{position:relative;height:clamp(560px,86vh,820px);background:var(--rose);color:var(--onrose);overflow:hidden}
 .front canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.front .t{position:relative;padding:clamp(26px,4.5vw,64px) var(--gut) 0;max-width:1000px;pointer-events:none}
+.home{position:absolute;z-index:1;top:10px;left:calc(var(--gut) - 10px);display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:18px;color:var(--onrose);font-weight:600;font-size:17px;line-height:1.2;text-decoration:none} .home:hover{background:rgba(27,19,32,.12)}
+.home svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.front .t{position:relative;padding:clamp(52px,5vw,68px) var(--gut) 0;max-width:1000px;pointer-events:none}
 .front h1{font-size:clamp(46px,8vw,116px);line-height:.92;letter-spacing:-.03em}
 .front .t p{font-size:clamp(17px,1.6vw,21px);line-height:1.45;max-width:46ch;margin-top:18px}
 .front>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .front>svg text{font:600 14px var(--san);fill:var(--onrose)}
-.front .play{position:absolute;right:var(--gut);top:clamp(26px,4.5vw,64px);display:grid;justify-items:end;gap:10px}
+.front .play{position:absolute;right:var(--gut);top:clamp(52px,5vw,68px);display:grid;justify-items:end;gap:10px}
 .front .btn{background:var(--onrose);color:#fff;border-color:var(--onrose)}
 .front .btn:hover:not(:disabled){background:#3a2c42}
 .front output{font:italic 400 18px/1.35 var(--ser);text-align:right;min-height:2.7em;font-variant-numeric:lining-nums tabular-nums}
@@ -68,14 +70,16 @@ nav.toc{position:sticky;top:0;z-index:20;background:var(--bg);border-block:1px s
 .toc .w{display:flex;align-items:center;height:var(--nav);gap:4px}
 .toc ol{list-style:none;display:flex;overflow-x:auto;scrollbar-width:none;margin-left:-12px;flex:1;align-self:stretch;min-width:0}
 .toc ol::-webkit-scrollbar{display:none}
-.toc a{display:flex;align-items:center;height:100%;padding:0 12px;white-space:nowrap;color:var(--ink2);text-decoration:none;font-weight:600;font-size:17px;border-bottom:3px solid transparent}
-.toc li{flex:none} .toc a:hover{color:var(--ink)} .toc a[aria-current=true]{color:var(--ink);border-color:var(--rose)}
+.toc .w>a{color:var(--ink2);margin-left:-12px} .toc .w>a:hover{color:var(--ink)} .toc .w>a+ol{margin-left:0}
+.toc li a{display:flex;align-items:center;height:100%;padding:0 12px;white-space:nowrap;color:var(--ink2);text-decoration:none;font-weight:600;font-size:17px;border-bottom:3px solid transparent}
+.toc li{flex:none} .toc li a:hover{color:var(--ink)} .toc li a[aria-current=true]{color:var(--ink);border-color:var(--rose)}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none} .ib:hover{background:var(--alt)}
 .ib svg,.btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border:1.5px solid var(--ink);border-radius:23px;font-weight:600;font-size:17px;line-height:1.15;background:transparent;white-space:nowrap}
 .btn:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .btn.main{background:var(--ink);color:var(--bg)} .btn.main:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 84%,var(--bg))}
 .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#svP{min-width:4.9em} #svN{min-width:11.4em} /* room for the longest label, so that the controls beside them stay put */
 .seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:23px;overflow:hidden}
 .seg button{min-height:41px;padding:7px 16px;font-weight:600;font-size:17px;line-height:1.15} .seg button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)} .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
@@ -147,18 +151,27 @@ footer{margin-top:clamp(60px,7vw,110px);background:var(--rose);color:var(--onros
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,calc(100vw - 28px));max-height:calc(100dvh - 40px);border-radius:6px} dialog::backdrop{background:rgba(20,12,24,.6)} dialog>div{padding:24px clamp(18px,4vw,34px) 32px} dialog dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 18px;margin-top:14px;line-height:1.45} dialog dt{font:italic 400 24px/1.2 var(--ser)} .hd{display:flex;justify-content:space-between;align-items:center}
 
 @media(max-width:900px){.open,.plate .cap,.two,.two.a,.quiz,.cols.c3{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){body{font-size:17px} .cols,.who{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:minmax(0,1fr)} .front{height:680px} .front .play{position:relative;right:auto;top:auto;justify-items:start;padding:16px var(--gut) 0} .front output{text-align:left;font-size:17px} .steps>li{padding-left:0;padding-top:46px} .steps>li::before{top:0} .plot{--ph:270px} .ex{height:440px} .nums{grid-template-columns:repeat(2,minmax(0,1fr))} .nums dd{font-size:26px} .open p{font-size:18px} dialog dl{grid-template-columns:70px minmax(0,1fr)}}
-@media print{nav.toc,.ctl,.zb,.front .play,.presets,.dots{display:none!important} .plate{break-inside:avoid;background:none} body{font-size:12pt}}
+@media(max-width:700px){body{font-size:17px} #p1 .ctl{column-gap:16px} .cols,.who{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:minmax(0,1fr)} .front{height:680px} .front .play{position:relative;right:auto;top:auto;justify-items:start;padding:16px var(--gut) 0} .front output{text-align:left;font-size:17px} .steps>li{padding-left:0;padding-top:46px} .steps>li::before{top:0} .plot{--ph:270px} .ex{height:440px} .nums{grid-template-columns:repeat(2,minmax(0,1fr))} .nums dd{font-size:26px} .open p{font-size:18px} dialog dl{grid-template-columns:70px minmax(0,1fr)}}
+@media print{nav.toc,.home,.ctl,.zb,.front .play,.presets,.dots{display:none!important} .plate{break-inside:avoid;background:none} body{font-size:12pt}}
 </style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>
 <header class="front"><canvas id="hero" aria-hidden="true"></canvas><svg id="heroS" aria-hidden="true"></svg>
+  <a class="home" href="/" title="Back to the homepage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a>
   <div class="t"><h1>The secret rhythm of primes</h1><p>How a simple sieve became an infinite product, how Riemann turned it into a question about complex zeros, and what those zeros tell us about the primes.</p></div>
   <div class="play"><button class="btn" id="hp"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg><span>Play the zeros</span></button><output id="ho"></output></div>
 </header>
 <div class="w leg"><p><b>Frontispiece.</b> Riemann’s zeta function, computed just now by your browser. The horizontal line is the critical line, Re(s) = ½, with height running to the right. Colour shows the direction of the value ζ(s) as a compass would. At a zero every colour meets: the white dots mark them. The strip is stretched vertically.</p></div>
-<nav class="toc" aria-label="Contents"><div class="w"><ol><li><a href="#origins">Origins</a></li><li><a href="#count">Counting</a></li><li><a href="#euler">Euler</a></li><li><a href="#zeros">Zeros</a></li><li><a href="#explicit">Explicit formula</a></li><li><a href="#algorithms">Algorithms</a></li><li><a href="#status">In 2026</a></li><li><a href="#quiz">Quiz</a></li><li><a href="#sources">Sources</a></li></ol>
+<nav class="toc" aria-label="Contents"><div class="w"><a class="ib" href="/" aria-label="Back to the homepage" title="Back to the homepage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg></a><ol><li><a href="#origins">Origins</a></li><li><a href="#count">Counting</a></li><li><a href="#euler">Euler</a></li><li><a href="#zeros">Zeros</a></li><li><a href="#explicit">Explicit formula</a></li><li><a href="#algorithms">Algorithms</a></li><li><a href="#status">In 2026</a></li><li><a href="#quiz">Quiz</a></li><li><a href="#sources">Sources</a></li></ol>
   <button class="ib" id="sym" aria-label="Table of symbols" title="Table of symbols"><svg viewBox="0 0 24 24"><path d="M17 5H7l5.500 7L7 19h10"/></svg></button>
   <button class="ib" id="theme" aria-label="Switch between light and dark" title="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg></button></div></nav>
 
@@ -172,7 +185,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,
 </div>
 <div class="plate" style="--h:55" id="p1"><div class="w"><div class="cap"><h3><i>Plate 1</i>The sieve of Eratosthenes</h3><p>Keep the current prime, then strike out its larger multiples. Once you pass the square root of the last number, whatever is left above 1 is prime.</p></div>
   <div class="sheet"><div class="ctl"><button class="btn main" id="svP">Play</button><button class="btn" id="svN">Strike multiples of 2</button><button class="btn" id="svR">Start again</button><label>Up to <select id="svS"><option value="10">100</option><option value="20">400</option><option value="32">1,024</option><option value="50">2,500</option></select></label><label><input type="checkbox" id="svQ">Sound</label></div>
-  <div class="two a"><div id="sv"><canvas id="svC" role="img" aria-label="Grid of integers being sieved"></canvas></div><div><p class="say" id="svT" role="status"></p><div class="sw" id="svL"></div><p class="foot">Each number keeps the colour of its smallest prime factor, the one that struck it out. Point at a number to factor it.</p></div></div></div></div></div>
+  <div class="two a"><div id="sv"><canvas id="svC" role="img" aria-label="Grid of integers being sieved"></canvas></div><div><p class="say" id="svT" role="status"></p><div class="sw" id="svL"></div><p class="foot">Each number keeps the colour of its smallest prime factor, the one that struck it out. Point at a number to factor it. With sound on, each prime also has its own note: 2 is the lowest, and you hear it whenever a new number goes.</p></div></div></div></div></div>
 </section>
 
 <!-- ================================ Counting ================================ -->
@@ -345,7 +358,7 @@ function box(cv){ const r = cv.getBoundingClientRect(), d = Math.min(2, devicePi
 const css = v => getComputedStyle(root).getPropertyValue(v).trim();
 
 /* Sound: one small synthesizer for the zeros, the primes and the sieve. */
-let AC, bus; const audio = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); bus = AC.createGain(); bus.gain.value = .5; const c = AC.createDynamicsCompressor(); bus.connect(c); c.connect(AC.destination); } if (AC.state === "suspended") AC.resume(); return AC; };
+let AC, bus; const audio = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); bus = AC.createGain(); bus.gain.value = .5; const c = AC.createDynamicsCompressor(); bus.connect(c); c.connect(AC.destination); } if (AC.state !== "running") AC.resume(); return AC; };
 function pluck(f, v = .3, len = .9, type = "triangle"){ const a = audio(), t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .05); }
 
 /* =============================== Colour of zeta ===============================
@@ -410,9 +423,13 @@ const sSay = t => $("#svT").textContent = t;
 function sStop(){ clearInterval(sRun); sRun = null; $("#svP").textContent = "Play"; }
 function sReset(){ sStop(); sK = sM = 0; sieve(); sSay(`${nf(sLast() - 1)} candidates. The number 1 is not prime.`); }
 function sEnd(p){ sK++; sM = 0; const d = sK >= sP().length; sSay(d ? `Done after ${p}, because the next prime squared is past ${nf(sLast())}. ${nf(cnt[sLast()])} primes remain.` : `Multiples of ${p} are gone. ${nf(sLeft())} candidates remain.`); }
-$("#svN").onclick = () => { sStop(); const p = sP()[sK]; if (!p) return; sEnd(p); sieve(); };
+/* Every prime has its own note on a pentatonic scale, 2 the lowest. It sounds when a step strikes at least one number that was still standing; large grids move several multiples at a time, so the whole step counts. Higher notes are quieter, to sound equally loud. */
+const sNote = p => { const i = primes.indexOf(p), f = 261.63 * 2 ** ((i / 5 | 0) + [0, 2, 4, 7, 9][i % 5] / 12); pluck(f, .34 * (261.63 / f) ** .4, .2); };
+const sSound = (p, from, to) => { if (!$("#svQ").checked) return; for (let n = from + p; n <= Math.min(to, sLast()); n += p) if (spf(n) === p) return sNote(p); };
+$("#svQ").onchange = e => { if (e.target.checked) { audio(); if (!sRun) sNote(sP()[sK] || 2); } };
+$("#svN").onclick = () => { sStop(); const p = sP()[sK]; if (!p) return; sSound(p, sM || p, sLast()); sEnd(p); sieve(); };
 $("#svR").onclick = sReset; $("#svS").onchange = e => { sN = +e.target.value; sReset(); };
-$("#svP").onclick = () => { if (sRun) return sStop(); if (sK >= sP().length) sReset(); if ($("#svQ").checked) audio(); $("#svP").textContent = "Pause"; let k = 0; sRun = setInterval(() => { const p = sP()[sK]; if (!p) return sStop(); const jump = Math.max(1, Math.round(sN * sN / p / 60)); sM = sM ? sM + p * jump : 2 * p; if (sM > sLast()) { sEnd(p); if (sK >= sP().length) sStop(); } else { sSay(`Striking multiples of ${p}: ${nf(sM)}`); if ($("#svQ").checked && spf(sM) === p) pluck(150 + 1500 / p, .16, .16); } sieve(); }, sN > 20 ? 55 : 75); };
+$("#svP").onclick = () => { if (sRun) return sStop(); if (sK >= sP().length) sReset(); if ($("#svQ").checked) audio(); $("#svP").textContent = "Pause"; sRun = setInterval(() => { const p = sP()[sK]; if (!p) return sStop(); const jump = Math.max(1, Math.round(sN * sN / p / 60)), from = sM || p; sM = sM ? sM + p * jump : 2 * p; sSound(p, from, sM); if (sM > sLast()) { sEnd(p); if (sK >= sP().length) sStop(); } else { sSay(`Striking multiples of ${p}: ${nf(sM)}`); } sieve(); }, sN > 20 ? 55 : 75); };
 const sAt = e => { const r = $("#svC").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * sN | 0, y = (e.clientY - r.top) / r.height * sN | 0; return x < sN && y < sN && x >= 0 && y >= 0 ? y * sN + x + 1 : 0; };
 $("#svC").onpointermove = e => { if (sRun) return; const n = sAt(e); if (!n || n === sieve.h) return; sieve.h = n; sieve(n); sSay(n === 1 ? "1 has no prime factors." : fText(n)); }; $("#svC").onpointerleave = () => { if (!sRun) { sieve.h = 0; sieve(); } };
 const fText = n => { const f = factor(n); if (f.length === 1) return `${nf(n)} is prime.`; const c = {}; f.forEach(p => c[p] = (c[p] || 0) + 1); return `${nf(n)} = ${Object.entries(c).map(([p, k]) => p + (k > 1 ? sup(k) : "")).join(" · ")}`; };
@@ -559,7 +576,7 @@ const qs = () => { try { localStorage.setItem("primes2.quiz", JSON.stringify(qa)
 /* ================================= Page ================================= */
 $("#sym").onclick = () => $("#symD").showModal(); $("#symD").addEventListener("click", e => { if (e.target.id === "symD" || e.target.closest(".ib")) $("#symD").close(); });
 $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("primes2.theme", root.dataset.theme); } catch(e){} seen.forEach(again); };
-const tl = $$(".toc a"), spy = () => { let c = null; for (const a of tl) { const r = $(a.getAttribute("href")).getBoundingClientRect(); if (r.top < innerHeight * .35) c = a; } tl.forEach(a => { const on = a === c; if (on !== (a.getAttribute("aria-current") === "true")) { on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); if (on) { const o = a.closest("ol"); o.scrollTo({left:a.parentNode.offsetLeft - o.offsetLeft - 40, behavior:still ? "auto" : "smooth"}); } } }); }; addEventListener("scroll", spy, {passive:true}); spy();
+const tl = $$(".toc li a"), spy = () => { let c = null; for (const a of tl) { const r = $(a.getAttribute("href")).getBoundingClientRect(); if (r.top < innerHeight * .35) c = a; } tl.forEach(a => { const on = a === c; if (on !== (a.getAttribute("aria-current") === "true")) { on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); if (on) { const o = a.closest("ol"); o.scrollTo({left:a.parentNode.offsetLeft - o.offsetLeft - 40, behavior:still ? "auto" : "smooth"}); } } }); }; addEventListener("scroll", spy, {passive:true}); spy();
 hero(); document.fonts && document.fonts.ready.then(() => again("p1"));
 /* The zeros, found by sign changes, then everything that needs them. */
 setTimeout(() => { G = findZeros(10, 68); heroS(); setTimeout(() => { G = G.concat(findZeros(68, 396)); $$(".plate").forEach(p => eye.observe(p)); }, 30); }, 30);

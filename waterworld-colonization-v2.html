@@ -49,6 +49,8 @@
 
   /* ---------- log ---------- */
   #log{top:var(--gap);left:var(--gap);width:232px;padding:12px 15px 9px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin}
+  .home{display:flex;align-items:center;gap:6px;width:fit-content;margin:-5px 0 3px -7px;padding:4px 7px;border-radius:7px;color:var(--ink-2);text-decoration:none}
+  .home:hover{color:var(--ink);background:var(--fill)} .home svg.i{width:15px;height:15px}
   #log h1{font-family:var(--serif);font-weight:500;font-size:18.5px;line-height:1.15;white-space:nowrap}
   #log .big{display:flex;gap:16px;margin-top:9px}
   #log .big div:first-child{flex:1.25} #log .big div{flex:1;white-space:nowrap}
@@ -248,6 +250,7 @@
 <canvas id="over" tabindex="0" aria-label="The globe. Drag to turn it, scroll to zoom, click a region to colour it."></canvas>
 
 <section id="log" class="card" aria-label="Ship's log">
+  <a class="home" href="/" title="Back to the homepage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a>
   <h1>Waterworld colonization</h1>
   <div class="big">
     <div><b id="sF">2</b><span>regions + ocean</span></div>
