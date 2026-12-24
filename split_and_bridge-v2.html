@@ -112,9 +112,7 @@
   #shapes button:hover{border-color:var(--line-2);background:var(--fill)}
   #shapes canvas{width:66px;height:66px;display:block}
   #shapes span{min-height:2.4em;display:grid;place-items:center;text-align:center}
-  .nums{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
-  .nums label,.field{display:grid;gap:4px;color:var(--ink-2);min-width:0}
-  input[type=number],select{width:100%;height:36px;border:1px solid var(--line-2);border-radius:9px;background:var(--raise);padding:0 10px;color:var(--ink);font-variant-numeric:tabular-nums}
+  select{width:100%;height:36px;border:1px solid var(--line-2);border-radius:9px;background:var(--raise);padding:0 10px;color:var(--ink);font-variant-numeric:tabular-nums}
   .pick{display:grid;gap:2px}
   .pick label{display:grid;grid-template-columns:auto 1fr;gap:0 9px;align-items:baseline;padding:5px 0;cursor:pointer}
   .pick small{grid-column:2;color:var(--ink-2);font-size:12.5px}
@@ -183,7 +181,7 @@
 </head>
 <body data-theme="film">
 <main id="stage">
-  <canvas id="cv" tabindex="0" aria-label="The map. Use Bridge by number in the Build tab to work without a pointer."></canvas>
+  <canvas id="cv" tabindex="0" aria-label="The map. Press A to add a wall, G to let it grow."></canvas>
   <header id="head"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><h1>Split &amp; Bridge</h1><div id="counts"></div></header>
   <div id="top">
     <button class="ib" id="undo" aria-label="Undo" title="Undo (Cmd or Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
@@ -226,8 +224,6 @@
 
   <div class="pane" id="t-build" role="tabpanel">
     <section><h2>Start from</h2><p>Each map is built in front of you, wall by wall, from the double bubble.</p><div id="shapes"></div></section>
-    <section><h2>Bridge by number</h2><p>Type two edge numbers. Use the same one twice to add a double edge.</p>
-      <form class="nums" id="byNumber"><label>Edge 1<input type="number" id="edgeA" min="0" step="1" autocomplete="off" required></label><label>Edge 2<input type="number" id="edgeB" min="0" step="1" autocomplete="off" required></label><button class="btn main">Bridge</button></form></section>
     <section><h2>Grow</h2>
       <div class="pick" id="rule" role="radiogroup" aria-label="Where new walls go">
         <label><input type="radio" name="rule" value="even">Even cells<small>Halve the large cells first.</small></label>
@@ -235,7 +231,7 @@
         <label><input type="radio" name="rule" value="any">Anywhere<small>Any two edges of any cell.</small></label>
       </div>
       <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1"></div>
-      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="300" step="10"></div>
+      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10"></div>
       <div class="row"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div></section>
   </div>
 
@@ -823,11 +819,15 @@ class Recipe {
   next(m) {                              // add the next wall to m
     const s = this.steps[this.i++], to = this.to, set = (a, b) => { to[a] = b; to[a ^ 1] = b ^ 1; }, frac = (d, t) => d & 1 ? 1 - t : t;
     const A = to[s.A], B = to[s.B]; let r;
+    const wall = (a, p, b, q, open) => {   // if the wall would cross another as things stand, shift its ends a little
+      for (const [i, j] of [[0, 0], [.12, -.12], [-.12, .12], [.2, .2], [-.2, -.2]]) { const c = m.clone(), l = [a, clamp(p + i, .08, .92), b, clamp(q + j, .08, .92), open]; c.bridge(...l); if (!findCrossing(c)) return m.bridge(...l); }
+      return m.bridge(a, p, b, q, open);
+    };
     if (s.same === 2) {
-      r = m.bridge(A, frac(A, s.t1), A, frac(A, s.t2), s.open === undefined ? undefined : 1 - s.open);
+      r = wall(A, frac(A, s.t1), A, frac(A, s.t2), s.open === undefined ? undefined : 1 - s.open);
       set(s.inB, r.inA); set(s.outB, r.outA); set(s.outA, r.outB); set(s.x, 2 * r.edge + 1);
     } else {
-      r = m.bridge(A, frac(A, s.t1), B, frac(B, s.t2), s.open);
+      r = wall(A, frac(A, s.t1), B, frac(B, s.t2), s.open);
       set(s.inA, r.inA); set(s.outA, r.outA); set(s.inB, r.inB); set(s.outB, r.outB); set(s.x, 2 * r.edge);
     }
     return r;
@@ -860,18 +860,20 @@ function drawFresh(target, tries = 4) {  // the whole film at once, without show
    Edges are films under tension, cells are bubbles that want a certain area. A cubic plane map is exactly the
    shape of a flat soap foam, so letting it settle draws it.
    ===================================================================== */
+const SWAY = { pull: 105, drag: 3.6 };      // a swing takes about 0.6 seconds, and each one is about a third as wide as the one before
 class Foam {
   constructor() { this.opt = { tension: 1, pressure: 5, bySides: 1 }; this.heat = 1; this.cap = 1; this.age = 0; this.pins = new Map(); }
   stir(age = 0) { this.age = Math.min(this.age, age); this.heat = 1; }
   load(m, keep) {
-    const old = keep && this.vel;
+    const old = keep && this.vel, sway = keep && this.sway && { ...this.sway, X0: this.X, Y0: this.Y, vi: this.vi, ei: this.ei, rows: new Map(this.m.E.map((e, i) => [e, this.rows[i]])) };
     this.m = m; const idx = this.vi = []; let n = 0;
     for (const v of m.V) idx[v] = n++;
     this.ei = []; for (const e of m.E) { this.ei[e] = n; n += m.pts[e].length / 2; }
     this.n = n; const mk = () => new Float64Array(n);
     this.X = mk(); this.Y = mk(); this.VX = mk(); this.VY = mk(); this.FX = mk(); this.FY = mk(); this.GX = mk(); this.GY = mk(); this.W = mk(); this.BX = mk(); this.BY = mk();
-    this.head = new Int32Array(8192); this.link = new Int32Array(n); this.own = new Int32Array(n); this.pos = mk();
-    this.pull(); this.vel = true;
+    let slots = 8192; while (slots < 3 * n) slots *= 2; this.slots = slots - 1;      // hash tables big enough that points seldom share a slot
+    this.head = new Int32Array(slots); this.link = new Int32Array(n); this.own = new Int32Array(n); this.pos = mk(); this.CX = new Int32Array(n); this.CY = new Int32Array(n);
+    this.pull(); if (!keep) this.sway = null; if (sway) this.sway = this.carry(sway); this.vel = true;
     this.fi = []; m.F.forEach((f, i) => this.fi[f] = i);
     this.P = new Float64Array(m.F.length); this.A = new Float64Array(m.F.length);
     this.rows = m.E.map(e => ({ a: idx[m.org[2 * e]], b: idx[m.org[2 * e + 1]], s: this.ei[e], k: m.pts[e].length / 2, l: this.fi[m.face[2 * e]], r: this.fi[m.face[2 * e + 1]], T: 0 }));
@@ -879,7 +881,37 @@ class Foam {
     return this;
   }
   pull() { const m = this.m; for (const v of m.V) { this.X[this.vi[v]] = m.x[v]; this.Y[this.vi[v]] = m.y[v]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { this.X[s + i / 2] = p[i]; this.Y[s + i / 2] = p[i + 1]; } } }
-  push() { const m = this.m; for (const v of m.V) { m.x[v] = this.X[this.vi[v]]; m.y[v] = this.Y[this.vi[v]]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { p[i] = this.X[s + i / 2]; p[i + 1] = this.Y[s + i / 2]; } } }
+  push(X = this.X, Y = this.Y) { const m = this.m; for (const v of m.V) { m.x[v] = X[this.vi[v]]; m.y[v] = Y[this.vi[v]]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { p[i] = X[s + i / 2]; p[i + 1] = Y[s + i / 2]; } } }
+
+  /* ---- the sway ----
+     The foam finds its rest quickly and without a wobble, because that is the safe way to get there. What is on screen
+     follows it on springs, in real time: it starts late, runs past and swings back, on any map and on any screen. */
+  loosen() { this.sway = { X: this.X.slice(), Y: this.Y.slice(), VX: new Float64Array(this.n), VY: new Float64Array(this.n) }; }
+  carry(s) {                             // the same sway after some films have been given more or fewer points
+    const { X, Y, n, m } = this, q = { X: X.slice(), Y: Y.slice(), VX: new Float64Array(n), VY: new Float64Array(n) };
+    const put = (i, a, b, t) => { const mix = l => l[a] + (l[b] - l[a]) * t; q.X[i] += mix(s.X) - mix(s.X0); q.Y[i] += mix(s.Y) - mix(s.Y0); q.VX[i] = mix(s.VX); q.VY[i] = mix(s.VY); };
+    for (const v of m.V) put(this.vi[v], s.vi[v], s.vi[v], 0);
+    for (const e of m.E) { const r = s.rows.get(e), k = m.pts[e].length / 2, at = i => i === 0 ? r.a : i > r.k ? r.b : r.s + i - 1; for (let i = 1; i <= k; i++) { const u = i * (r.k + 1) / (k + 1), f = Math.min(r.k, Math.floor(u)); put(this.ei[e] + i - 1, at(f), at(f + 1), u - f); } }
+    return q;
+  }
+  swing(dt) {                            // dt in seconds; false once it has come to rest
+    const s = this.sway, { X, Y, n } = this, k = SWAY.pull, c = SWAY.drag, steps = Math.max(1, Math.ceil(dt * 240)), h = dt / steps; let far = 0;
+    for (let i = 0; i < n; i++) {
+      let x = s.X[i] - X[i], y = s.Y[i] - Y[i], u = s.VX[i], v = s.VY[i];
+      for (let j = 0; j < steps; j++) { u -= (k * x + c * u) * h; v -= (k * y + c * v) * h; x += u * h; y += v * h; }
+      s.X[i] = X[i] + x; s.Y[i] = Y[i] + y; s.VX[i] = u; s.VY[i] = v; far = Math.max(far, Math.abs(x), Math.abs(y), .1 * Math.abs(u), .1 * Math.abs(v));
+    }
+    if (far < .002) { this.sway = null; this.push(); return false; }
+    const keep = [X, Y]; this.X = s.X; this.Y = s.Y;      // films that would cross on the way are drawn nearer to where the foam has them
+    let clear = false;
+    for (let pass = 0; pass < 10; pass++) {
+      const list = []; if (!this.tangled(list)) { clear = true; break; } const near = new Set(list); if (!near.size) break;
+      for (let ring = 0; ring < 2; ring++) { const seen = new Set(near); for (const r of this.rows) for (let q = 0, i = r.a; q <= r.k; q++) { const j = q === r.k ? r.b : r.s + q; if (seen.has(i) !== seen.has(j)) { near.add(i); near.add(j); } i = j; } }
+      for (const i of near) { s.X[i] = X[i] + .5 * (s.X[i] - X[i]); s.Y[i] = Y[i] + .5 * (s.Y[i] - Y[i]); s.VX[i] *= .5; s.VY[i] *= .5; }
+    }
+    [this.X, this.Y] = keep; if (!clear) { s.X.set(X); s.Y.set(Y); s.VX.fill(0); s.VY.fill(0); }
+    this.push(s.X, s.Y); return true;
+  }
   step(dt = .16) {
     const { X, Y, VX, VY, FX, FY, P, A, m, rows, opt } = this, n = this.n, out = this.fi[m.outer];
     FX.fill(0); FY.fill(0); A.fill(0);
@@ -928,16 +960,27 @@ class Foam {
     heat *= cool / dt;
     this.heat = heat;
   }
-  /* k steps, then look for crossings. If two films got through each other, go back and creep forward instead:
+  /* k steps, then look for crossings. Where two films got through each other, only the points around that place go back,
+     and the rest of the foam moves on. If that is not enough, everything goes back and creeps forward instead:
      whatever happens, what is on screen is a plane drawing. */
   advance(k = 4) {
     const X = this.X.slice(), Y = this.Y.slice(); if (this.cap < 1) k = 1;
     for (let i = 0; i < k; i++) this.step();
-    if (this.tangled()) { this.X.set(X); this.Y.set(Y); this.VX.fill(0); this.VY.fill(0); this.cap = Math.max(this.cap * .3, 1e-4); this.heat = 1; return false; }
+    if (!this.untangle(X, Y)) { this.X.set(X); this.Y.set(Y); this.VX.fill(0); this.VY.fill(0); this.cap = Math.max(this.cap * .3, 1e-4); this.heat = 1; return false; }
     this.cap = Math.min(1, this.cap * 1.3);
     return true;
   }
-  tangled() {
+  untangle(X, Y) {                       // take the crossing points back to X, Y until nothing crosses
+    const held = new Set();
+    for (let pass = 0, list = []; this.tangled(list); list = []) {
+      if (++pass > 8 || !list.length) return false; const more = new Set(list), was = held.size;
+      for (const r of this.rows) for (let k = 0, i = r.a; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; if (list.includes(i) || list.includes(j)) { more.add(i); more.add(j); } i = j; }
+      for (const i of more) { held.add(i); this.X[i] = X[i]; this.Y[i] = Y[i]; this.VX[i] = this.VY[i] = 0; }
+      if (held.size === was) return false;
+    }
+    return true;
+  }
+  tangled(list) {                        // is there a crossing? with a list: put the points of all crossings in it
     const { X, Y, rows } = this; let ns = 0, size = 0; for (const r of rows) ns += r.k + 1;
     const I = new Int32Array(ns), J = new Int32Array(ns); let s = 0;
     for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; I[s] = i; J[s++] = j; size += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; } }
@@ -947,22 +990,22 @@ class Foam {
       const ax = X[I[s]], ay = Y[I[s]], bx = X[J[s]], by = Y[J[s]];
       const x0 = Math.floor(Math.min(ax, bx) / g), x1 = Math.floor(Math.max(ax, bx) / g), y0 = Math.floor(Math.min(ay, by) / g), y1 = Math.floor(Math.max(ay, by) / g);
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-        const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 8191;
+        const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & this.slots;
         for (let c = head[h]; c >= 0; c = cl[c]) {
           const t = cs[c]; if (I[t] === I[s] || I[t] === J[s] || J[t] === I[s] || J[t] === J[s]) continue;
-          if (crosses(ax, ay, bx, by, X[I[t]], Y[I[t]], X[J[t]], Y[J[t]])) return true;
+          if (crosses(ax, ay, bx, by, X[I[t]], Y[I[t]], X[J[t]], Y[J[t]])) { if (!list) return true; list.push(I[s], J[s], I[t], J[t]); }
         }
         cs.push(s); cl.push(head[h]); head[h] = cs.length - 1;
       }
     }
-    return false;
+    return !!list && list.length > 0;
   }
   contacts() {                           // films of the same bubble must not pass through each other
-    const { X, Y, FX, FY, n, rows, head, link, own, pos } = this, R = .46, k = 9, nv = this.m.V.length;
+    const { X, Y, FX, FY, CX, CY, n, rows, head, link, own, pos, slots } = this, R = .46, k = 9, nv = this.m.V.length;
     rows.forEach((r, q) => { for (let i = 0; i < r.k; i++) { own[r.s + i] = q; pos[r.s + i] = (i + 1) * r.len / (r.k + 1); } });
     head.fill(-1);
-    const slot = (x, y) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 8191;
-    for (let i = nv; i < n; i++) { const c = slot(Math.floor(X[i] / R), Math.floor(Y[i] / R)); link[i] = head[c]; head[c] = i; }
+    const slot = (x, y) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & slots;
+    for (let i = nv; i < n; i++) { const c = slot(CX[i] = Math.floor(X[i] / R), CY[i] = Math.floor(Y[i] / R)); link[i] = head[c]; head[c] = i; }
     const push = (i, a, p, b, u, v, q0, gap) => {        // point i of film a, piece u-v of film b
       const ex = X[v] - X[u], ey = Y[v] - Y[u], L = ex * ex + ey * ey || 1e-12, t = ((X[i] - X[u]) * ex + (Y[i] - Y[u]) * ey) / L;
       if (t < 0 || t >= 1) return;
@@ -980,9 +1023,9 @@ class Foam {
       FX[i] += gx; FY[i] += gy; FX[u] -= gx * (1 - t); FY[u] -= gy * (1 - t); FX[v] -= gx * t; FY[v] -= gy * t;
     };
     for (let i = nv; i < n; i++) {
-      const gx = Math.floor(X[i] / R), gy = Math.floor(Y[i] / R), a = rows[own[i]];
+      const gx = CX[i], gy = CY[i], a = rows[own[i]];
       for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let j = head[slot(gx + u, gy + v)]; j >= 0; j = link[j]) {
-        if (j === i || Math.floor(X[j] / R) !== gx + u || Math.floor(Y[j] / R) !== gy + v) continue;
+        if (j === i || CX[j] !== gx + u || CY[j] !== gy + v) continue;
         const b = rows[own[j]], gap = b.len / (b.k + 1), last = j === b.s + b.k - 1;
         if (!(a === b && (j === i - 1))) push(i, a, pos[i], b, j, last ? b.b : j + 1, pos[j], gap);
         if (j === b.s) push(i, a, pos[i], b, b.a, j, 0, gap);
@@ -1187,6 +1230,7 @@ const TAIT = ['', '#ff6a55', '#ffd34a', '#59a8ff'], TAIT_NAMES = ['', 'red', 'ye
 const SIDES = { 2: '#f6d98a', 3: '#efb865', 4: '#e2904f', 5: '#c9705f', 6: '#8f8b9b', 7: '#6f90b8', 8: '#527bb5', 9: '#435fa6', 10: '#3f4a8f' };
 const sidesHex = n => SIDES[clamp(n, 2, 10)];
 const DEFAULT_LOOK = { dots: true, vnum: false, enum: false, fnum: false, dual: false, wall: 1, dot: 1, text: 1, settle: true, pressure: 5, bySides: 1 };
+const MOST = 1000, ROOM = 1200, SMALL = 300;      // cells: where growth stops, what a map may have, and what can be drawn again in one go
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('split-and-bridge-v2:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('split-and-bridge-v2:' + k, JSON.stringify(v)); } catch { /* private window or full: the page works without it */ } } };
 const saved = store.get('look') || {};
 const look = { ...DEFAULT_LOOK, ...saved.look };
@@ -1201,7 +1245,7 @@ let hist = [], cur = -1;                 // {snap, kind, label}
 let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
 let builder = null, morph = null, growing = false, growAt = 0, replayAt = 0;
-let zoomed = false;
+let zoomed = false, lastFrame = 0;
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
 
 /* ---- snapshots: compact, because the history can hold hundreds ---- */
@@ -1220,7 +1264,7 @@ function shelve() { if (cur >= 0 && !builder) { keep(); before = { hist, cur }; 
 function commit(kind, label) {           // the map has changed: remember it
   after = null;
   hist = hist.slice(0, cur + 1); hist.push({ snap: pack(m), kind, label });
-  if (hist.length > 600) hist.splice(1, hist.length - 600);
+  if (hist.length > ROOM + 200) hist.splice(1, hist.length - ROOM - 200);
   cur = hist.length - 1; changed();
 }
 const keep = () => { if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
@@ -1263,10 +1307,12 @@ const paletteHex = c => (ui.custom || PALETTES[ui.palette].hex)[c];
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgbHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 
-function reload(stir = 0) {              // hand the map to the foam after its walls have changed
-  foam.load(m); foam.remesh(true); foam.age = stir; stuck = 0;
-  if (foam.tangled()) redraw();
+function reload(loose) {                 // hand the map to the foam after its walls have changed
+  foam.load(m); foam.remesh(true); foam.age = 0; stuck = 0;
+  if (foam.tangled()) redraw(); else if (loose) loosen();
 }
+function loosen() { if (look.settle && !still.matches) foam.loosen(); }      // from here on it settles with a swing
+function steady() { if (foam.sway) { foam.sway = null; foam.pull(); } }      // a hand takes hold of what is on screen
 function redraw() {                      // draw the whole map again from its recipe and glide there
   const r = redrawn(m); if (!r) return false;
   startMorph(r); return true;
@@ -1302,10 +1348,13 @@ function kempeNote(log) {
   return log.switches === 1 && log.pair ? ` Its neighbors used all four colors, so a chain of ${plural(log.cells, 'cell')} swapped ${colorName(log.pair[0])} and ${colorName(log.pair[1])}.` : ` Its neighbors used all four colors, so it took ${log.switches} Kempe switches.`;
 }
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function fits(wall) { const c = m.clone(); c.bridge(...wall); return !findCrossing(c); }      // could this wall be drawn as things stand?
 function build(dA, sA, dB, sB, quiet) {
+  if (m.F.length >= ROOM) { say(`${ROOM} cells is as far as this page goes.`); return null; }
+  if (m.F.length > SMALL && !fits([dA, sA, dB, sB])) { say('There is no room to draw this wall. Try two other edges.'); return null; }
   keep(); morph = null;
   const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), log = paintNew(r), [p, q] = r.sizes;
-  reload(); commit('bridge', same ? `Doubled edge ${dA >> 1}` : `Bridged edges ${dA >> 1} and ${dB >> 1}`);
+  reload(!growing); commit('bridge', same ? `Doubled edge ${dA >> 1}` : `Bridged edges ${dA >> 1} and ${dB >> 1}`);
   if (!quiet) say((same ? `Edge ${dA >> 1} is now double, with a two-sided cell inside.` : `The ${old}-sided cell is now ${p} and ${q}.`) + kempeNote(log));
   return r;
 }
@@ -1313,7 +1362,7 @@ function removeEdge(e) {
   const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
   keep(); morph = null; const r = m.remove(e), nb = m.neighbors(r.kept); let log = null;
   if (nb.some(g => m.color[g] === m.color[r.kept])) log = colorCell(m, r.kept) || colorAll(m);
-  reload(); commit('remove', `Removed edge ${e}`); say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
+  reload(true); commit('remove', `Removed edge ${e}`); say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
   return true;
 }
 function commonCell(a, b, prefer) {      // darts of edges a and b that look into the same cell
@@ -1337,8 +1386,9 @@ function chooseWall() {
   return best;
 }
 function growOne(quiet) {
-  if (builder || m.F.length >= 300) { if (!quiet) say('300 cells is as far as this page goes.'); return false; }
-  letGo(); build(...chooseWall(), quiet); return true;
+  if (builder || m.F.length >= MOST) { if (!quiet) say(MOST + ' cells is as far as this page grows a map.'); return false; }
+  letGo(); let wall = chooseWall(); for (let i = 0; i < 12 && !fits(wall); i++) wall = chooseWall();
+  return !!build(...wall, quiet);
 }
 function setGrowing(on) {
   if (on && builder) return; if (on && m.F.length >= ui.stop) { say(`This map already has ${m.F.length} cells. Raise “Stop at” to go on.`); on = false; }
@@ -1371,7 +1421,7 @@ function finishBuilder() {
   keep(); changed(); say(note || (recipe.steps.length ? `${name}: ${m.V.length} vertices, ${m.F.length} cells.` : 'Two vertices, three edges, three cells: where every map begins.'), note ? 9000 : undefined);
 }
 function turnOut(f) {                    // the same map on the sphere, seen from inside another cell
-  if (f === m.outer) return; const t = m.clone(); t.outer = f; const r = redrawn(t); if (!r) { say('This cell could not be turned outside.'); return; }
+  if (f === m.outer) return; if (m.F.length > SMALL) { say(`Only maps up to ${SMALL} cells can be turned.`); return; } const t = m.clone(); t.outer = f; const r = redrawn(t); if (!r) { say('This cell could not be turned outside.'); return; }
   keep(); hist = hist.slice(0, cur + 1); hist.push({ snap: pack(r), kind: 'turn', label: 'Turned the map' }); cur = hist.length - 1; view.fit = true;
   startMorph(r); changed(); say('Same map, seen from another cell. On a sphere no cell is special.');
 }
@@ -1439,7 +1489,7 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   c.textAlign = 'center'; c.textBaseline = 'middle'; const font = px => { c.font = `600 ${px * look.text * size}px "Avenir Next","Segoe UI",system-ui,sans-serif`; };
   const word = (s, x, y) => { c.lineWidth = 3.4 * size; c.strokeStyle = th.halo; c.strokeText(s, x, y + .5); c.fillStyle = th.text; c.fillText(s, x, y + .5); };
   if (look.fnum && !o.bare) { font(clamp(v.k * .2, 10, 19)); for (const f of map.F) if (f !== map.outer) { const l = map.F.length < 130 ? labelSpot(map.outline(f)) : polyCentroid(map.outline(f)); word(map.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y); } }
-  if ((look.enum || o.enum) && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
+  if (look.enum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
   if (look.vnum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const u of map.V) word(u, map.x[u] * v.k + v.x, map.y[u] * v.k + v.y - 12 * look.text * size); }
 }
 const deep = q => mix(turnHue(q, -8), [14, 8, 40], ui.theme === 'film' ? .24 : .1);
@@ -1462,7 +1512,7 @@ function drawStage(now) {
   const g = ctx.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, Math.hypot(W, H) * .62); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const kc = ui.tool === 'kempe' && ui.kempe === 'cells', ke = ui.tool === 'kempe' && ui.kempe === 'edges', live = kc ? new Set(ui.pair) : null;
   let dim = null; if (mark) dim = f => m.sides[f] !== mark; else if (kc) dim = chainHover ? f => !chainHover.has(f) : f => !live.has(m.color[f]); else if (pick && pick.cells) dim = f => !pick.cells.includes(f);
-  paint(ctx, m, view, { rgb: f => rgb[f] || wantedRgb(m, f), dim, tait: ui.tait || ke, dimEdge: ke ? k => ui.pairE.includes(k) : null, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, enum: document.activeElement === $('edgeA') || document.activeElement === $('edgeB'),
+  paint(ctx, m, view, { rgb: f => rgb[f] || wantedRgb(m, f), dim, tait: ui.tait || ke, dimEdge: ke ? k => ui.pairE.includes(k) : null, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
       const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e]) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
@@ -1499,10 +1549,11 @@ function frame(now) {
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
   else if (look.settle || builder) {
     if (foam.heat > .004) {
-      const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
+      const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(foam.n > 7000 ? 2 : 4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
       if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
-      stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; redraw(); }
+      stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; if (m.F.length <= SMALL) redraw(); }
     }
+    if (foam.sway) { foam.swing(clamp((now - lastFrame) / 1000, .001, .05)); dirty = true; }
   }
   if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
@@ -1510,6 +1561,7 @@ function frame(now) {
   if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
   if (zoomed === view.fit) { zoomed = !view.fit; stage.classList.toggle('zoomed', zoomed); }
   if (dirty) { dirty = false; drawStage(now); }
+  lastFrame = now;
 }
 
 /* =====================================================================
@@ -1554,7 +1606,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 1 || e.button === 2) { drag = { kind: 'pan', px, py }; return; }
   const edge = nearestEdge(x, y, reach);
   if (ui.tool === 'bridge') { if (morph) return; if (pick) { aim(x, y, reach); drag = { kind: 'second' }; } else if (edge) { takeEdge(edge); drag = { kind: 'bridge' }; } else drag = { kind: 'pan', px, py }; }
-  else if (ui.tool === 'move') { const v = nearestVertex(x, y, reach + 3); if (v) drag = { kind: 'handle', v: v.v, to: [x, y] }; else if (edge) drag = { kind: 'handle', e: edge.e, s: clamp(edge.s, .1, .9), to: [x, y] }; else drag = { kind: 'pan', px, py }; if (drag.kind === 'handle') { morph = null; keep(); hover = null; } }
+  else if (ui.tool === 'move') { const v = nearestVertex(x, y, reach + 3); if (v) drag = { kind: 'handle', v: v.v, to: [x, y] }; else if (edge) drag = { kind: 'handle', e: edge.e, s: clamp(edge.s, .1, .9), to: [x, y] }; else drag = { kind: 'pan', px, py }; if (drag.kind === 'handle') { morph = null; steady(); keep(); hover = null; } }
   else drag = { kind: edge && ui.tool === 'remove' ? 'tap' : 'pan', px, py };
   cursor(); dirty = true;
 });
@@ -1584,7 +1636,7 @@ function up(e) {
   if (e.type === 'pointercancel') { letGo(); return; }
   if (d.kind === 'bridge') { if (moved) { if (!fire()) { letGo(); hint(); } } else { preview = null; dirty = true; } }
   else if (d.kind === 'second') { if (!fire()) { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h && h.e !== pick.e) { const t = $('say').textContent; takeEdge(h); say(t.includes('no cell') ? t : HINTS.bridge()); } else { letGo(); hint(); } } }
-  else if (d.kind === 'handle') { foam.pins.clear(); foam.stir(look.settle ? 0 : 1e6); foam.push(); keep(); changed(); }
+  else if (d.kind === 'handle') { foam.pins.clear(); foam.stir(look.settle ? 0 : 1e6); foam.push(); loosen(); keep(); changed(); }
   else if (!moved) {
     if (ui.tool === 'remove') { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h) removeEdge(h.e); }
     else if (ui.tool === 'kempe') { hoverAt(x, y, 26); if (chainHover) switchChain(); }
@@ -1722,7 +1774,7 @@ function syncLook() {
   for (const i of document.querySelectorAll('[data-look]')) { const k = i.dataset.look; if (i.type === 'checkbox') i.checked = look[k]; else { i.value = look[k]; i.previousElementSibling.textContent = SHOWN[k](look[k]); } }
   Object.assign(foam.opt, { pressure: look.pressure, bySides: look.bySides }); document.body.dataset.theme = ui.theme; radio($('theme'), ui.theme); saveLook(); dirty = true; drawTicks();
 }
-for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') hint(); });
+for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') { if (look.settle) loosen(); else steady(); hint(); } });
 const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
 $('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; saveLook(); legend(); dirty = true; } });
@@ -1736,13 +1788,6 @@ press('grow', () => setGrowing(!growing)); press('growBtn', () => setGrowing(!gr
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
-for (const id of ['edgeA', 'edgeB']) for (const ev of ['focus', 'blur']) $(id).addEventListener(ev, () => { dirty = true; });
-$('byNumber').addEventListener('submit', e => {      // bridging without a pointer
-  e.preventDefault(); if (builder) return; const a = +$('edgeA').value, b = +$('edgeB').value;
-  for (const x of [a, b]) if (!m.hasEdge(x)) { say(`There is no edge ${x}. The numbers are on the map while you type.`); return; }
-  const p = commonCell(a, b); if (!p) { say(`Edges ${a} and ${b} have no cell in common, so a bridge would cross another edge.`, 7000); return; }
-  letGo(); if (a === b) build(p[0], .33, p[1], .67); else build(p[0], .5, p[1], .5); $('edgeA').value = $('edgeB').value = ''; $('edgeA').focus();
-});
 
 /* =====================================================================
    15. FILES AND LINKS
@@ -1760,7 +1805,7 @@ function importMap(o) {                  // back from exportMap; `drawn` tells w
   return { map: q, drawn, colored: validColors(q) };
 }
 function showMap({ map, drawn, colored }, name) {
-  if (map.F.length > 400) throw new Error('This map has ' + map.F.length + ' cells. This page can draw up to 400.');
+  if (map.F.length > ROOM) throw new Error(`This map has ${map.F.length} cells. This page can draw up to ${ROOM}.`);
   if (!drawn) { openMap(map, name, colored ? map.color.slice() : null); return; }
   setGrowing(false); setReplay(false); letGo(); shelve(); builder = morph = null; m = map; if (!colored) colorAll(m); rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
 }
@@ -1818,7 +1863,7 @@ async function toLink() {
 }
 async function fromLink(hash) {
   const z = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), b = await pipe(z, new DecompressionStream('deflate-raw')), u = i => b[2 * i] | b[2 * i + 1] << 8, n = u(0);
-  if (!(n >= 6 && n <= 2400 && b.length >= 2 * (n + 2))) throw new Error('The link is damaged.'); return importMap({ next: Array.from({ length: n }, (_, i) => u(i + 2)), outer: u(1), colors: Array.from(b.subarray(2 * (n + 2))) });
+  if (!(n >= 6 && n <= 6 * ROOM && b.length >= 2 * (n + 2))) throw new Error('The link is damaged.'); return importMap({ next: Array.from({ length: n }, (_, i) => u(i + 2)), outer: u(1), colors: Array.from(b.subarray(2 * (n + 2))) });
 }
 press('link', async () => { let url; try { url = await toLink(); await navigator.clipboard.writeText(url); say(`Link copied, ${url.length} characters. It opens this very map.`); } catch { if (url) { history.replaceState(null, '', url); say('The link is in the address bar. Copy it from there.', 9000); } else say('This browser cannot make links. Save JSON instead.'); } });
 
