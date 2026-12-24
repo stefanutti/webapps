@@ -67,7 +67,7 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 #with button{width:32px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center} #with button::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--t);border:2px solid var(--b)} #with button[aria-pressed=true]::before{width:24px;height:24px;border:3px solid var(--ink)}
 #tell{position:absolute;z-index:1;inset:auto var(--pad) 22px;display:flex;align-items:center;justify-content:space-between;gap:14px 40px} #said{font-style:italic;font-size:clamp(16px,1.35vw,19px);line-height:1.5;min-height:3em;display:grid;align-content:center;max-width:44em} #said b{font-style:normal}
 
-.snow{gap:9px;min-width:186px;margin:0 -24px 0 auto} .snow[hidden]{display:none} .snow svg{flex:none;margin-left:-5px}
+#tell .btn{flex:none} .snow{gap:9px;min-width:186px;margin:0 -24px 0 auto} .snow[hidden]{display:none} .snow svg{flex:none;margin-left:-5px}
 
 /* ---------- the islands ----------
    One grid for the whole page: two columns, and rows of cards (1fr) that are all as tall as the tallest card. A wide card takes both columns.
@@ -81,7 +81,7 @@ main>section,.isles{display:contents}
 .pic{aspect-ratio:16/10;overflow:hidden;border-bottom:2px solid var(--line)} .pic img{width:100%;height:100%;object-fit:cover}
 .tx{padding:clamp(20px,2vw,30px) var(--tx) clamp(32px,3vw,46px)} .tx p{margin-top:8px;max-width:35em}
 .wide .soil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gx);align-items:center;padding:clamp(34px,3.2vw,52px) var(--tx)} .wide h2,.wide h3{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} .wide p{margin-top:14px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)}
-.go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:20px} .go span{display:flex;gap:20px} .go a:not(.btn){text-underline-offset:4px;padding-block:8px}
+.go{margin-top:22px}
 #notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes a{display:grid;gap:2px;padding:12px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)} #notes a:hover span{text-decoration:underline;text-underline-offset:4px}
 #chess p{margin-bottom:24px} #chess figure{justify-self:center;width:clamp(250px,27vw,430px)}
 #board{width:100%;border:2px solid var(--line)} #board .l{fill:light-dark(#fff,#dce9f1)} #board .d{fill:light-dark(#83c17a,#6aa985)} #board text{font:.86px "Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;text-anchor:middle;paint-order:stroke;stroke-width:.075;stroke-linejoin:round} #board .w{fill:#fff;stroke:#1b2935} #board .b{fill:#1b2935;stroke:none} figcaption{margin-top:9px;font-style:italic;text-wrap:balance}
@@ -91,10 +91,17 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
 @media(min-width:761px) and (max-width:1000px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:1000px){#notes li:nth-child(4){display:none}}
 @media(max-width:760px){
-  #hero{height:clamp(600px,calc(100svh - 30px),780px)} #name{top:calc(50% - 84px)} #tell{flex-wrap:wrap;inset:auto 24px 14px} #said{flex:1 0 100%;min-height:4.5em;align-content:end}
+  /* the name goes up, so that the land below it is one piece, with room for chains */
+  #hero{height:clamp(600px,calc(100svh - 24px),860px)} #name{left:var(--pad);top:clamp(44px,7svh,64px);transform:none;width:min(calc(100% - 2*var(--pad)),max(44vw,300px))}
+  #map .r,.isle .rim{stroke-width:12} .ring{stroke-width:6}
+  #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px} #said{flex:1 0 100%}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .head{row-gap:14px} .head p{padding:0} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px}
-  #token{transform:scale(.8)} #tell #with{position:static;transform:none;order:1} #tell #fresh{order:2;flex:1} .snow{order:3;flex:1 0 100%;margin:-4px 0 -6px;min-height:40px;border-color:transparent} .snow:hover{background:none;color:inherit}
+  #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto} #said{order:-2} #tell .btn{margin:0}
+  #map .r:not(.in,.sea){fill:color-mix(in srgb,var(--t) 66%,var(--w));stroke:color-mix(in srgb,var(--b) 66%,var(--w))} /* small regions: the chain keeps its full colors */
 }
+/* the snowflake alone, where its name does not fit beside the rest */
+@media(max-width:560px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
+@media(max-width:365px){#tell{gap:10px 8px} #with{font-size:0;padding-inline:4px} #tell .btn{font-size:15px} .snow{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media print{#hero{height:420px}#token,#tell,.go,.pic{display:none}}
 </style>
@@ -129,7 +136,7 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
   <div class="isles">
     <article class="isle wide blog c1"><div class="soil">
       <div><h3>Blog</h3><p>My notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
-        <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read the blog</a><span><a href="https://github.com/stefanutti/maps-coloring-python">Python code</a><a href="https://github.com/stefanutti/maps-coloring-java">Java code</a></span></div></div>
+        <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read the blog</a></div></div>
       <ul id="notes">
         <li><a href="https://four-color-theorem.com/2026/12/01/even-face-wave-reduction-four-color-theorem/"><time datetime="2026-12-01">December 1, 2026</time><span>So far, NOT so good for a wave-based reduction algorithm for the four color theorem</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/11/20/wave-based-reduction-algorithm-four-color-theorem/"><time datetime="2026-11-20">November 20, 2026</time><span>A wave-based reduction algorithm for the four color theorem using unavoidable configurations, Kempe loops and oracles</span></a></li>
@@ -137,7 +144,7 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
         <li><a href="https://four-color-theorem.com/2026/07/03/coastal-construction-algorithm-of-cubic-maps-without-f2-f3-f4/"><time datetime="2026-07-03">July 3, 2026</time><span>Coastal construction of cubic maps without burying small faces</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/06/15/lonely-pentagons-digging-arbitrarily-deep-wells-on-a-sphere/"><time datetime="2026-06-15">June 15, 2026</time><span>Lonely pentagons: digging arbitrarily deep wells on a sphere</span></a></li>
       </ul></div></article>
-    <a class="isle c0" href="waterworld-colonization-v2.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>An island grows across a globe one region at a time and stays four-colored. Follow its Kempe chains, paint it by hand, export the picture.</p></div></div></a>
+    <a class="isle c0" href="waterworld-colonization-v2.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld-far.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>An island grows across a globe one region at a time and stays four-colored. Follow its Kempe chains, paint it by hand, export the picture.</p></div></div></a>
     <a class="isle c2" href="split_and_bridge-v2.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build a cubic map one bridge at a time and watch it settle like soap foam.</p></div></div></a>
   </div>
 </section>
@@ -145,13 +152,13 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
   <div class="head"><h2 id="numbers">Primes and algorithms</h2></div>
   <div class="isles">
     <a class="isle c1" href="riemann-prime-numbers-v2.html"><div class="soil"><div class="pic"><img src="assets/home-primes.webp" width="1200" height="750" loading="lazy" alt="The Riemann zeta function in rainbow colors, its first zeros marked along a white line."></div><div class="tx"><h3>The secret rhythm of primes</h3><p>From the sieve of Eratosthenes to Riemann’s zeta function, in eleven interactive plates. You can listen to the zeros.</p></div></div></a>
-    <a class="isle c0" href="big-o-simulator-v1.html"><div class="soil"><div class="pic"><img src="assets/home-big-o.webp" width="1200" height="750" loading="lazy" alt="How many steps for eight items, in colored blocks: 1 for O(1), 3 for O(log n), 8 for O(n), 24 for O(n log n), 64 for O(n²) and 256 for O(2ⁿ)."></div><div class="tx"><h3>Big O simulator</h3><p>Change the input size and see which algorithms still finish, with Python examples and a quiz.</p></div></div></a>
+    <a class="isle c0" href="big-o-simulator-v1.html"><div class="soil"><div class="pic"><img src="assets/home-big-o-chessboard.webp" width="1200" height="750" loading="lazy" alt="Grains of wheat on a chessboard: one on the first square and twice as many on each square after it. By the sixteenth the heap spills over the edge."></div><div class="tx"><h3>Big O simulator</h3><p>Change the input size and see which algorithms still finish, with Python examples and a quiz.</p></div></div></a>
   </div>
 </section>
 <section aria-labelledby="mat">
   <div class="head"><h2 id="mat">On the mat</h2></div>
   <div class="isles">
-    <a class="isle c2" href="aikido-v2.html"><div class="soil"><div class="pic"><img src="assets/home-aikido.webp" width="1200" height="662" loading="lazy" alt="Ink drawing of an Aikido throw inside a red brushed circle."></div><div class="tx"><h3>Aikido</h3><p>The ProgettoAiki exam syllabus on one map, with reference videos, a mock exam that calls the techniques aloud, and your own progress. In Italian.</p></div></div></a>
+    <a class="isle c2" href="aikido-v2.html"><div class="soil"><div class="pic"><img src="assets/home-aikido-whole.webp" width="1200" height="750" loading="lazy" alt="Ink drawing of an Aikido throw inside a red brushed circle."></div><div class="tx"><h3>Aikido</h3><p>The ProgettoAiki exam syllabus on one map, with reference videos, a mock exam that calls the techniques aloud, and your own progress. In Italian.</p></div></div></a>
     <a class="isle c1" href="fisioterapia-v2.html"><div class="soil"><div class="pic"><img src="assets/home-physiotherapy-pair.webp" width="1200" height="750" loading="lazy" alt="Drawing of two exercises: a woman on a bench straightens her knee, a man lifts a stick over his head."></div><div class="tx"><h3>Physiotherapy exercises</h3><p>An exercise sheet that leads the session by voice and keeps a diary. In Italian.</p></div></div></a>
   </div>
 </section>
@@ -390,13 +397,13 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
 
   /* The size of the map, and the box around the name with some room to spare. */
   function measure() {
-    const W = hero.clientWidth, H = hero.clientHeight, h = hero.getBoundingClientRect(), n = name.getBoundingClientRect(), g = W < 700 ? 20 : 34;
+    const W = hero.clientWidth, H = hero.clientHeight, h = hero.getBoundingClientRect(), n = name.getBoundingClientRect(), g = W <= 760 ? 13 : 34;
     return [W, H, {l: n.left - h.left - g, r: n.right - h.left + g, t: n.top - h.top - g, b: n.bottom - h.top + g}];
   }
   const key = () => { const [W, H, box] = measure(); return [W, H, ...Object.values(box).map(Math.round)].join(); };
 
   function draw() {
-    const [W, H, box] = measure(), o = {W, H, s: W < 700 ? 74 : Math.min(128, 84 + W / 34), name: box, ...options?.(W, H, box)};
+    const [W, H, box] = measure(), o = {W, H, s: W <= 760 ? 40 + W / 28 : Math.min(128, 40 + W * .068), name: box, ...options?.(W, H, box)};
     /* A few tries, until the borders keep their distance and the map fits where the page wants it. */
     let best = null, score = 0;
     for (let k = 0; k < 30 && score < 3; k++) { const m = makeMap(seed + k * 101, o), n = m ? m.room + (o.fits?.(m) ?? true ? 2 : 0) : 0; if (n > score) { best = m; score = n; } }
@@ -408,7 +415,7 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     for (const {el, color: c} of others()) { best.near[best.water].add(tiles.length); best.near.push(new Set([best.water])); best.center.push({free: 0}); color.push(c); tiles.push(el); }
     onMap(best, tiles);
     /* Open with a chain worth looking at: a handful of regions in plain view, clear of the name. */
-    const all = PAIRS.flatMap(([a, b]) => chains(a, b)), clear = all.filter(c => !c.steps.has(best.home) && !c.steps.has(best.water)), small = W < 700, good = clear.filter(c => c.size > (small ? 2 : 4) && c.size < 11);
+    const all = PAIRS.flatMap(([a, b]) => chains(a, b)), clear = all.filter(c => !c.steps.has(best.home) && !c.steps.has(best.water)), small = W <= 760, good = clear.filter(c => c.size > 4 && c.size < (small ? 15 : 11));
     const view = c => [...c.steps.keys()].reduce((t, i) => t + Math.min(60, Math.max(0, best.center[i].free)), 0) * (1 / c.size + (small ? .2 : .05));
     select(good.length ? good.sort((x, y) => view(y) - view(x))[0] : (clear.length ? clear : all).sort((x, y) => y.size - x.size)[0]);
   }
@@ -469,17 +476,17 @@ const atlas = createAtlas({
   recolor(el, from, to, delay, i) {
     const far = i === atlas.map.water ? document.body : hue.has(el) && el;
     if (far) { hue.set(far, to); setTimeout(wear, calm.matches ? 0 : delay, far); return; }
-    const now = getComputedStyle(el), fill = now.fill, stroke = now.stroke;
+    const now = getComputedStyle(el), fill = now.fill, stroke = now.stroke, rim = now.strokeWidth;
     el.getAnimations().forEach(a => a.cancel());
     el.classList.replace("c" + from, "c" + to);
-    if (!calm.matches) el.animate([{fill, stroke, strokeWidth: 17}, {fill, stroke: now.stroke, strokeWidth: 17, offset: .02}, {fill, stroke: now.stroke, strokeWidth: 130, offset: .5}, {fill: now.fill, stroke: now.stroke, strokeWidth: 130, offset: .62}, {fill: now.fill, stroke: now.stroke, strokeWidth: 17}], {duration: 800, delay, fill: "backwards", easing: "ease-in-out"});
+    if (!calm.matches) el.animate([{fill, stroke, strokeWidth: rim}, {fill, stroke: now.stroke, strokeWidth: rim, offset: .02}, {fill, stroke: now.stroke, strokeWidth: 130, offset: .5}, {fill: now.fill, stroke: now.stroke, strokeWidth: 130, offset: .62}, {fill: now.fill, stroke: now.stroke, strokeWidth: rim}], {duration: 800, delay, fill: "backwards", easing: "ease-in-out"});
   },
   onChain(c) {
     const m = atlas.map, room = i => i === m.home || i === m.water ? -1 : m.center[i].free;
-    if (!c.steps.has(seat) || room(seat) < 20) seat = [...c.steps.keys()].sort((x, y) => room(y) - room(x))[0];
+    if (!c.steps.has(seat) || room(seat) < (phone.matches ? 12 : 20)) seat = [...c.steps.keys()].sort((x, y) => room(y) - room(x))[0];
     const mine = atlas.color[seat], partner = mine === c.a ? c.b : c.a, {x, y} = m.center[seat];
-    const half = phone.matches ? 36 : 88;
-    token.style.left = Math.max(half, Math.min(m.W - half, x)) + "px"; token.style.top = Math.max(phone.matches ? 36 : 44, phone.matches ? y : y - 14) + "px";
+    const half = phone.matches ? 26 : 88;
+    token.style.left = Math.max(half, Math.min(m.W - half, x)) + "px"; token.style.top = Math.max(phone.matches ? 26 : 44, phone.matches ? y : y - 14) + "px";
     show(mine, partner);
     said.innerHTML = `<span>A <b>Kempe chain</b> of ${regions(c.size)} in ${COLORS[mine]} and ${COLORS[partner]}${c.steps.has(m.water) ? ", out to sea and on to the islands below" : ""}. Press the token to swap the two colors, or another region to move it.</span>`;
   },
