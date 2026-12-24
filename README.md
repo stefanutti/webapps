@@ -2,12 +2,12 @@
 
 ## Generatore batch di mappe F5+
 
-`generate_f5_plus.py` porta in Python l'algoritmo di
+`tools/generate_f5_plus.py` porta in Python l'algoritmo di
 `waterworld-colonization-v1.html`. Richiede Python 3.9 o successivo, senza
 dipendenze esterne.
 
 ```sh
-python3 generate_f5_plus.py -n 10 -f 7000
+python3 tools/generate_f5_plus.py -n 10 -f 7000
 ```
 
 Il comando crea `maps_f5_plus.jsonl`, con **10 righe, una mappa chiusa per
@@ -18,7 +18,7 @@ l'oceano: la chiusura aggiunge facce, quindi il totale finale può superare
 Per scegliere il file e rendere riproducibile la sequenza di mappe:
 
 ```sh
-python3 generate_f5_plus.py -n 10 -f 7000 -o mappe.jsonl --seed 42
+python3 tools/generate_f5_plus.py -n 10 -f 7000 -o mappe.jsonl --seed 42
 ```
 
 Il file di destinazione viene sovrascritto. Ogni riga è il JSON compatto
