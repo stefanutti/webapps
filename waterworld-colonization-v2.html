@@ -49,8 +49,8 @@
 
   /* ---------- log ---------- */
   #log{top:var(--gap);left:var(--gap);width:232px;padding:12px 15px 9px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin}
-  .home{display:flex;align-items:center;gap:6px;width:fit-content;margin:-5px 0 3px -7px;padding:4px 7px;border-radius:7px;color:var(--ink-2);text-decoration:none}
-  .home:hover{color:var(--ink);background:var(--fill)} .home svg.i{width:15px;height:15px}
+  .homes{display:flex;align-items:center;gap:5px;width:fit-content;margin:-5px 0 3px -7px} .home,.snow{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:7px;color:var(--ink-2);text-decoration:none} .snow{gap:5px;padding:2px 9px 2px 6px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:99px;white-space:nowrap} .snow svg{width:15px;height:15px}
+  .home:hover,.snow:hover{color:var(--ink);background:var(--fill)} .home svg.i{width:15px;height:15px}
   #log h1{font-family:var(--serif);font-weight:500;font-size:18.5px;line-height:1.15;white-space:nowrap}
   #log .big{display:flex;gap:16px;margin-top:9px}
   #log .big div:first-child{flex:1.25} #log .big div{flex:1;white-space:nowrap}
@@ -234,6 +234,7 @@
     #bench{order:1;border-top:0;border-bottom:1px solid var(--line);padding:8px 12px 10px} #bench .hint{display:none}
     #tabs{order:0} .pane{order:2} .ink{height:32px}
   }
+  @media (max-width:350px){.snow{padding:4px 5px} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
   @media (prefers-reduced-motion:reduce){ *{transition-duration:.01ms!important} }
 </style>
 <script>
@@ -244,13 +245,14 @@
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
+<script defer src="assets/snow.js"></script>
 </head>
 <body data-scene="night">
 <canvas id="gl"></canvas>
 <canvas id="over" tabindex="0" aria-label="The globe. Drag to turn it, scroll to zoom, click a region to colour it."></canvas>
 
 <section id="log" class="card" aria-label="Ship's log">
-  <a class="home" href="/" title="Back to the homepage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a>
+  <div class="homes"><a class="home" href="/" title="Back to the homepage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a><button class="snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div>
   <h1>Waterworld colonization</h1>
   <div class="big">
     <div><b id="sF">2</b><span>regions + ocean</span></div>

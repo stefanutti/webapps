@@ -52,7 +52,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}
 /* ================================ Frontispiece ================================ */
 .front{position:relative;height:clamp(560px,86vh,820px);background:var(--rose);color:var(--onrose);overflow:hidden}
 .front canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.home{position:absolute;z-index:1;top:10px;left:calc(var(--gut) - 10px);display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:18px;color:var(--onrose);font-weight:600;font-size:17px;line-height:1.2;text-decoration:none} .home:hover{background:rgba(27,19,32,.12)}
+.homes{position:absolute;z-index:1;top:10px;left:calc(var(--gut) - 10px);display:flex;align-items:center;gap:6px} .home{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:18px;color:var(--onrose);font-weight:600;font-size:17px;line-height:1.2;text-decoration:none} .home:hover{background:rgba(27,19,32,.12)} .home.snow{gap:6px;padding:4px 13px 4px 8px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:99px;white-space:nowrap} @media(max-width:1100px){.ib.flake{display:none}}
 .home svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .front .t{position:relative;padding:clamp(52px,5vw,68px) var(--gut) 0;max-width:1000px;pointer-events:none}
 .front h1{font-size:clamp(46px,8vw,116px);line-height:.92;letter-spacing:-.03em}
@@ -152,7 +152,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,
 
 @media(max-width:900px){.open,.plate .cap,.two,.two.a,.quiz,.cols.c3{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){body{font-size:17px} #p1 .ctl{column-gap:16px} .cols,.who{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:minmax(0,1fr)} .front{height:680px} .front .play{position:relative;right:auto;top:auto;justify-items:start;padding:16px var(--gut) 0} .front output{text-align:left;font-size:17px} .steps>li{padding-left:0;padding-top:46px} .steps>li::before{top:0} .plot{--ph:270px} .ex{height:440px} .nums{grid-template-columns:repeat(2,minmax(0,1fr))} .nums dd{font-size:26px} .open p{font-size:18px} dialog dl{grid-template-columns:70px minmax(0,1fr)}}
-@media print{nav.toc,.home,.ctl,.zb,.front .play,.presets,.dots{display:none!important} .plate{break-inside:avoid;background:none} body{font-size:12pt}}
+@media print{nav.toc,.homes,.ctl,.zb,.front .play,.presets,.dots{display:none!important} .plate{break-inside:avoid;background:none} body{font-size:12pt}}
 </style>
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -162,16 +162,18 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
+<script defer src="assets/snow.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>
 <header class="front"><canvas id="hero" aria-hidden="true"></canvas><svg id="heroS" aria-hidden="true"></svg>
-  <a class="home" href="/" title="Back to the homepage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a>
+  <div class="homes"><a class="home" href="/" title="Back to the homepage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg>Home</a><button class="home snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div>
   <div class="t"><h1>The secret rhythm of primes</h1><p>How a simple sieve became an infinite product, how Riemann turned it into a question about complex zeros, and what those zeros tell us about the primes.</p></div>
   <div class="play"><button class="btn" id="hp"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg><span>Play the zeros</span></button><output id="ho"></output></div>
 </header>
 <div class="w leg"><p><b>Frontispiece.</b> Riemann’s zeta function, computed just now by your browser. The horizontal line is the critical line, Re(s) = ½, with height running to the right. Colour shows the direction of the value ζ(s) as a compass would. At a zero every colour meets: the white dots mark them. The strip is stretched vertically.</p></div>
 <nav class="toc" aria-label="Contents"><div class="w"><a class="ib" href="/" aria-label="Back to the homepage" title="Back to the homepage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500l8-7 8 7M6.500 9.500v10h11v-10"/></svg></a><ol><li><a href="#origins">Origins</a></li><li><a href="#count">Counting</a></li><li><a href="#euler">Euler</a></li><li><a href="#zeros">Zeros</a></li><li><a href="#explicit">Explicit formula</a></li><li><a href="#algorithms">Algorithms</a></li><li><a href="#status">In 2026</a></li><li><a href="#quiz">Quiz</a></li><li><a href="#sources">Sources</a></li></ol>
+  <button class="ib flake" data-snow="Stop the snow|Let it snow" hidden></button>
   <button class="ib" id="sym" aria-label="Table of symbols" title="Table of symbols"><svg viewBox="0 0 24 24"><path d="M17 5H7l5.500 7L7 19h10"/></svg></button>
   <button class="ib" id="theme" aria-label="Switch between light and dark" title="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg></button></div></nav>
 
