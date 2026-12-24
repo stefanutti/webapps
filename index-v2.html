@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mario Stefanutti</title>
+<meta name="description" content="The homepage of Mario Stefanutti, software engineer in Rome: notes on the four color theorem since 2011, web apps about maps, primes, algorithms and Aikido, and chess.">
+<link rel="canonical" href="https://stefanutti.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mario Stefanutti">
+<meta property="og:description" content="Software engineer in Rome. The four color theorem, web apps, Aikido and chess.">
+<meta property="og:url" content="https://stefanutti.vercel.app/">
+<meta property="og:image" content="https://stefanutti.vercel.app/assets/home-share-v2.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6d05e' d='M0 0h19v14H0z'/%3E%3Cpath fill='%2386bfe2' d='M19 0h13v20H19z'/%3E%3Cpath fill='%23f3a297' d='M0 14h12v18H0z'/%3E%3Cpath fill='%239fd096' d='M12 14h7v6h13v12H12z'/%3E%3Cpath fill='none' stroke='%231b2935' stroke-width='2.500' d='M0 14h19M19 0v20h13M12 14v18'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Mario Stefanutti","url":"https://stefanutti.vercel.app/","jobTitle":"Chief Technology Officer","worksFor":{"@type":"Organization","name":"Frontiere","url":"https://www.frontiere.io"},"homeLocation":{"@type":"City","name":"Rome"},"sameAs":["https://four-color-theorem.com","https://github.com/stefanutti","https://www.youtube.com/user/mariostefanutti","https://www.chess.com/member/stefanutti"]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Newsreader:ital,opsz,wght@1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=swap">
+<style>
+/* A political wall map: four flat tints, a darker ribbon inside every border, dark ink.
+   t0 rose, t1 yellow, t2 green, t3 blue; the "b" of each tint is its ribbon. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#10171d); --ink:light-dark(#1b2935,#f4f0e6); --ink2:light-dark(#4b5a67,#b4bec6); --line:light-dark(#1b2935,#0a0f13);
+  --t0:light-dark(#f6b4aa,#7c3a40); --b0:light-dark(#ec8a7e,#9d4c50);
+  --t1:light-dark(#f9dc82,#74591c); --b1:light-dark(#efc03f,#957428);
+  --t2:light-dark(#b3dba9,#2c5f45); --b2:light-dark(#83c17a,#3b7c5a);
+  --t3:light-dark(#a3cfea,#235a80); --b3:light-dark(#69aed8,#3175a1);
+  --edge:2px solid var(--line); --pad:clamp(20px,5vw,76px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0} ul{padding:0;list-style:none} a{color:inherit} img,svg{display:block}
+h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.08;letter-spacing:-.012em;text-wrap:balance}
+h2{font-size:clamp(29px,3.6vw,48px)} h3{font-size:clamp(23px,2.1vw,30px)}
+p{text-wrap:pretty}
+em,.it{font:italic 450 1.08em/1.4 Newsreader,Georgia,serif}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.t0{background:var(--t0)} .t1{background:var(--t1)} .t2{background:var(--t2)} .t3{background:var(--t3)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:9px 20px;border:2px solid var(--ink);background:none;color:var(--ink);font:650 16px/1.2 Archivo,Arial,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover,.btn.on{background:var(--ink);color:var(--bg)} .btn.on:hover{background:none;color:var(--ink)}
+.skip{position:absolute;left:12px;top:-90px;z-index:5;background:var(--bg);padding:10px 16px} .skip:focus{top:12px}
+
+/* ---------- the map ---------- */
+#hero{position:relative;height:clamp(560px,calc(100svh - 92px),860px);overflow:hidden;background:var(--t1)}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#map .r{stroke-width:17;transition:fill .3s,stroke .3s,fill-opacity .15s} #map .r:hover{fill-opacity:.72}
+#map .c0{fill:var(--t0);stroke:var(--b0)} #map .c1{fill:var(--t1);stroke:var(--b1)} #map .c2{fill:var(--t2);stroke:var(--b2)} #map .c3{fill:var(--t3);stroke:var(--b3)}
+#map .e{fill:none;stroke:var(--line);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#name{position:absolute;left:clamp(34px,9vw,150px);top:50%;transform:translateY(-52%);width:max-content;max-width:min(calc(100% - 68px),700px);pointer-events:none}
+#name a{pointer-events:auto}
+h1{font-size:clamp(33px,6.3vw,88px);font-stretch:125%;font-weight:850;line-height:.98;text-transform:uppercase;letter-spacing:.012em}
+#name p{margin-top:clamp(14px,1.8vw,24px);font-size:clamp(17px,1.5vw,21px);line-height:1.45;max-width:31em}
+.city{display:flex;align-items:center;gap:9px;margin-bottom:clamp(8px,1.2vw,16px);font-size:clamp(19px,1.9vw,26px)}
+.city svg{width:15px;height:15px}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:12px 28px;min-height:92px;padding:16px var(--pad);border-block:var(--edge)}
+.strip div{display:flex;gap:10px;flex:none}
+
+/* ---------- the theorem ---------- */
+#theorem{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px clamp(36px,6vw,100px);padding:clamp(52px,7vw,104px) var(--pad)}
+#theorem p{margin-top:20px;max-width:34em}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:30px}
+.go a:not(.btn){font-weight:600;text-underline-offset:4px;padding-block:8px}
+#theorem h3{font-size:19px;letter-spacing:0;padding-bottom:12px;border-bottom:var(--edge);border-color:var(--ink)}
+#notes li{border-bottom:1px solid color-mix(in srgb,var(--ink) 26%,transparent)}
+#notes a{display:grid;gap:3px;padding:15px 0 16px;text-decoration:none;font-weight:600;line-height:1.35}
+#notes a:hover span{text-decoration:underline;text-underline-offset:4px}
+#notes time{color:var(--ink2);font-size:17px}
+
+/* ---------- the blocks: borders meet three at a time, as in a cubic map ---------- */
+.head{padding:0 var(--pad) clamp(26px,3vw,40px)} .head p{margin-top:10px;color:var(--ink2)}
+.blocks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;background:var(--line);border-block:var(--edge)}
+.blocks>*{grid-column:span 7;display:flex;flex-direction:column;position:relative;text-decoration:none}
+.blocks>.s{grid-column:span 5}
+.pic{height:clamp(220px,27vw,430px);overflow:hidden;border-bottom:var(--edge)}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+a:hover>.pic img{transform:scale(1.035)}
+.tx{padding:clamp(20px,2.3vw,34px) clamp(20px,3vw,44px) clamp(26px,2.8vw,42px)} .blocks>:nth-child(odd) .tx{padding-left:min(var(--pad),76px)}
+.tx p{margin-top:9px;max-width:36em}
+.tx h3::after{content:"→";margin-left:.4em;font-weight:500;display:inline-block;transition:transform .25s} a:hover>.tx h3::after{transform:translateX(6px)}
+.curves path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round} .curves text{fill:var(--ink);font:italic 500 21px Newsreader,Georgia,serif} .curves .ax{stroke-width:1.5}
+
+/* ---------- work and chess ---------- */
+.pair{border-top:0} .pair>*{padding:clamp(40px,5vw,76px) clamp(20px,4vw,64px)} .pair>:first-child{padding-left:var(--pad)}
+.pair p{margin-top:18px;max-width:32em} .pair a:not(.btn){font-weight:600;text-underline-offset:4px}
+.pair h2{font-size:clamp(28px,2.7vw,40px)}
+#chess{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(42%,390px));gap:28px clamp(24px,4vw,60px);align-items:center}
+#board{width:100%;border:var(--edge)} #board .l{fill:light-dark(#fff,#dce9f1)} #board .d{fill:light-dark(#69aed8,#5a9cc6)} #board text{font:.86px "Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;text-anchor:middle;paint-order:stroke;stroke-width:.075;stroke-linejoin:round}
+#board .w{fill:#fff;stroke:#1b2935} #board .b{fill:#1b2935;stroke:none}
+figure{margin:0} figcaption{margin-top:9px}
+
+footer{padding:clamp(40px,5vw,72px) var(--pad) clamp(44px,5vw,72px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:18px 40px}
+footer b{font-size:21px;font-stretch:118%} footer ul{display:flex;flex-wrap:wrap;gap:4px 28px} footer a{display:block;padding-block:9px;font-weight:600;text-underline-offset:4px}
+
+@media(max-width:900px){#theorem{grid-template-columns:minmax(0,1fr)} #chess{grid-template-columns:minmax(0,1fr)} #chess figure{max-width:390px}}
+@media(max-width:700px){
+  #hero{height:clamp(540px,calc(100svh - 150px),700px)} #name{left:34px;top:47%}
+  .strip{flex-direction:column;align-items:flex-start}
+  .blocks>*,.blocks>.s{grid-column:1/-1} .pic{height:56vw}
+  .blocks>* .tx,.blocks>:nth-child(odd) .tx,.pair>*{padding-inline:var(--pad)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+@media print{#hero{height:420px}.strip,.go,.pic{display:none}}
+</style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body>
+<a class="skip" href="#theorem">Skip the map</a>
+<header id="hero">
+  <svg id="map" aria-hidden="true"></svg>
+  <div id="name">
+    <div class="city it"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.700" fill="none" stroke="currentColor" stroke-width="1.800"/><circle cx="8" cy="8" r="2.800" fill="currentColor"/></svg>Rome</div>
+    <h1>Mario<br>Stefanutti</h1>
+    <p>Software engineer, CTO at <a href="https://www.frontiere.io">Frontiere</a>. After hours: a map problem from 1852, a few web apps, Aikido and chess.</p>
+  </div>
+</header>
+<div class="strip"><p id="said" role="status">Pick a region: two colors swap along its Kempe chain, and still no two neighbors match.</p><div><button class="btn on" id="swap">Swap a chain</button><button class="btn" id="fresh">New map</button></div></div>
+
+<main>
+<section id="theorem">
+  <div>
+    <h2>Looking for a proof that fits on paper</h2>
+    <p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases.</p>
+    <p>I am still looking for a pencil and paper proof. I have been publishing my notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
+    <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read four-color-theorem.com</a><a href="https://github.com/stefanutti/maps-coloring-python">Python code</a><a href="https://github.com/stefanutti/maps-coloring-java">Java code</a></div>
+  </div>
+  <div>
+    <h3>Latest notes</h3>
+    <ul id="notes">
+      <li><a href="https://four-color-theorem.com/2026/12/01/even-face-wave-reduction-four-color-theorem/"><time class="it" datetime="2026-12-01">December 1, 2026</time><span>So far, NOT so good for a wave-based reduction algorithm for the Four Color Theorem</span></a></li>
+      <li><a href="https://four-color-theorem.com/2026/11/20/wave-based-reduction-algorithm-four-color-theorem/"><time class="it" datetime="2026-11-20">November 20, 2026</time><span>A wave-based reduction algorithm for the Four Color Theorem using unavoidable configurations, Kempe loops and oracles</span></a></li>
+      <li><a href="https://four-color-theorem.com/2026/08/03/unavoidable-sets-and-next-steps/"><time class="it" datetime="2026-08-03">August 3, 2026</time><span>Exploring Unavoidable Sets: A Mathematical Insight</span></a></li>
+      <li><a href="https://four-color-theorem.com/2026/07/03/coastal-construction-algorithm-of-cubic-maps-without-f2-f3-f4/"><time class="it" datetime="2026-07-03">July 3, 2026</time><span>Coastal construction of cubic maps without burying small faces</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="apps">
+  <div class="head"><h2 id="apps">Web apps</h2><p>They open in the browser, with nothing to install.</p></div>
+  <div class="blocks">
+    <a class="t0" href="waterworld-colonization-v2.html"><div class="pic"><img src="assets/home-waterworld.webp" width="1200" height="750" alt="A teal globe with a four-colored island spreading from its pole."></div>
+      <div class="tx"><h3>Waterworld Color Studio</h3><p>An island grows across a globe one region at a time and stays four-colored. Follow its Kempe chains, paint it by hand, export the picture.</p></div></a>
+    <a class="t1 s" href="split_and_bridge-v2.html"><div class="pic"><img src="assets/home-split-and-bridge.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div>
+      <div class="tx"><h3>Split &amp; Bridge</h3><p>Build a cubic map one bridge at a time and watch it settle like soap foam.</p></div></a>
+    <a class="t2 s" href="big-o-simulator-v1.html"><div class="pic"><svg class="curves" viewBox="0 0 600 344" role="img" aria-label="Growth curves from constant to exponential time"><path class="ax" d="M44 24V306H560"/><path d="M44.0 303.3L46.3 303.3L48.6 303.3L50.9 303.3L53.3 303.3L55.6 303.3L57.9 303.3L60.2 303.3L62.5 303.3L64.8 303.3L67.2 303.3L69.5 303.3L71.8 303.3L74.1 303.3L76.4 303.3L78.7 303.3L81.1 303.3L83.4 303.3L85.7 303.3L88.0 303.3L90.3 303.3L92.6 303.3L94.9 303.3L97.3 303.3L99.6 303.3L101.9 303.3L104.2 303.3L106.5 303.3L108.8 303.3L111.2 303.3L113.5 303.3L115.8 303.3L118.1 303.3L120.4 303.3L122.7 303.3L125.1 303.3L127.4 303.3L129.7 303.3L132.0 303.3L134.3 303.3L136.6 303.3L138.9 303.3L141.3 303.3L143.6 303.3L145.9 303.3L148.2 303.3L150.5 303.3L152.8 303.3L155.2 303.3L157.5 303.3L159.8 303.3L162.1 303.3L164.4 303.3L166.7 303.3L169.1 303.3L171.4 303.3L173.7 303.3L176.0 303.3L178.3 303.3L180.6 303.3L182.9 303.3L185.3 303.3L187.6 303.3L189.9 303.3L192.2 303.3L194.5 303.3L196.8 303.3L199.2 303.3L201.5 303.3L203.8 303.3L206.1 303.3L208.4 303.3L210.7 303.3L213.1 303.3L215.4 303.3L217.7 303.3L220.0 303.3L222.3 303.3L224.6 303.3L226.9 303.3L229.3 303.3L231.6 303.3L233.9 303.3L236.2 303.3L238.5 303.3L240.8 303.3L243.2 303.3L245.5 303.3L247.8 303.3L250.1 303.3L252.4 303.3L254.7 303.3L257.1 303.3L259.4 303.3L261.7 303.3L264.0 303.3L266.3 303.3L268.6 303.3L270.9 303.3L273.3 303.3L275.6 303.3L277.9 303.3L280.2 303.3L282.5 303.3L284.8 303.3L287.2 303.3L289.5 303.3L291.8 303.3L294.1 303.3L296.4 303.3L298.7 303.3L301.1 303.3L303.4 303.3L305.7 303.3L308.0 303.3L310.3 303.3L312.6 303.3L314.9 303.3L317.3 303.3L319.6 303.3L321.9 303.3L324.2 303.3L326.5 303.3L328.8 303.3L331.2 303.3L333.5 303.3L335.8 303.3L338.1 303.3L340.4 303.3L342.7 303.3L345.1 303.3L347.4 303.3L349.7 303.3L352.0 303.3L354.3 303.3L356.6 303.3L358.9 303.3L361.3 303.3L363.6 303.3L365.9 303.3L368.2 303.3L370.5 303.3L372.8 303.3L375.2 303.3L377.5 303.3L379.8 303.3L382.1 303.3L384.4 303.3L386.7 303.3L389.1 303.3L391.4 303.3L393.7 303.3L396.0 303.3L398.3 303.3L400.6 303.3L402.9 303.3L405.3 303.3L407.6 303.3L409.9 303.3L412.2 303.3L414.5 303.3L416.8 303.3L419.2 303.3L421.5 303.3L423.8 303.3L426.1 303.3L428.4 303.3L430.7 303.3L433.1 303.3L435.4 303.3L437.7 303.3L440.0 303.3L442.3 303.3L444.6 303.3L446.9 303.3L449.3 303.3L451.6 303.3L453.9 303.3L456.2 303.3L458.5 303.3L460.8 303.3L463.2 303.3L465.5 303.3L467.8 303.3L470.1 303.3L472.4 303.3L474.7 303.3L477.1 303.3L479.4 303.3L481.7 303.3L484.0 303.3"/><text x="493" y="331" text-anchor="start">O(1)</text><path d="M44.0 306.0L46.3 305.6L48.6 305.3L50.9 305.0L53.3 304.7L55.6 304.4L57.9 304.2L60.2 303.9L62.5 303.7L64.8 303.5L67.2 303.3L69.5 303.1L71.8 302.9L74.1 302.8L76.4 302.6L78.7 302.4L81.1 302.3L83.4 302.1L85.7 302.0L88.0 301.9L90.3 301.7L92.6 301.6L94.9 301.5L97.3 301.3L99.6 301.2L101.9 301.1L104.2 301.0L106.5 300.9L108.8 300.8L111.2 300.7L113.5 300.6L115.8 300.5L118.1 300.4L120.4 300.3L122.7 300.2L125.1 300.1L127.4 300.1L129.7 300.0L132.0 299.9L134.3 299.8L136.6 299.7L138.9 299.7L141.3 299.6L143.6 299.5L145.9 299.4L148.2 299.4L150.5 299.3L152.8 299.2L155.2 299.2L157.5 299.1L159.8 299.0L162.1 299.0L164.4 298.9L166.7 298.8L169.1 298.8L171.4 298.7L173.7 298.6L176.0 298.6L178.3 298.5L180.6 298.5L182.9 298.4L185.3 298.4L187.6 298.3L189.9 298.3L192.2 298.2L194.5 298.2L196.8 298.1L199.2 298.0L201.5 298.0L203.8 297.9L206.1 297.9L208.4 297.9L210.7 297.8L213.1 297.8L215.4 297.7L217.7 297.7L220.0 297.6L222.3 297.6L224.6 297.5L226.9 297.5L229.3 297.4L231.6 297.4L233.9 297.4L236.2 297.3L238.5 297.3L240.8 297.2L243.2 297.2L245.5 297.1L247.8 297.1L250.1 297.1L252.4 297.0L254.7 297.0L257.1 297.0L259.4 296.9L261.7 296.9L264.0 296.8L266.3 296.8L268.6 296.8L270.9 296.7L273.3 296.7L275.6 296.7L277.9 296.6L280.2 296.6L282.5 296.6L284.8 296.5L287.2 296.5L289.5 296.5L291.8 296.4L294.1 296.4L296.4 296.4L298.7 296.3L301.1 296.3L303.4 296.3L305.7 296.2L308.0 296.2L310.3 296.2L312.6 296.1L314.9 296.1L317.3 296.1L319.6 296.0L321.9 296.0L324.2 296.0L326.5 295.9L328.8 295.9L331.2 295.9L333.5 295.9L335.8 295.8L338.1 295.8L340.4 295.8L342.7 295.7L345.1 295.7L347.4 295.7L349.7 295.7L352.0 295.6L354.3 295.6L356.6 295.6L358.9 295.6L361.3 295.5L363.6 295.5L365.9 295.5L368.2 295.5L370.5 295.4L372.8 295.4L375.2 295.4L377.5 295.3L379.8 295.3L382.1 295.3L384.4 295.3L386.7 295.2L389.1 295.2L391.4 295.2L393.7 295.2L396.0 295.2L398.3 295.1L400.6 295.1L402.9 295.1L405.3 295.1L407.6 295.0L409.9 295.0L412.2 295.0L414.5 295.0L416.8 294.9L419.2 294.9L421.5 294.9L423.8 294.9L426.1 294.9L428.4 294.8L430.7 294.8L433.1 294.8L435.4 294.8L437.7 294.7L440.0 294.7L442.3 294.7L444.6 294.7L446.9 294.7L449.3 294.6L451.6 294.6L453.9 294.6L456.2 294.6L458.5 294.6L460.8 294.5L463.2 294.5L465.5 294.5L467.8 294.5L470.1 294.4L472.4 294.4L474.7 294.4L477.1 294.4L479.4 294.4L481.7 294.4L484.0 294.3"/><text x="493" y="294" text-anchor="start">O(log n)</text><path d="M44.0 303.3L46.3 303.0L48.6 302.8L50.9 302.5L53.3 302.2L55.6 301.9L57.9 301.7L60.2 301.4L62.5 301.1L64.8 300.9L67.2 300.6L69.5 300.3L71.8 300.1L74.1 299.8L76.4 299.5L78.7 299.2L81.1 299.0L83.4 298.7L85.7 298.4L88.0 298.2L90.3 297.9L92.6 297.6L94.9 297.4L97.3 297.1L99.6 296.8L101.9 296.6L104.2 296.3L106.5 296.0L108.8 295.7L111.2 295.5L113.5 295.2L115.8 294.9L118.1 294.7L120.4 294.4L122.7 294.1L125.1 293.9L127.4 293.6L129.7 293.3L132.0 293.0L134.3 292.8L136.6 292.5L138.9 292.2L141.3 292.0L143.6 291.7L145.9 291.4L148.2 291.2L150.5 290.9L152.8 290.6L155.2 290.3L157.5 290.1L159.8 289.8L162.1 289.5L164.4 289.3L166.7 289.0L169.1 288.7L171.4 288.5L173.7 288.2L176.0 287.9L178.3 287.6L180.6 287.4L182.9 287.1L185.3 286.8L187.6 286.6L189.9 286.3L192.2 286.0L194.5 285.8L196.8 285.5L199.2 285.2L201.5 284.9L203.8 284.7L206.1 284.4L208.4 284.1L210.7 283.9L213.1 283.6L215.4 283.3L217.7 283.1L220.0 282.8L222.3 282.5L224.6 282.2L226.9 282.0L229.3 281.7L231.6 281.4L233.9 281.2L236.2 280.9L238.5 280.6L240.8 280.4L243.2 280.1L245.5 279.8L247.8 279.5L250.1 279.3L252.4 279.0L254.7 278.7L257.1 278.5L259.4 278.2L261.7 277.9L264.0 277.7L266.3 277.4L268.6 277.1L270.9 276.8L273.3 276.6L275.6 276.3L277.9 276.0L280.2 275.8L282.5 275.5L284.8 275.2L287.2 275.0L289.5 274.7L291.8 274.4L294.1 274.1L296.4 273.9L298.7 273.6L301.1 273.3L303.4 273.1L305.7 272.8L308.0 272.5L310.3 272.3L312.6 272.0L314.9 271.7L317.3 271.4L319.6 271.2L321.9 270.9L324.2 270.6L326.5 270.4L328.8 270.1L331.2 269.8L333.5 269.6L335.8 269.3L338.1 269.0L340.4 268.7L342.7 268.5L345.1 268.2L347.4 267.9L349.7 267.7L352.0 267.4L354.3 267.1L356.6 266.9L358.9 266.6L361.3 266.3L363.6 266.0L365.9 265.8L368.2 265.5L370.5 265.2L372.8 265.0L375.2 264.7L377.5 264.4L379.8 264.2L382.1 263.9L384.4 263.6L386.7 263.3L389.1 263.1L391.4 262.8L393.7 262.5L396.0 262.3L398.3 262.0L400.6 261.7L402.9 261.5L405.3 261.2L407.6 260.9L409.9 260.6L412.2 260.4L414.5 260.1L416.8 259.8L419.2 259.6L421.5 259.3L423.8 259.0L426.1 258.8L428.4 258.5L430.7 258.2L433.1 257.9L435.4 257.7L437.7 257.4L440.0 257.1L442.3 256.9L444.6 256.6L446.9 256.3L449.3 256.1L451.6 255.8L453.9 255.5L456.2 255.2L458.5 255.0L460.8 254.7L463.2 254.4L465.5 254.2L467.8 253.9L470.1 253.6L472.4 253.3L474.7 253.1L477.1 252.8L479.4 252.5L481.7 252.3L484.0 252.0"/><text x="493" y="254" text-anchor="start">O(n)</text><path d="M44.0 306.0L46.3 305.6L48.6 305.1L50.9 304.7L53.3 304.2L55.6 303.6L57.9 303.1L60.2 302.5L62.5 301.9L64.8 301.2L67.2 300.6L69.5 299.9L71.8 299.2L74.1 298.5L76.4 297.8L78.7 297.1L81.1 296.3L83.4 295.6L85.7 294.8L88.0 294.0L90.3 293.2L92.6 292.3L94.9 291.5L97.3 290.7L99.6 289.8L101.9 288.9L104.2 288.0L106.5 287.1L108.8 286.2L111.2 285.3L113.5 284.4L115.8 283.5L118.1 282.5L120.4 281.6L122.7 280.6L125.1 279.6L127.4 278.7L129.7 277.7L132.0 276.7L134.3 275.7L136.6 274.7L138.9 273.6L141.3 272.6L143.6 271.6L145.9 270.5L148.2 269.5L150.5 268.4L152.8 267.4L155.2 266.3L157.5 265.2L159.8 264.1L162.1 263.0L164.4 261.9L166.7 260.8L169.1 259.7L171.4 258.6L173.7 257.5L176.0 256.4L178.3 255.2L180.6 254.1L182.9 252.9L185.3 251.8L187.6 250.6L189.9 249.5L192.2 248.3L194.5 247.1L196.8 246.0L199.2 244.8L201.5 243.6L203.8 242.4L206.1 241.2L208.4 240.0L210.7 238.8L213.1 237.6L215.4 236.4L217.7 235.1L220.0 233.9L222.3 232.7L224.6 231.5L226.9 230.2L229.3 229.0L231.6 227.7L233.9 226.5L236.2 225.2L238.5 224.0L240.8 222.7L243.2 221.4L245.5 220.1L247.8 218.9L250.1 217.6L252.4 216.3L254.7 215.0L257.1 213.7L259.4 212.4L261.7 211.1L264.0 209.8L266.3 208.5L268.6 207.2L270.9 205.9L273.3 204.6L275.6 203.3L277.9 201.9L280.2 200.6L282.5 199.3L284.8 197.9L287.2 196.6L289.5 195.3L291.8 193.9L294.1 192.6L296.4 191.2L298.7 189.8L301.1 188.5L303.4 187.1L305.7 185.8L308.0 184.4L310.3 183.0L312.6 181.6L314.9 180.3L317.3 178.9L319.6 177.5L321.9 176.1L324.2 174.7L326.5 173.3L328.8 171.9L331.2 170.5L333.5 169.1L335.8 167.7L338.1 166.3L340.4 164.9L342.7 163.5L345.1 162.1L347.4 160.7L349.7 159.2L352.0 157.8L354.3 156.4L356.6 155.0L358.9 153.5L361.3 152.1L363.6 150.7L365.9 149.2L368.2 147.8L370.5 146.3L372.8 144.9L375.2 143.4L377.5 142.0L379.8 140.5L382.1 139.1L384.4 137.6L386.7 136.1L389.1 134.7L391.4 133.2L393.7 131.7L396.0 130.3L398.3 128.8L400.6 127.3L402.9 125.8L405.3 124.3L407.6 122.9L409.9 121.4L412.2 119.9L414.5 118.4L416.8 116.9L419.2 115.4L421.5 113.9L423.8 112.4L426.1 110.9L428.4 109.4L430.7 107.9L433.1 106.4L435.4 104.9L437.7 103.3L440.0 101.8L442.3 100.3L444.6 98.8L446.9 97.3L449.3 95.7L451.6 94.2L453.9 92.7L456.2 91.2L458.5 89.6L460.8 88.1L463.2 86.5L465.5 85.0L467.8 83.5L470.1 81.9L472.4 80.4L474.7 78.8L477.1 77.3L479.4 75.7L481.7 74.2L484.0 72.6"/><text x="493" y="80" text-anchor="start">O(n log n)</text><path d="M44.0 303.3L46.3 302.7L48.6 302.1L50.9 301.4L53.3 300.7L55.6 299.9L57.9 299.1L60.2 298.2L62.5 297.3L64.8 296.3L67.2 295.2L69.5 294.1L71.8 292.9L74.1 291.7L76.4 290.4L78.7 289.1L81.1 287.7L83.4 286.3L85.7 284.8L88.0 283.3L90.3 281.7L92.6 280.1L94.9 278.4L97.3 276.6L99.6 274.8L101.9 272.9L104.2 271.0L106.5 269.0L108.8 267.0L111.2 264.9L113.5 262.8L115.8 260.6L118.1 258.4L120.4 256.1L122.7 253.7L125.1 251.3L127.4 248.9L129.7 246.4L132.0 243.8L134.3 241.2L136.6 238.5L138.9 235.8L141.3 233.0L143.6 230.2L145.9 227.3L148.2 224.3L150.5 221.3L152.8 218.3L155.2 215.2L157.5 212.0L159.8 208.8L162.1 205.5L164.4 202.2L166.7 198.8L169.1 195.4L171.4 191.9L173.7 188.4L176.0 184.8L178.3 181.2L180.6 177.5L182.9 173.7L185.3 169.9L187.6 166.0L189.9 162.1L192.2 158.1L194.5 154.1L196.8 150.0L199.2 145.9L201.5 141.7L203.8 137.5L206.1 133.2L208.4 128.9L210.7 124.5L213.1 120.0L215.4 115.5L217.7 110.9L220.0 106.3L222.3 101.6L224.6 96.9L226.9 92.1L229.3 87.3L231.6 82.4L233.9 77.5L236.2 72.5L238.5 67.4L240.8 62.3L243.2 57.2L245.5 52.0L247.8 46.7L250.1 41.4L252.4 36.0"/><text x="262" y="48" text-anchor="start">O(n²)</text><path d="M44.0 300.6L46.3 300.2L48.6 299.8L50.9 299.4L53.3 298.9L55.6 298.4L57.9 297.8L60.2 297.2L62.5 296.6L64.8 295.9L67.2 295.2L69.5 294.4L71.8 293.6L74.1 292.7L76.4 291.7L78.7 290.7L81.1 289.6L83.4 288.5L85.7 287.2L88.0 285.8L90.3 284.4L92.6 282.8L94.9 281.2L97.3 279.4L99.6 277.5L101.9 275.5L104.2 273.3L106.5 270.9L108.8 268.4L111.2 265.7L113.5 262.8L115.8 259.7L118.1 256.4L120.4 252.8L122.7 249.0L125.1 244.9L127.4 240.5L129.7 235.8L132.0 230.8L134.3 225.4L136.6 219.6L138.9 213.4L141.3 206.8L143.6 199.6L145.9 192.0L148.2 183.8L150.5 175.0L152.8 165.6L155.2 155.6L157.5 144.8L159.8 133.2L162.1 120.8L164.4 107.5L166.7 93.3L169.1 78.0L171.4 61.6L173.7 44.1"/><text x="165" y="56" text-anchor="end">O(2ⁿ)</text></svg></div>
+      <div class="tx"><h3>Big O Simulator</h3><p>Change the input size and see which algorithms still finish, with Python examples and a quiz.</p></div></a>
+    <a class="t3" href="riemann-prime-numbers-v2.html"><div class="pic"><img src="assets/home-primes.webp" width="1200" height="750" loading="lazy" alt="The Riemann zeta function in rainbow colors, its first zeros marked along a white line."></div>
+      <div class="tx"><h3>The Secret Rhythm of Primes</h3><p>From the sieve of Eratosthenes to Riemann’s zeta function, in eleven interactive plates. You can listen to the zeros.</p></div></a>
+    <a class="t0" href="aikido-v2.html"><div class="pic"><img src="assets/home-aikido.webp" width="1200" height="660" loading="lazy" alt="Ink drawing of an Aikido throw inside a red brushed circle."></div>
+      <div class="tx"><h3>Aikido</h3><p>The ProgettoAiki exam syllabus on one map, with reference videos, a mock exam that calls the techniques aloud, and your own progress. In Italian.</p></div></a>
+    <a class="t1 s" href="fisioterapia-v2.html"><div class="pic"><img src="assets/home-physiotherapy.webp" width="1200" height="750" loading="lazy" alt="Drawing of a woman doing the bridge exercise on a mat."></div>
+      <div class="tx"><h3>Physiotherapy Exercises</h3><p>An exercise sheet that leads the session by voice and keeps a diary. In Italian.</p></div></a>
+  </div>
+</section>
+
+<div class="blocks pair">
+  <section class="t2 s">
+    <h2>Work</h2>
+    <p>I am a software engineer with experience in system integration and satellite image processing, and Chief Technology Officer at <a href="https://www.frontiere.io">Frontiere</a>.</p>
+    <p>Before that I was CTO at GreenVulcano and a manager at Reply, and I worked on projects for Iridium and, at Telespazio, for the European Space Agency.</p>
+  </section>
+  <section class="t3" id="chess">
+    <div><h2>A&nbsp;chessboard only needs two colors</h2>
+    <p>My father taught me the rules during our summers at Lake Bracciano, near Rome. After some years away from the board, I now play people from all over the world.</p>
+    <div class="go"><a class="btn on" href="https://www.chess.com/member/stefanutti">Play me on chess.com</a></div></div>
+    <figure><svg id="board" viewBox="0 0 8 8" role="img" aria-label="Chessboard with the Italian Game after White’s third move"></svg><figcaption class="it">The Italian Game, Black to move</figcaption></figure>
+  </section>
+</div>
+</main>
+
+<footer><b>Mario Stefanutti</b><ul><li><a href="https://four-color-theorem.com/me/">About and contact</a></li><li><a href="https://github.com/stefanutti">GitHub</a></li><li><a href="https://www.youtube.com/user/mariostefanutti/videos">YouTube</a></li><li><a href="https://www.chess.com/member/stefanutti">chess.com</a></li></ul></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s), hero = $("#hero"), svg = $("#map"), NAMES = ["rose", "yellow", "green", "blue"];
+const random = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let seed = Math.random() * 1e9 | 0, near = [], color = [], paths = [], size = "";
+
+/* Keep the part of a polygon on the negative side of a line. Every corner carries the neighbor across the side that follows it. */
+function clip(P, f, id){ const out = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], u = f(a), v = f(b), cut = () => { const t = u / (u - v); return {x:a.x + (b.x - a.x) * t, y:a.y + (b.y - a.y) * t}; };
+  if (u <= 0) out.push(a); if (u <= 0 && v > 0) out.push({...cut(), n:id}); if (u > 0 && v <= 0) out.push({...cut(), n:a.n}); }); return out; }
+
+/* Four colors by backtracking: always the region with the fewest choices left, always the least used color first. */
+function paint(adj, r){ const n = adj.length, c = Array(n).fill(-1), used = [0, 0, 0, 0]; let steps = 0;
+  const free = i => { const t = new Set(); adj[i].forEach(j => t.add(c[j])); return [0, 1, 2, 3].filter(k => !t.has(k)); };
+  const go = left => { if (!left) return true; if (++steps > 6000) return false; let b = -1, bf = null, bs = 1e9; for (let i = 0; i < n; i++) if (c[i] < 0) { const f = free(i), s = f.length * 1000 - adj[i].size; if (s < bs) { bs = s; b = i; bf = f; } }
+    for (const k of bf.sort((x, y) => used[x] - used[y] + (r() - .5))) { c[b] = k; used[k]++; if (go(left - 1)) return true; c[b] = -1; used[k]--; } return false; };
+  return go(n) ? c : null; }
+
+/* Three borders meet at every vertex, and it has to look that way too. Two vertices joined by a very short border would
+   pass for one with four, so short borders are opened first, and a map is only drawn if its borders keep their distance. */
+function draw(){
+  let best = null; for (let k = 0; k < 30 && !(best && best.room >= 1); k++) { const map = make(seed + k * 101); if (map && (!best || map.room > best.room)) best = map; }
+  show(best);
+}
+function make(seed){
+  const W = hero.clientWidth, H = hero.clientHeight, r = random(seed), s = W < 700 ? 82 : Math.min(128, 84 + W / 34), M = 60, h = hero.getBoundingClientRect(), nb = $("#name").getBoundingClientRect(), g = W < 700 ? 20 : 34;
+  const box = {l:nb.left - h.left - g, r:nb.right - h.left + g, t:nb.top - h.top - g, b:nb.bottom - h.top + g}, pts = [];
+  for (let j = -1; (j - 1) * s * .87 < H + M; j++) for (let i = -1; (i - 1) * s < W + M; i++) pts.push({x:(i + (j & 1) / 2 + (r() - .5) * .85) * s, y:(j + (r() - .5) * .85) * s * .87});
+  /* Voronoi cells. Where a side comes out too short, its two cells are drawn together and the two at its ends apart. */
+  const around = pts.map((p, i) => pts.map((q, j) => [(q.x - p.x) ** 2 + (q.y - p.y) ** 2, j]).filter(([d, j]) => j !== i && d < 9 * s * s).sort((a, b) => a[0] - b[0]).map(l => l[1]));
+  const cell = (p, i) => { let P = [{x:-M, y:-M, n:-1}, {x:W + M, y:-M, n:-2}, {x:W + M, y:H + M, n:-3}, {x:-M, y:H + M, n:-4}];
+    for (const j of around[i]) { const q = pts[j], dx = q.x - p.x, dy = q.y - p.y, m = (q.x * q.x + q.y * q.y - p.x * p.x - p.y * p.y) / 2, f = v => v.x * dx + v.y * dy - m; if (P.some(v => f(v) > 0)) P = clip(P, f, j); } return P; };
+  const least = .36 * s, long = (a, b) => Math.hypot(b.x - a.x, b.y - a.y), pull = (a, b, d) => { if (a < 0 || b < 0) return; const p = pts[a], q = pts[b], l = long(p, q) || 1, x = (q.x - p.x) / l * d, y = (q.y - p.y) / l * d; p.x += x; p.y += y; q.x -= x; q.y -= y; };
+  const out = v => v.x < -30 || v.y < -30 || v.x > W + 30 || v.y > H + 30; let cells = pts.map(cell);
+  for (let t = 0, short = true; short && t < 40; t++) { short = false; const moved = new Set();
+    cells.forEach((P, i) => P.forEach((v, k) => { const w = P[(k + 1) % P.length], d = least - long(v, w); if (v.n < i || d <= 0 || out(v) && out(w)) return; short = true; const c = P[(k + P.length - 1) % P.length].n; pull(i, v.n, d * .22 + .5); pull(c, w.n, -d * .22 - .5); for (const m of [i, v.n, c, w.n]) if (m >= 0) moved.add(m); }));
+    const again = new Set(moved); for (const i of moved) for (const j of around[i]) if (Math.abs(pts[i].x - pts[j].x) + Math.abs(pts[i].y - pts[j].y) < 3 * s) again.add(j); for (const i of again) cells[i] = cell(pts[i], i); }
+  /* Merge cells into regions: one around the name, a few pairs elsewhere */
+  const up = pts.map((_, i) => i), find = i => up[i] === i ? i : up[i] = find(up[i]), name = [], inName = new Set();
+  cells.forEach((P, i) => { let Q = P; for (const f of [v => box.l - v.x, v => v.x - box.r, v => box.t - v.y, v => v.y - box.b]) Q = Q.length ? clip(Q, f, 0) : Q; if (Q.length > 2) { name.push(i); inName.add(i); } });
+  name.forEach(i => up[i] = name[0]); const paired = new Set();
+  cells.forEach((P, i) => { if (P.length < 3 || inName.has(i) || paired.has(i) || r() > .34) return; const o = P.map((v, k) => [long(v, P[(k + 1) % P.length]), v.n]).filter(([l, j]) => l > .55 * s && j >= 0 && !inName.has(j) && !paired.has(j)); if (!o.length) return; const j = o[r() * o.length | 0][1]; up[find(i)] = find(j); paired.add(i).add(j); });
+  const ids = new Map(), reg = i => { const f = find(i); if (!ids.has(f)) ids.set(f, ids.size); return ids.get(f); };
+  /* Borders: each shared side becomes one crooked line, used by both regions */
+  const at = new Map(), corner = (P, i, k) => { const a = [i, P[k].n, P[(k + P.length - 1) % P.length].n].sort((x, y) => x - y).join(); if (!at.has(a)) at.set(a, [P[k].x, P[k].y]); return a; };
+  const crook = (a, b, q, f) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 11) return [b]; const o = (q() - .5) * f, m = [(a[0] + b[0]) / 2 - dy * o, (a[1] + b[1]) / 2 + dx * o]; return [...crook(a, m, q, f), ...crook(m, b, q, f)]; };
+  const calm = new Map(); let sides, edge, adj, drawn, ink, room;
+  const say = p => p.map(v => v[0].toFixed(1) + " " + v[1].toFixed(1)).join("L");
+  for (let t = 0; t < 7 && !(room >= 1); t++) { sides = new Map(); edge = []; adj = []; drawn = []; ink = "";
+  cells.forEach((P, i) => { if (P.length < 3) return; const a = reg(i); edge[a] ??= new Map(); adj[a] ??= new Set();
+    P.forEach((v, k) => { const j = v.n, b = j < 0 ? -1 : reg(j); if (a === b) return; const from = corner(P, i, k), to = corner(P, i, (k + 1) % P.length), key = Math.min(i, j) + "," + Math.max(i, j); let line;
+      if (sides.has(key)) line = [...sides.get(key)].reverse(); else { line = [at.get(from), ...(j < 0 ? [at.get(to)] : crook(at.get(from), at.get(to), random(seed ^ Math.imul(i + 7, 7919) ^ Math.imul(j + 7, 104729)), .34 * (calm.get(key) ?? 1)))]; if (j >= 0) { sides.set(key, line); drawn.push({from, to, line, key}); ink += "M" + say(line); } }
+      edge[a].set(from, [to, line]); if (b >= 0) adj[a].add(b); }); });
+  const close = new Set(); room = distance(drawn, W, H, .2 * s, close); for (const k of close) calm.set(k, (calm.get(k) ?? 1) * .6); }      // borders that come too near each other are drawn straighter
+  const c = room > .2 && paint(adj, r); if (!c) return null;
+  const d = edge.map(m => { let s = ""; while (m.size) { let k = m.keys().next().value, loop = []; while (m.has(k)) { const [to, line] = m.get(k); m.delete(k); loop.push(...line.slice(0, -1)); k = to; } s += "M" + say(loop) + "Z"; } return s; });
+  return {room, d, c, ink, adj, W, H};
+}
+/* How near do two borders come, away from the vertex they share? 1 means nowhere nearer than `want`. */
+function distance(lines, W, H, want, close){
+  const grid = new Map(); let low = 1;
+  lines.forEach((l, i) => { const p = l.line, run = [0]; for (let k = 1; k < p.length; k++) run.push(run[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1])); const all = run[run.length - 1];
+    for (let k = 1; k < p.length; k++) for (let u = 0; u < 3; u++) { const x = p[k - 1][0] + (p[k][0] - p[k - 1][0]) * u / 3, y = p[k - 1][1] + (p[k][1] - p[k - 1][1]) * u / 3, a = run[k - 1] + (run[k] - run[k - 1]) * u / 3; if (x < -want || y < -want || x > W + want || y > H + want) continue;
+      const e = {x, y, i, [l.from]:a, [l.to]:all - a}, gx = Math.floor(x / want), gy = Math.floor(y / want);
+      for (let m = -1; m < 2; m++) for (let n = -1; n < 2; n++) for (const q of grid.get((gx + m) * 4096 + gy + n) || []) { if (q.i === i) continue; const o = lines[q.i]; let need = want; for (const v of [l.from, l.to]) if (v === o.from || v === o.to) need = Math.min(need, .45 * Math.max(e[v], q[v])); const d = need > 2 ? Math.hypot(x - q.x, y - q.y) / need : 1; if (d < 1) { close.add(l.key).add(o.key); low = Math.min(low, d); } }
+      const key = gx * 4096 + gy; grid.has(key) ? grid.get(key).push(e) : grid.set(key, [e]); } });
+  return low; }
+function show({d, c, ink, adj, W, H}){
+  svg.innerHTML = "<defs>" + d.map((p, i) => `<clipPath id="k${i}"><path clip-rule="evenodd" d="${p}"/></clipPath>`).join("") + "</defs>" + d.map((p, i) => `<path class="r c${c[i]}" data-i="${i}" fill-rule="evenodd" clip-path="url(#k${i})" d="${p}"/>`).join("") + `<path class="e" d="${ink}"/>`;
+  near = adj; color = c; paths = [...svg.querySelectorAll(".r")]; size = W + "x" + H;
+}
+
+/* The Kempe chain of a region: everything reachable through its color and one other. Swapping the two keeps the coloring valid. */
+function swap(i, other){ const a = color[i], b = other ?? [0, 1, 2, 3].filter(k => k !== a)[Math.random() * 3 | 0], dist = new Map([[i, 0]]), queue = [i];
+  for (const k of queue) near[k].forEach(j => { if (!dist.has(j) && (color[j] === a || color[j] === b)) { dist.set(j, dist.get(k) + 1); queue.push(j); } });
+  dist.forEach((t, k) => { color[k] = color[k] === a ? b : a; paths[k].style.transitionDelay = t * 55 + "ms"; paths[k].setAttribute("class", "r c" + color[k]); });
+  $("#said").textContent = `${dist.size === 1 ? "One region changed" : dist.size + " regions swapped"}: ${NAMES[a]} and ${NAMES[b]}. ${paths.length} regions, four colors, and still no two neighbors match.`; }
+
+svg.addEventListener("click", e => { const p = e.target.closest(".r"); if (p) swap(+p.dataset.i); });
+$("#swap").onclick = () => swap(Math.random() * paths.length | 0);
+$("#fresh").onclick = () => { seed = Math.random() * 1e9 | 0; draw(); $("#said").textContent = `A new map: ${paths.length} regions, four colors, and no two neighbors match.`; };
+draw(); document.fonts?.ready.then(draw);
+let wait; const watch = new ResizeObserver(() => { if (size === hero.clientWidth + "x" + hero.clientHeight) return; clearTimeout(wait); wait = setTimeout(draw, 120); }); watch.observe(hero);
+
+/* The board: the Italian Game after 3. Bc4 */
+const rows = ["r1bqkbnr", "pppp1ppp", "2n5", "4p3", "2B1P3", "5N2", "PPPP1PPP", "RNBQK2R"], sign = {k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟"}; let sq = '<rect class="l" width="8" height="8"/>', men = "";
+rows.forEach((row, y) => { let x = 0; for (const ch of row) { if (+ch) { x += +ch; continue; } men += `<text class="${ch < "a" ? "w" : "b"}" x="${x + .5}" y="${y + .8}">${sign[ch.toLowerCase()]}\uFE0E</text>`; x++; } for (let k = 0; k < 8; k++) if (k + y & 1) sq += `<rect class="d" x="${k}" y="${y}" width="1" height="1"/>`; });
+$("#board").innerHTML = sq + men;
+
+/* The list above is the state of the day this page was written; the site itself has the newest notes. */
+fetch("https://public-api.wordpress.com/wp/v2/sites/four-color-theorem.com/posts?per_page=4&_fields=link,title,date").then(r => r.ok ? r.json() : []).then(list => {
+  const items = list.filter(p => /^https:\/\/four-color-theorem\.com\//.test(p.link) && p.title?.rendered).map(p => { const li = document.createElement("li"), a = document.createElement("a"), t = document.createElement("time"), s = document.createElement("span"), [y, m, d] = p.date.slice(0, 10).split("-");
+    a.href = p.link; t.className = "it"; t.dateTime = p.date.slice(0, 10); t.textContent = new Date(y, m - 1, d).toLocaleDateString("en-US", {year:"numeric", month:"long", day:"numeric"}); s.textContent = new DOMParser().parseFromString(p.title.rendered, "text/html").body.textContent; a.append(t, s); li.append(a); return li; });
+  if (items.length) $("#notes").replaceChildren(...items); }).catch(() => {});
+}
+</script>
+</body>
+</html>

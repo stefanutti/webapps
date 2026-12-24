@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'generate_f5_plus.py'
+SCRIPT = ROOT / 'tools' / 'generate_f5_plus.py'
 
 
 class GeneratorTests(unittest.TestCase):
