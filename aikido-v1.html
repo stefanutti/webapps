@@ -8,7 +8,7 @@
 <title>合気道 · Aikido Techniques</title>
 <script>
 /* Applica il tema prima del primo paint per evitare il flash */
-(function(){try{var t=localStorage.getItem("aikido.theme");
+(function(){try{var t=(localStorage.getItem("aikido.theme")||"").replace(/"/g,"");
 if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
 document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}})();
 </script>
@@ -437,7 +437,7 @@ footer h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.15em;color:v
       </div>
       <div class="filter-control grade">
         <label for="gradeSelect">Grado</label>
-        <select id="gradeSelect" aria-label="Filtro per grado">
+        <select id="gradeSelect" aria-label="Filtro per grado" autocomplete="off">
           <option value="">Tutti i gradi</option>
         </select>
       </div>
@@ -617,7 +617,7 @@ const DATA = [
   {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Iriminage","videos": [{"id": "1OwjDQMrj8k","by": "Shirakawa"}]},
   {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Kata Dori Menuchi","tech": "Kokyu Nage","videos": [{"id": "V1ZTDYl1fgI","by": "François Pichereau"},{"id": "6SW9vwDEAps","by": "Leonardo Sodré"}]},
   {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Ikkyo","videos": [{"id": "ZsLsRI3KukQ","by": "Paul Muller","role": "o+u"}]},
-  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Nikyo","videos": [{"id": "Ork8roqH68A","by": "François Pichereau","role": "o+u"},{"id": "ofEGG2PUi_w","by": "Dojo Aikido Ryu Talant","role": "o+u"}]},
+  {"cat": "Tachi Waza","grades": ["3k","2d","3d"],"attack": "Katate Ryote Dori","tech": "Nikyo","videos": [{"id": "Ork8roqH68A","by": "François Pichereau","role": "o+u"},{"id": "ofEGG2PUi_w","by": "Dojo Aïkido Ryu Talant","role": "o+u"}]},
   {"cat": "Tachi Waza","grades": ["3k","3d"],"attack": "Katate Ryote Dori","tech": "Kotegaeshi","videos": [{"id": "hQRDGc3Oc9A","by": "François Pichereau"}]},
   {"cat": "Tachi Waza","grades": ["3d"],"attack": "Katate Ryote Dori","tech": "Iriminage","videos": [{"id": "pR8oaFCPXXI","by": "François Pichereau","role": "o+u"}]},
   {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Katate Ryote Dori","tech": "Juji Garami","videos": [{"id": "zG51CPcfiRQ","by": "François Pichereau"}]},
@@ -647,7 +647,7 @@ const DATA = [
   {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kotegaeshi","videos": [{"id": "LTGRZgRZjvc","by": "Christian Tissier","role": "int"},{"id": "Zkgb9lem_mU","by": "Christian Tissier","role": "ext"}]},
   {"cat": "Tachi Waza","grades": ["3k","1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Iriminage","videos": [{"id": "QRLgIxLdldk","by": "Christian Tissier"}]},
   {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Shihonage","videos": [{"id": "7tebWp2MzgM","by": "Christian Tissier","role": "o"},{"id": "ORoAK6tIc00","by": "Christian Tissier","role": "u"}]},
-  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kokyu Nage","videos": [{"id": "LhWuYF16CIk","by": "François Pichereau","role": "1st, 2nd, 3rd, 4th form"},{"id": "vQJCBIJp7bc","by": "Leonardo Sodre","role": "1st, 2nd, 3rd form"}]},
+  {"cat": "Tachi Waza","grades": ["1d","2d","3d"],"attack": "Yokomen Uchi","tech": "Kokyu Nage","videos": [{"id": "LhWuYF16CIk","by": "François Pichereau","role": "1st, 2nd, 3rd, 4th form"},{"id": "vQJCBIJp7bc","by": "Leonardo Sodré","role": "1st, 2nd, 3rd form"}]},
   {"cat": "Tachi Waza","grades": ["1k","2d","3d"],"attack": "Chudan Tsuki","tech": "Ikkyo","videos": [{"id": "x5v9LU7iCec","by": "Christian Tissier","role": "o"},{"id": "u81MkfKdLZI","by": "Christian Tissier","role": "u"}]},
   {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Uchi Kaiten Sankyo","videos": [{"id": "oj8QK_Kvs9c","by": "Christian Tissier"}]},
   {"cat": "Tachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Chudan Tsuki","tech": "Kotegaeshi","videos": [{"id": "2DosmmcHATw","by": "Christian Tissier","role": "1st form"},{"id": "7w4yyeT8UeU","by": "Christian Tissier","role": "2nd form"}]},
@@ -655,15 +655,15 @@ const DATA = [
   {"cat": "Tachi Waza","grades": ["1k","1d","2d","3d"],"attack": "Chudan Tsuki","tech": "Soto Kaiten Nage","videos": [{"id": "C2zFDezyfvw","by": "Christian Tissier"}]},
   {"cat": "Tachi Waza","grades": ["3d"],"attack": "Chudan Tsuki","tech": "Udekimenage","videos": [{"id": "Ec5R8nyYWOg","by": "François Pichereau","role": "o+u"}]},
   {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Hiji Kime Osae","videos": [{"id": "cgpGb0wCpSQ","by": "Christian Tissier"},{"id": "gGksHc6Ej5Q","by": "François Pichereau","role": "o+u"}]},
-  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Kokyu Nage","videos": [{"id": "AhdjO06_93o","by": "François Pichereau"},{"id": "6fGHfGl3s7k","by": "Leonardo Sodre"}]},
+  {"cat": "Tachi Waza","grades": ["2d","3d"],"attack": "Chudan Tsuki","tech": "Kokyu Nage","videos": [{"id": "AhdjO06_93o","by": "François Pichereau"},{"id": "6fGHfGl3s7k","by": "Leonardo Sodré"}]},
   {"cat": "Tachi Waza","grades": ["4d"],"attack": "Jodan Tsuki","tech": "Ikkyo","videos": [{"id": "VUh06k0aQ7o","by": "Christian Tissier","role": "o"}]},
   {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Yonkyo","videos": [{"id": "4lWtwVfYLfg","by": "Dojo Darmstadt","role": "o"},{"id": "Kbqaf2YwJQQ","by": "Christian Tissier","role": "u"}]},
-  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Iriminage","videos": [{"id": "_735W6ZDzGA","by": "Christian Tissier"},{"id": "JG9MGAGUguI","by": "Leonardo Sodre"}]},
+  {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Iriminage","videos": [{"id": "_735W6ZDzGA","by": "Christian Tissier"},{"id": "JG9MGAGUguI","by": "Leonardo Sodré"}]},
   {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Shihonage","videos": [{"id": "B_2KDjB8O44","by": "François Pichereau","role": "o+u"},{"id": "T0a2kN9sE4M","by": "Paul Muller","role": "o"}]},
   {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Ushiro Kiri otoshi","videos": [{"id": "srfjVjm5ge8","by": "Paul Muller"}]},
   {"cat": "Tachi Waza","grades": ["1k"],"attack": "Jodan Tsuki","tech": "Koshinage","videos": [{"id": "IT52cQMPn5c","by": "Paul Muller"}]},
   {"cat": "Tachi Waza","grades": ["1k","2d","3d"],"attack": "Shomen Uchi","tech": "Jiyu Waza","videos": [{"id": "c4r6oHqzPEw","by": "Bak László"}]},
-  {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"id": "ImTGtaBbAkk","by": "Leonardo Sodre"}]},
+  {"cat": "Tachi Waza","grades": ["1k","3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"id": "ImTGtaBbAkk","by": "Leonardo Sodré"}]},
   {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Ikkyo","videos": [{"id": "PWEZfhmkt4I","by": "Christian Tissier","role": "o"},{"id": "n07sJtm8RPg","by": "Christian Tissier","role": "u"}]},
   {"cat": "Ushiro Waza","grades": ["3k","1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Nikyo","videos": [{"id": "0qcSRQYx-dc","by": "Christian Tissier","role": "u"}]},
   {"cat": "Ushiro Waza","grades": ["1d","2d","3d"],"attack": "Ushiro Ryote Dori","tech": "Hiji Kime Osae","videos": [{"id": "ubKKuDYzBKw","by": "Paul Muller"}]},
@@ -692,9 +692,9 @@ const DATA = [
   {"cat": "Ushiro Waza","grades": ["1k"],"attack": "Ushiro Eri Dori","tech": "Kotegaeshi","videos": [{"id": "lrBvKPIr4Fw","by": "Dojo Darmstadt"}]},
   {"cat": "Ushiro Waza","grades": ["1k"],"attack": "Ushiro Eri Dori","tech": "Shihonage","videos": [{"id": "G5DdZJS0Jj0","by": "Dojo Darmstadt"}]},
   {"cat": "Futari Dori","grades": ["4d"],"attack": "","tech": "3 tecniche","videos": [{"id": "Ug6IqIZrax8","by": "Koichi Tohei"}]},
-  {"cat": "Randori","grades": ["1d","2d","3d"],"attack": "Mae Ryo Kata Dori","tech": "Jiyu Waza","videos": [{"id": "xxx","by": "xxx","missing": true}]},
-  {"cat": "Randori","grades": ["2d","3d"],"attack": "Shomen Uchi","tech": "Jiyu Waza","videos": [{"id": "xxx","by": "xxx","missing": true}]},
-  {"cat": "Randori","grades": ["3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"id": "xxx","by": "xxx","missing": true}]},
+  {"cat": "Randori","grades": ["1d","2d","3d"],"attack": "Mae Ryo Kata Dori","tech": "Jiyu Waza","videos": [{"missing": true}]},
+  {"cat": "Randori","grades": ["2d","3d"],"attack": "Shomen Uchi","tech": "Jiyu Waza","videos": [{"missing": true}]},
+  {"cat": "Randori","grades": ["3d"],"attack": "Yokomen Uchi","tech": "Jiyu Waza","videos": [{"missing": true}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Gokyo","videos": [{"id": "jaBjyrGxzR4","by": "François Pichereau","note": "Gyakute! Honte not found"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Sankyo","videos": [{"id": "Lv6xr0n7wVU","by": "François Pichereau","note": "Gyakute! Honte not found"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Shomen Uchi Honte","tech": "Kotegaeshi","videos": [{"id": "_9ovwAFfK38","by": "Paul Muller","note": "Gyakute! Honte not found"}]},
@@ -704,16 +704,16 @@ const DATA = [
   {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Honte","tech": "Sankyo","videos": [{"id": "C5EyNALXQFE","by": "François Pichereau","role": "1st, 2nd form","note": "Gyakute! Honte not found"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Kotegaeshi","videos": [{"id": "Ud5EVrXv1hQ","by": "Kükoshin Walsei"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Shihonage","videos": [{"id": "9HUYMhkOhB0","by": "Kükoshin Walsei","role": "o"},{"id": "2Q_xlOYpCSM","by": "Kükoshin Walsei","role": "u"}]},
-  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Naname Kokyu Nage","videos": [{"id": "xxx","by": "xxx","role": "xxx","missing": true}]},
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Yokomen Uchi Honte","tech": "Naname Kokyu Nage","videos": [{"missing": true}]},
   {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Gokyo","videos": [{"id": "WbLNDOMnhpM","by": "François Pichereau"}]},
   {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Kotegaeshi","videos": [{"id": "ES6aUoF5WHw","by": "François Pichereau"}]},
   {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Shihonage","videos": [{"id": "rMkDuYwXsGo","by": "François Pichereau"}]},
-  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Naname Kokyu Nage","videos": [{"id": "xxx","by": "xxx","role": "xxx","missing": true}]},
+  {"cat": "Tanto Dori","grades": ["3d"],"attack": "Yokomen Uchi Gyakute","tech": "Naname Kokyu Nage","videos": [{"missing": true}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Gokyo","videos": [{"id": "YKcREeOGeBg","by": "Paul Muller"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Sankyo","videos": [{"id": "Xy_BIsbXAQE","by": "François Pichereau"},{"id": "ANHYfGxUyds","by": "Armen Hüsüman"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Kotegaeshi","videos": [{"id": "cocSYV6xqCE","by": "Kükoshin Walsei"}]},
   {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Hiji Kime Osae","videos": [{"id": "sxss0yxNu0w","by": "Kükoshin Walsei"}]},
-  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Naname Kokyu Nage","videos": [{"id": "xxx","by": "xxx","role": "xxx","missing": true}]}
+  {"cat": "Tanto Dori","grades": ["2d","3d"],"attack": "Tsuki Honte","tech": "Naname Kokyu Nage","videos": [{"missing": true}]}
 ];
 
 /* ------------------------------- Costanti ------------------------------- */
@@ -794,7 +794,7 @@ function cardHTML(t, i){
   const grades = t.grades.map(g =>
     '<span class="g-tag ' + (g.endsWith("k") ? "g-kyu" : "g-dan") + '" title="' + esc(gradeLabel(g)) + '">' + esc(g) + "</span>").join("");
   const vids = t.videos.map((_, vi) => videoHTML(t, i, vi)).join("");
-  const totalLabel = t.videos.length + " video";
+  const totalLabel = t.videos.filter(v => !v.missing).length + " video";
   return '<article class="card cat-' + slug + '" id="t' + i + '">' +
       '<div class="card-top"><span class="cat"><i aria-hidden="true"></i>' + esc(t.cat) + "</span>" +
         '<span class="gs">' + grades + "</span></div>" +
@@ -847,7 +847,7 @@ const cardEls = DATA.map((_, i) => document.getElementById("t" + i));
 /* Dropdown filtri */
 $("#catPanel").innerHTML =
   CATS.map(([name], idx) =>
-    '<label class="multi-option"><input type="checkbox" value="' + esc(name) + '"' +
+    '<label class="multi-option"><input type="checkbox" autocomplete="off" value="' + esc(name) + '"' +
     (state.cats.has(name) ? " checked" : "") +
     ' id="catOpt' + idx + '"> <span>' + esc(name) + "</span></label>").join("") +
   '<div class="multi-actions"><button type="button" id="catAll">Tutte</button><button type="button" id="catNone">Nessuna</button></div>';
@@ -1014,6 +1014,7 @@ function openLB(ti, vi){
   lbPos = Math.max(0, lbList.indexOf(t.videos[vi]));
   lbReturn = document.activeElement;
   lb.hidden = false;
+  for (const el of document.body.children) if (el !== lb) el.inert = true;
   document.body.style.overflow = "hidden";
   showLB();
   $("#lbX").focus();
@@ -1022,6 +1023,7 @@ function closeLB(){
   lb.hidden = true;
   lbFrame.removeAttribute("src"); /* src="" ricaricherebbe la pagina stessa (URL relativo vuoto) */
   document.body.style.overflow = "";
+  for (const el of document.body.children) el.inert = false;
   if (lbReturn && lbReturn.focus) lbReturn.focus();
 }
 $("#lbX").addEventListener("click", closeLB);

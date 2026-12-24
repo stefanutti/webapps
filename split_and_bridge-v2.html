@@ -153,7 +153,7 @@
   kbd{font:inherit;font-size:12px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
 
   #sheet{display:none}
-  @media (max-width:820px){
+  @media (max-width:820px),(max-height:500px){
     :root{--gap:12px}
     body{grid-template-columns:minmax(0,1fr)}
     #panel{position:fixed;left:0;right:0;bottom:0;height:min(58dvh,520px);border-left:0;border-top:1px solid var(--line-2);border-radius:18px 18px 0 0;z-index:5;transition:transform .28s cubic-bezier(.3,.8,.3,1),visibility .28s}
@@ -167,6 +167,14 @@
     #foot{gap:8px;bottom:calc(var(--gap) + 76px)}
     #where{min-width:0}
     #kempe{flex-wrap:wrap;justify-content:center;gap:8px}
+  }
+  /* a phone held sideways, or a low window: the tools stand beside the timeline, and the height is left to the map */
+  @media (max-height:500px) and (min-width:600px){
+    #panel{left:auto;width:324px;height:100%;border-top:0;border-left:1px solid var(--line-2);border-radius:0}
+    body.wide #panel{transform:translateX(105%)}
+    #rail{left:var(--gap);transform:none;padding:4px} #rail hr{margin:4px 3px}
+    .tool{width:40px;height:36px;padding:0;gap:0;place-content:center;font-size:0}
+    #foot{left:calc(var(--gap) + 232px);bottom:var(--gap);gap:6px}
   }
   @media (max-width:350px){.home{gap:0;font-size:0}}
   @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
@@ -210,7 +218,7 @@
     </div>
     <div id="time">
       <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
-      <div id="track"><canvas id="ticks"></canvas><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Step in the history of this map"></div>
+      <div id="track"><canvas id="ticks"></canvas><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Step in the history of this map" autocomplete="off"></div>
       <div id="where"></div>
     </div>
   </div>
@@ -228,12 +236,12 @@
     <section><h2>Start from</h2><p>Each map is built in front of you, wall by wall, from the double bubble.</p><div id="shapes"></div></section>
     <section><h2>Grow</h2>
       <div class="pick" id="rule" role="radiogroup" aria-label="Where new walls go">
-        <label><input type="radio" name="rule" value="even">Even cells<small>Halve the large cells first.</small></label>
-        <label><input type="radio" name="rule" value="five">Five sides or more<small>Avoid small cells. These are the hard maps for the four color theorem.</small></label>
-        <label><input type="radio" name="rule" value="any">Anywhere<small>Any two edges of any cell.</small></label>
+        <label><input type="radio" name="rule" value="even" autocomplete="off">Even cells<small>Halve the large cells first.</small></label>
+        <label><input type="radio" name="rule" value="five" autocomplete="off">Five sides or more<small>Avoid small cells. These are the hard maps for the four color theorem.</small></label>
+        <label><input type="radio" name="rule" value="any" autocomplete="off">Anywhere<small>Any two edges of any cell.</small></label>
       </div>
-      <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1"></div>
-      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10"></div>
+      <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1" autocomplete="off"></div>
+      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10" autocomplete="off"></div>
       <div class="row"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div></section>
   </div>
 
@@ -242,9 +250,9 @@
       <div class="seg" id="fillMode" role="radiogroup" aria-label="Color cells by"><button role="radio" data-v="four">Four colors</button><button role="radio" data-v="sides">Sides</button><button role="radio" data-v="age">Age</button><button role="radio" data-v="none">None</button></div>
       <div id="legend" class="note"></div></section>
     <section><h2>Edges</h2><p>Four colors on the cells give three on the edges: every vertex meets all of them. Tait found this in 1880.</p>
-      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait"></label><div id="taitKey"></div></section>
+      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><div id="taitKey"></div></section>
     <section><h2>Hamiltonian cycle</h2><p>One loop along the edges that visits every vertex once. Tait hoped every polyhedron had one. Open the Tutte graph to see why he was wrong.</p>
-      <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham"></label><p id="hamSay" aria-live="polite"></p></section>
+      <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham" autocomplete="off"></label><p id="hamSay" aria-live="polite"></p></section>
   </div>
 
   <div class="pane" id="t-facts" role="tabpanel" hidden>
@@ -255,27 +263,27 @@
 
   <div class="pane" id="t-view" role="tabpanel" hidden>
     <section><h2>Show</h2>
-      <label class="between">Vertices<input type="checkbox" class="sw" data-look="dots"></label>
-      <label class="between">Vertex numbers<input type="checkbox" class="sw" data-look="vnum"></label>
-      <label class="between">Edge numbers<input type="checkbox" class="sw" data-look="enum"></label>
-      <label class="between">Sides of each cell<input type="checkbox" class="sw" data-look="fnum"></label>
-      <label class="between">Dual graph<input type="checkbox" class="sw" data-look="dual"></label></section>
+      <label class="between">Vertices<input type="checkbox" class="sw" data-look="dots" autocomplete="off"></label>
+      <label class="between">Vertex numbers<input type="checkbox" class="sw" data-look="vnum" autocomplete="off"></label>
+      <label class="between">Edge numbers<input type="checkbox" class="sw" data-look="enum" autocomplete="off"></label>
+      <label class="between">Sides of each cell<input type="checkbox" class="sw" data-look="fnum" autocomplete="off"></label>
+      <label class="between">Dual graph<input type="checkbox" class="sw" data-look="dual" autocomplete="off"></label></section>
     <section><h2>Look</h2>
       <div class="between">Background<div class="seg" id="theme" role="radiogroup" aria-label="Background"><button role="radio" data-v="film">Dark</button><button role="radio" data-v="plate">Light</button></div></div>
-      <div class="slide"><label for="wall">Edge width</label><output></output><input type="range" id="wall" data-look="wall" min=".5" max="3" step=".1"></div>
-      <div class="slide"><label for="dot">Vertex size</label><output></output><input type="range" id="dot" data-look="dot" min=".5" max="3" step=".1"></div>
-      <div class="slide"><label for="text">Label size</label><output></output><input type="range" id="text" data-look="text" min=".7" max="2" step=".1"></div></section>
+      <div class="slide"><label for="wall">Edge width</label><output></output><input type="range" id="wall" data-look="wall" min=".5" max="3" step=".1" autocomplete="off"></div>
+      <div class="slide"><label for="dot">Vertex size</label><output></output><input type="range" id="dot" data-look="dot" min=".5" max="3" step=".1" autocomplete="off"></div>
+      <div class="slide"><label for="text">Label size</label><output></output><input type="range" id="text" data-look="text" min=".7" max="2" step=".1" autocomplete="off"></div></section>
     <section><h2>Foam</h2><p>Edges pull like soap films and cells push back like bubbles. That is what draws the map.</p>
-      <label class="between">Let it settle<input type="checkbox" class="sw" data-look="settle"></label>
-      <div class="slide"><label for="pressure">Pressure in the cells</label><output></output><input type="range" id="pressure" data-look="pressure" min="1" max="12" step=".5"></div>
-      <div class="slide"><label for="bySides">Cells with more sides are bigger</label><output></output><input type="range" id="bySides" data-look="bySides" min="0" max="1.6" step=".1"></div>
+      <label class="between">Let it settle<input type="checkbox" class="sw" data-look="settle" autocomplete="off"></label>
+      <div class="slide"><label for="pressure">Pressure in the cells</label><output></output><input type="range" id="pressure" data-look="pressure" min="1" max="12" step=".5" autocomplete="off"></div>
+      <div class="slide"><label for="bySides">Cells with more sides are bigger</label><output></output><input type="range" id="bySides" data-look="bySides" min="0" max="1.6" step=".1" autocomplete="off"></div>
       <button class="btn" id="defaults">Reset the view</button></section>
   </div>
 
   <div class="pane" id="t-file" role="tabpanel" hidden>
     <section><h2>Picture</h2>
-      <div class="between"><label for="scale">PNG size</label><select id="scale" style="width:auto"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select></div>
-      <label class="between">Transparent background<input type="checkbox" class="sw" id="clear"></label>
+      <div class="between"><label for="scale">PNG size</label><select id="scale" style="width:auto" autocomplete="off"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select></div>
+      <label class="between">Transparent background<input type="checkbox" class="sw" id="clear" autocomplete="off"></label>
       <div class="row"><button class="btn main" id="png">Save PNG</button><button class="btn" id="svg">Save SVG</button></div></section>
     <section><h2>Share</h2><p>The whole map fits in a link. Nothing is uploaded.</p><button class="btn" id="link">Copy link</button></section>
     <section><h2>Save and open</h2><p>JSON keeps the drawing. The cell list is the format of the Waterworld pages. DOT is for Graphviz.</p>
@@ -509,12 +517,12 @@ class PlaneMap {
   }
   static fromNext(next, outerDart = 0) {   // the compact form used in links
     const m = new PlaneMap(), n = next.length; let v = 0;
-    if (!n || n % 2 || new Set(next).size !== n || next.some(d => !(d >= 0 && d < n))) throw new Error('The link is damaged.');
+    if (!n || n % 2 || new Set(next).size !== n || next.some(d => !(Number.isInteger(d) && d >= 0 && d < n))) throw new Error('This map is damaged.');
     for (let e = 0; e < n / 2; e++) m.newEdge(-2, -2);
     for (let d = 0; d < n; d++) m.link(d, next[d]);
     for (let d = 0; d < n; d++) if (m.org[d] === -2) { v = m.newVertex(0, 0); m.vd[v] = d; let q = d; do { m.org[q] = v; q = next[q ^ 1]; } while (q !== d); }
     for (let d = 0; d < n; d++) if (m.face[d] < 0) { const f = m.newFace(d, -1); let q = d; do { m.face[q] = f; q = next[q]; } while (q !== d); }
-    m.finish(); m.outer = m.face[outerDart];
+    m.finish(); m.outer = m.face[outerDart] ?? m.outer;
     return m;
   }
   finish() {
@@ -845,13 +853,14 @@ function drawSeed() {                    // two vertices, three edges: the doubl
   }
   return m;
 }
-function drawFresh(target, tries = 4) {  // the whole film at once, without showing it
+function drawFresh(target) { const w = drawing(target); let r; do r = w.next(); while (!r.done); return r.value; }      // the whole film at once, without showing it
+function* drawing(target, tries = 4) {   // the same in small steps, for those who cannot wait
   let last = null;
   for (let k = 0; k < tries; k++) {
     const r = new Recipe(target), m = r.start(), foam = new Foam().load(m); let ok = true;
-    while (!r.done) { ok = r.next(m).forced && ok; foam.load(m); foam.remesh(true); if (foam.tangled()) { ok = false; break; } for (let i = 0; i < 3; i++) foam.advance(4); foam.remesh(); }
+    while (!r.done) { ok = r.next(m).forced && ok; foam.load(m); foam.remesh(true); if (foam.tangled()) { ok = false; break; } for (let i = 0; i < 3; i++) foam.advance(4); foam.remesh(); yield; }
     if (!r.done) continue;
-    for (let i = 0; i < 40; i++) { foam.advance(4); if (i % 8 === 7) foam.remesh(); } foam.push();
+    for (let i = 0; i < 40; i++) { foam.advance(4); if (i % 8 === 7) { foam.remesh(); yield; } } foam.push();
     last = { map: m, to: r.to, ok }; if (ok) break;
   }
   return last;
@@ -1122,7 +1131,7 @@ function swapCycle(m, walk) {            // switching a closed walk = adding the
 /* =====================================================================
    6. FACTS
    ===================================================================== */
-function hamilton(m, budget = 400000) {  // {walk} or {none:true} or {unknown:true}
+function hamilton(m, budget = 400000, until = performance.now() + 900) {      // {walk} or {none:true} or {unknown:true}
   const pairs = [[1, 2], [1, 3], [2, 3]];
   if (validColors(m)) {                  // a pair of edge colors that makes a single walk is one; Kempe switches make more tries
     const c = m.clone();
@@ -1146,7 +1155,7 @@ function hamilton(m, budget = 400000) {  // {walk} or {none:true} or {unknown:tr
       save(st, e); st[e] = v; const [p, q] = ends[e];
       if (v === 1) {
         const a = end[p], b = end[q]; count++; trail.push({ set 0(x) { count = x; } }, 0, count - 1);
-        if (a === q) { if (count !== n) return false; closed = true; return true; }
+        if (a === q) { if (count !== n || yes[p] > 1 || yes[q] > 1) return false; closed = true; return true; }
         save(end, a); save(end, b); end[a] = b; end[b] = a;
         if (count < n - 1) for (const f of at[a]) if (!st[f] && (ends[f][0] === b || ends[f][1] === b)) todo.push([f, 2]);
       }
@@ -1164,7 +1173,7 @@ function hamilton(m, budget = 400000) {  // {walk} or {none:true} or {unknown:tr
     closed = false; undo(k); if (nodes > budget) return { unknown: true };
   }
   function grow() {                      // follow the path from the first vertex to a loose end, and push that end on
-    if (closed) return true; if (++nodes > budget) return false;
+    if (closed) return true; if (!(nodes & 63) && performance.now() > until) nodes = budget; if (++nodes > budget) return false;
     let tip = base, i = at[base].find(j => st[j] === 1);
     while (i !== undefined) { tip = ends[i][0] === tip ? ends[i][1] : ends[i][0]; const last = i; i = at[tip].find(j => j !== last && st[j] === 1); }
     for (const e of at[tip]) if (!st[e]) { const k = trail.length; if (set(e, 1) && grow()) return true; closed = false; undo(k); if (nodes > budget) return false; }
@@ -1238,6 +1247,10 @@ const saved = store.get('look') || {};
 const look = { ...DEFAULT_LOOK, ...saved.look };
 const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
 ui.tool = 'bridge'; ui.ham = false;
+for (const [k, l] of Object.entries({ theme: ['film', 'plate'], palette: Object.keys(PALETTES), fill: ['four', 'sides', 'age', 'none'], tab: ['build', 'color', 'facts', 'view', 'file'], rule: ['even', 'five', 'any'], kempe: ['cells', 'edges'] })) if (!l.includes(ui[k])) ui[k] = l[0];
+if (!(Array.isArray(ui.custom) && ui.custom.length === 4 && ui.custom.every(c => /^#[\da-f]{6}$/i.test(c)))) ui.custom = null;
+if (![[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].some(p => p.join() === String(ui.pair))) ui.pair = [0, 1]; if (![[1, 2], [1, 3], [2, 3]].some(p => p.join() === String(ui.pairE))) ui.pairE = [1, 2];
+for (const k in DEFAULT_LOOK) if (typeof look[k] !== typeof DEFAULT_LOOK[k]) look[k] = DEFAULT_LOOK[k];
 const saveLook = () => store.set('look', { look, ui });
 
 let m = null;                            // the map on screen
@@ -1246,7 +1259,7 @@ const view = { x: 0, y: 0, k: 100, fit: true };
 let hist = [], cur = -1;                 // {snap, kind, label}
 let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
-let builder = null, morph = null, growing = false, growAt = 0, replayAt = 0;
+let builder = null, morph = null, turnedAt = -1e9, growing = false, growAt = 0, replayAt = 0;
 let zoomed = false, lastFrame = 0;
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
 
@@ -1269,9 +1282,10 @@ function commit(kind, label) {           // the map has changed: remember it
   if (hist.length > ROOM + 200) hist.splice(1, hist.length - ROOM - 200);
   cur = hist.length - 1; changed();
 }
-const keep = () => { if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
+const keep = () => { land(); if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
+function land() { if (!morph) return; m = morph.to; morph = null; foam.load(m); foam.remesh(); foam.age = 60; dirty = true; }      // no map is left halfway to its new drawing
 function goTo(i, quiet) {
-  if (!hist.length || builder) return;
+  if (!hist.length || builder) return; setGrowing(false);
   if ((i < 0 && before) || (i >= hist.length && after)) {
     keep(); letGo(); setGrowing(false); setReplay(false); morph = null; const here = { hist, cur }, back = i < 0;
     ({ hist, cur } = back ? before : after); if (back) { before = null; after = here; } else { after = null; before = here; }
@@ -1319,8 +1333,8 @@ function redraw() {                      // draw the whole map again from its re
   const r = redrawn(m); if (!r) return false;
   startMorph(r); return true;
 }
-function redrawn(target) {               // same map, same numbers, fresh positions
-  const r = drawFresh(target); if (!r) return null;
+function redrawn(target, r = drawFresh(target)) {      // same map, same numbers, fresh positions
+  if (!r) return null;
   const q = target.clone(), s = r.map;
   for (const v of q.V) { const w = s.org[r.to[q.vd[v]]]; q.x[v] = s.x[w]; q.y[v] = s.y[w]; }
   for (const e of q.E) q.pts[e] = s.line(r.to[2 * e]).slice(2, -2);
@@ -1337,7 +1351,7 @@ function stepMorph(now) {
   for (const v of m.V) { m.x[v] = x0[v] + (to.x[v] - x0[v]) * s; m.y[v] = y0[v] + (to.y[v] - y0[v]) * s; }
   for (const l of lines) m.pts[l.e] = l.a.map((v, i) => v + (l.b[i] - v) * s);
   m.outer = to.outer; dirty = true;
-  if (t >= 1) { m = to; morph = null; foam.load(m); foam.remesh(); foam.age = 60; keep(); }
+  if (t >= 1) keep();
 }
 function paintNew(r) {                   // give the new cell a color and say what that took
   const was = rgb[r.parent]; rgb[r.face] = was ? was.slice() : undefined;
@@ -1388,8 +1402,8 @@ function chooseWall() {
   return best;
 }
 function growOne(quiet) {
-  if (builder || m.F.length >= MOST) { if (!quiet) say(MOST + ' cells is as far as this page grows a map.'); return false; }
-  letGo(); let wall = chooseWall(); for (let i = 0; i < 12 && !fits(wall); i++) wall = chooseWall();
+  if (builder) return false; if (m.F.length >= MOST) { if (!quiet) say(MOST + ' cells is as far as this page grows a map.'); return false; }
+  letGo(); land(); let wall = chooseWall(); for (let i = 0; i < 12 && !fits(wall); i++) wall = chooseWall();
   return !!build(...wall, quiet);
 }
 function setGrowing(on) {
@@ -1401,7 +1415,7 @@ function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay'
 
 /* ---- opening a map: play its recipe ---- */
 function openMap(target, name, colors) {
-  setGrowing(false); setReplay(false); letGo(); morph = null;
+  setGrowing(false); setReplay(false); letGo(); land();
   let recipe; try { recipe = new Recipe(target); } catch (e) { say(e.message); return; }
   shelve(); hist = []; cur = -1; m = recipe.start(); rgb = []; [0, 1, 2].forEach(f => m.color[f] = f); view.fit = true;
   foam.load(m); foam.remesh(true); commit('start', 'The double bubble');
@@ -1423,7 +1437,15 @@ function finishBuilder() {
   keep(); changed(); say(note || (recipe.steps.length ? `${name}: ${m.V.length} vertices, ${m.F.length} cells.` : 'Two vertices, three edges, three cells: where every map begins.'), note ? 9000 : undefined);
 }
 function turnOut(f) {                    // the same map on the sphere, seen from inside another cell
-  if (f === m.outer) return; if (m.F.length > SMALL) { say(`Only maps up to ${SMALL} cells can be turned.`); return; } const t = m.clone(); t.outer = f; const r = redrawn(t); if (!r) { say('This cell could not be turned outside.'); return; }
+  if (f === m.outer) return; if (m.F.length > SMALL) { say(`Only maps up to ${SMALL} cells can be turned.`); return; }
+  setGrowing(false); setReplay(false); const t = m.clone(), here = hist[cur]; t.outer = f; const work = drawing(t); if (m.F.length > 60) say('Turning the map…', 1e6);
+  const go = () => {                     // a few steps at a time: a large map takes seconds
+    if (hist[cur] !== here || builder) return; const t0 = performance.now(); let w; do w = work.next(); while (!w.done && performance.now() - t0 < 50); turnedAt = performance.now();
+    if (w.done) { turnedAt = -1e9; turned(redrawn(t, w.value)); } else setTimeout(go);
+  }; go();
+}
+function turned(r) {
+  if (!r) { say('This cell could not be turned outside.'); return; }
   keep(); hist = hist.slice(0, cur + 1); hist.push({ snap: pack(r), kind: 'turn', label: 'Turned the map' }); cur = hist.length - 1; view.fit = true;
   startMorph(r); changed(); say('Same map, seen from another cell. On a sphere no cell is special.');
 }
@@ -1438,8 +1460,9 @@ const THEMES = {
 let W = 0, H = 0, dpr = 1;
 function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const t = $('ticks'), q = $('track').getBoundingClientRect(); t.width = q.width * dpr; t.height = q.height * dpr; dirty = true; drawTicks(); }
 function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const d of map.darts(map.outer)) { const l = map.line(d); for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); } } return { x0, x1, y0, y1 }; }
-function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
-const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
+function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = clamp(Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh), 6, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
+const compact = () => innerWidth <= 820 || innerHeight <= 500;      // as in the styles
+const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; if (innerHeight <= 500 && innerWidth >= 600) return { l: 170, r: 170, t: 14, b: 86 + bar }; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
 
 function wantedRgb(map, f) {
   if (ui.fill === 'none') return THEMES[ui.theme].none;
@@ -1549,7 +1572,7 @@ function frame(now) {
   if (builder) { stepBuilder(now); dirty = true; }
   if (morph) stepMorph(now);
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
-  else if (look.settle || builder) {
+  else if (look.settle && now - turnedAt > 300 || builder) {      // a map being turned is about to be replaced: settling it would only slow the turning
     if (foam.heat > .004) {
       const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(foam.n > 7000 ? 2 : 4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
       if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
@@ -1600,21 +1623,23 @@ function aim(x, y, reach) {              // what would a bridge from the picked 
 function fire() { const p = preview, s = pick.s; if (!p || !p.set) return false; const [a, b] = p.pair, t = p.s; pick = null; preview = null; hover = null; build(a, s, b, t); return true; }
 
 const touches = new Map(); let pinch = null, downAt = null;
+const span = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
 const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => {
   if (!m || builder) return; const [px, py] = at(e), [x, y] = world(px, py), reach = e.pointerType === 'mouse' ? 13 : 26; touches.set(e.pointerId, [px, py]); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; drag = null; if (pick) { letGo(); hint(); } return; }
+  if (touches.size > 2) return;          // a third finger changes nothing
+  if (touches.size === 2) { pinch = span(); drag = null; if (pick) { letGo(); hint(); } return; }
   setReplay(false); downAt = { px, py, moved: false, reach };
-  if (e.button === 1 || e.button === 2) { drag = { kind: 'pan', px, py }; return; }
+  if (e.button === 1 || e.button === 2) { drag = { kind: 'pan', px, py, button: e.button }; return; }
   const edge = nearestEdge(x, y, reach);
   if (ui.tool === 'bridge') { if (morph) return; if (pick) { aim(x, y, reach); drag = { kind: 'second' }; } else if (edge) { takeEdge(edge); drag = { kind: 'bridge' }; } else drag = { kind: 'pan', px, py }; }
-  else if (ui.tool === 'move') { const v = nearestVertex(x, y, reach + 3); if (v) drag = { kind: 'handle', v: v.v, to: [x, y] }; else if (edge) drag = { kind: 'handle', e: edge.e, s: clamp(edge.s, .1, .9), to: [x, y] }; else drag = { kind: 'pan', px, py }; if (drag.kind === 'handle') { morph = null; steady(); keep(); hover = null; } }
+  else if (ui.tool === 'move') { const v = nearestVertex(x, y, reach + 3); if (v) drag = { kind: 'handle', v: v.v, to: [x, y] }; else if (edge) drag = { kind: 'handle', e: edge.e, s: clamp(edge.s, .1, .9), to: [x, y] }; else drag = { kind: 'pan', px, py }; if (drag.kind === 'handle') { steady(); keep(); hover = null; } }
   else drag = { kind: edge && ui.tool === 'remove' ? 'tap' : 'pan', px, py };
   cursor(); dirty = true;
 });
 cv.addEventListener('pointermove', e => {
   if (!m) return; const [px, py] = at(e), [x, y] = world(px, py); if (touches.has(e.pointerId)) touches.set(e.pointerId, [px, py]);
-  if (pinch && touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; view.x += cx - pinch.x; view.y += cy - pinch.y; zoom(cx, cy, d / pinch.d); pinch = { d, x: cx, y: cy }; return; }
+  if (pinch && touches.size === 2) { const q = span(); view.x += q.x - pinch.x; view.y += q.y - pinch.y; zoom(q.x, q.y, q.d / pinch.d); pinch = q; return; }
   if (downAt && Math.hypot(px - downAt.px, py - downAt.py) > 5) downAt.moved = true;
   if (drag && drag.kind === 'pan') { if (downAt.moved) { view.fit = false; view.x += px - drag.px; view.y += py - drag.py; drag.px = px; drag.py = py; placeCard(); dirty = true; } cursor(); return; }
   if (drag && drag.kind === 'handle') { drag.to = [x, y]; return; }
@@ -1633,16 +1658,16 @@ function hoverAt(x, y, reach) {
 }
 function cursor() { cv.dataset.cursor = drag && drag.kind === 'pan' && downAt && downAt.moved ? 'grabbing' : drag && drag.kind === 'handle' ? 'grabbing' : hover ? (ui.tool === 'bridge' ? 'edge' : ui.tool === 'move' ? 'grab' : 'point') : chainHover ? 'point' : ''; }
 function up(e) {
-  if (!touches.delete(e.pointerId)) return; if (pinch) { if (!touches.size) pinch = null; downAt = null; return; }
+  if (!touches.delete(e.pointerId)) return; if (pinch) { pinch = touches.size ? touches.size === 2 ? span() : pinch : null; drag = downAt = null; return; }
   const d = drag, moved = downAt && downAt.moved; if (d && d.kind === 'handle' && moved) moveHandle(); drag = null; downAt = null; if (!d || !m) return; const [px, py] = at(e), [x, y] = world(px, py);
   if (e.type === 'pointercancel') { letGo(); return; }
   if (d.kind === 'bridge') { if (moved) { if (!fire()) { letGo(); hint(); } } else { preview = null; dirty = true; } }
   else if (d.kind === 'second') { if (!fire()) { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h && h.e !== pick.e) { const t = $('say').textContent; takeEdge(h); say(t.includes('no cell') ? t : HINTS.bridge()); } else { letGo(); hint(); } } }
   else if (d.kind === 'handle') { foam.pins.clear(); foam.stir(look.settle ? 0 : 1e6); foam.push(); loosen(); keep(); changed(); }
-  else if (!moved) {
+  else if (!moved && !d.button) {
     if (ui.tool === 'remove') { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h) removeEdge(h.e); }
     else if (ui.tool === 'kempe') { hoverAt(x, y, 26); if (chainHover) switchChain(); }
-    else if (ui.tool === 'bridge' && !d.button) openCard(cellAt(x, y), px, py);
+    else if (ui.tool === 'bridge') openCard(cellAt(x, y), px, py);
   }
   cursor(); dirty = true;
 }
@@ -1698,8 +1723,8 @@ function switchChain() {
 }
 function syncKempe() {
   const on = ui.tool === 'kempe'; $('kempe').hidden = !on; if (!on) return;
-  radio($('kempeKind'), ui.kempe); const cells = ui.kempe === 'cells', list = cells ? [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] : [[1, 2], [1, 3], [2, 3]], sel = cells ? ui.pair : ui.pairE;
-  $('pairs').replaceChildren(...list.map(p => { const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c]; b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', p.join() === sel.join()); b.setAttribute('aria-label', name(p[0]) + ' and ' + name(p[1])); b.title = b.getAttribute('aria-label'); b.innerHTML = p.map(c => `<i style="background:${hex(c)}"></i>`).join(''); b.onclick = () => { if (cells) ui.pair = p; else ui.pairE = p; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; }; return b; }));
+  radio($('kempeKind'), ui.kempe); const cells = ui.kempe === 'cells', list = cells ? [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] : [[1, 2], [1, 3], [2, 3]], sel = cells ? ui.pair : ui.pairE, back = refocus($('pairs'));
+  $('pairs').replaceChildren(...list.map(p => { const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c]; b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', p.join() === sel.join()); b.setAttribute('aria-label', name(p[0]) + ' and ' + name(p[1])); b.title = b.getAttribute('aria-label'); b.innerHTML = p.map(c => `<i style="background:${hex(c)}"></i>`).join(''); b.onclick = () => { if (cells) ui.pair = p; else ui.pairE = p; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; }; return b; })); back();
 }
 function setTool(t) { ui.tool = t; letGo(); hover = chainHover = null; closeCard(); radio($('tools'), t, 'tool'); syncKempe(); cursor(); clearTimeout(sayTimer); hint(); dirty = true; }
 function radio(box, v, key = 'v') { for (const b of box.querySelectorAll('[role=radio]')) { const on = b.dataset[key] === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
@@ -1731,13 +1756,13 @@ const MAPS = [
   ['Truncated octahedron', () => PlaneMap.fromFaces(truncated(SHAPES.octa))], ['Soccer ball', () => PlaneMap.fromFaces(truncated(SHAPES.icosa))], ['Tutte graph', () => PlaneMap.fromFaces(SHAPES.tutte)],
 ];
 function fillShapes() {
-  $('shapes').replaceChildren(...MAPS.map(([name, make]) => { const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = name; b.append(c, s); b.onclick = () => { openMap(make(), name); if (innerWidth <= 820) togglePanel(false); }; return b; }));
+  $('shapes').replaceChildren(...MAPS.map(([name, make]) => { const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = name; b.append(c, s); b.onclick = () => { openMap(make(), name); if (compact()) togglePanel(false); }; return b; }));
   let i = 0; const next = () => { if (i >= MAPS.length) return; const map = drawFresh(MAPS[i][1]()).map; let s = 7; colorAll(map, () => (s = s * 16807 % 2147483647) / 2147483647); MAPS[i][2] = map; thumb(i++); setTimeout(next, 30); }; setTimeout(next, 200);
 }
 function thumb(i) { const map = MAPS[i][2]; if (!map) return; const c = $('shapes').children[i].firstChild, d = Math.min(2, devicePixelRatio || 1); c.width = c.height = 66 * d; const x = c.getContext('2d'); x.scale(d, d); const mode = ui.fill, dots = look.dots; ui.fill = 'four'; look.dots = false; paint(x, map, fitView(map, 66, 66, { l: 3, r: 3, t: 3, b: 3 }), { bare: true, all: true, halo: false, unit: .9 }); ui.fill = mode; look.dots = dots; }
 
 function legend() {
-  const box = $('legend'); box.replaceChildren(); radio($('fillMode'), ui.fill);
+  const box = $('legend'), back = refocus(box); box.replaceChildren(); radio($('fillMode'), ui.fill);
   if (ui.fill === 'four') {
     const n = [0, 0, 0, 0]; if (m) for (const f of m.F) n[m.color[f]]++; const top = Math.max(...n, 1);
     n.forEach((v, c) => { const r = document.createElement('div'); r.className = 'ink'; r.innerHTML = `<input type="color" value="${paletteHex(c)}" aria-label="Change ${colorName(c)}"><i style="width:${Math.max(4, 100 * v / top)}%;background:${paletteHex(c)}"></i><span>${plural(v, 'cell')}</span>`; r.firstChild.oninput = e => { ui.custom = (ui.custom || PALETTES[ui.palette].hex).slice(); ui.custom[c] = e.target.value; saveLook(); r.children[1].style.background = e.target.value; syncKempe(); dirty = true; }; r.firstChild.onchange = legend; box.append(r); });
@@ -1747,7 +1772,9 @@ function legend() {
   } else {
     const p = document.createElement('p'); p.textContent = { sides: 'Pale and warm: fewer than six sides. Gray: six. Blue: more than six.', age: 'From the first cells, dark, to the latest, pale.', none: 'Only the graph.' }[ui.fill]; box.append(p);
   }
+  back();
 }
+function refocus(box) { const all = () => [...box.querySelectorAll('input,select,button')], i = all().indexOf(document.activeElement); return () => { if (i >= 0) all()[i]?.focus({ preventScroll: true }); }; }
 const sameColoring = (a, b) => { const to = {}; return m.F.every(f => (to[a[f]] ??= b[f]) === b[f]); };
 function refreshFacts() {
   if (!m) return; if (ui.tab === 'color') { legend(); showHam(); } else if (ui.ham) showHam(); if (ui.tab !== 'facts') return;
@@ -1807,16 +1834,18 @@ function importMap(o) {                  // back from exportMap; `drawn` tells w
   return { map: q, drawn, colored: validColors(q) };
 }
 function showMap({ map, drawn, colored }, name) {
-  if (map.F.length > ROOM) throw new Error(`This map has ${map.F.length} cells. This page can draw up to ${ROOM}.`);
   if (!drawn) { openMap(map, name, colored ? map.color.slice() : null); return; }
   setGrowing(false); setReplay(false); letGo(); shelve(); builder = morph = null; m = map; if (!colored) colorAll(m); rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
 }
 function openText(raw, name) {
   let data; const t = raw.trim();
   try { data = JSON.parse(t); } catch { try { data = JSON.parse(t.split('\n')[0]); } catch { say(/^\s*(strict\s+)?(di)?graph\b/i.test(t) ? 'A DOT file does not say how edges run around each vertex, so it cannot be opened. Save as JSON or cell list instead.' : 'This file could not be read. Open a JSON map or a cell list.', 9000); return; } }
-  try {
-    if (data && Array.isArray(data.next)) showMap(importMap(data), name);
-    else if (Array.isArray(data) && data.length > 2 && data.every(Array.isArray)) showMap({ map: PlaneMap.fromFaces(data.map(c => c.map(v => Array.isArray(v) ? v[0] : v))) }, name);
+  try {                                  // a map of n cells has 6n - 12 darts; one that is too large is turned away before any work
+    const list = Array.isArray(data) && data.length > 2 && data.every(Array.isArray), next = data && Array.isArray(data.next);
+    const cells = next ? data.next.length / 6 + 2 : list ? Math.max(data.length, data.reduce((n, c) => n + c.length, 0) / 6 + 2) : 0;
+    if (cells > ROOM) throw new Error(`This map has ${Math.ceil(cells)} cells. This page can draw up to ${ROOM}.`);
+    if (next) showMap(importMap(data), name);
+    else if (list) showMap({ map: PlaneMap.fromFaces(data.map(c => c.map(v => Array.isArray(v) ? v[0] : v))) }, name);
     else throw new Error('This file does not hold a map this page knows.');
   } catch (e) { say(e.message, 9000); }
 }
@@ -1864,6 +1893,7 @@ async function toLink() {
   const z = await pipe(bytes, new CompressionStream('deflate-raw')); return location.origin + location.pathname + '#m=' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 async function fromLink(hash) {
+  if (hash.length > 6e4) throw new Error('The link is damaged.');      // the largest map takes about half of this
   const z = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), b = await pipe(z, new DecompressionStream('deflate-raw')), u = i => b[2 * i] | b[2 * i + 1] << 8, n = u(0);
   if (!(n >= 6 && n <= 6 * ROOM && b.length >= 2 * (n + 2))) throw new Error('The link is damaged.'); return importMap({ next: Array.from({ length: n }, (_, i) => u(i + 2)), outer: u(1), colors: Array.from(b.subarray(2 * (n + 2))) });
 }
@@ -1875,7 +1905,7 @@ press('link', async () => { let url; try { url = await toLink(); await navigator
 /* The address is cleared once read, so that a reload shows the map as you left it and not as the link had it. */
 function takeHash() { const h = location.hash.match(/^#m=([\w-]+)/); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }
 async function start() {
-  document.body.dataset.theme = ui.theme; if (innerWidth <= 820) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
+  document.body.dataset.theme = ui.theme; if (compact()) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
   syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); fillShapes(); requestAnimationFrame(frame);
   const h = takeHash();
   const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }

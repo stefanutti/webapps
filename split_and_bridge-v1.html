@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
@@ -243,6 +243,7 @@
       left: 50%;
       width: min(26rem, calc(100vw - 1.5rem));
       max-height: calc(100vh - 1.5rem);
+      max-height: calc(100dvh - 1.5rem);
       padding: 1rem;
       overflow-y: auto;
       border-radius: var(--radius);
@@ -461,8 +462,8 @@
     }
   </style>
   <!-- Cytoscape.js + Graphology CDN -->
-  <script src="https://unpkg.com/graphology@0.25.4/dist/graphology.umd.min.js"></script>
-  <script src="https://unpkg.com/cytoscape@3.27.0/dist/cytoscape.min.js"></script>
+  <script src="https://unpkg.com/graphology@0.25.4/dist/graphology.umd.min.js" integrity="sha384-643a1dipBp0OHFnm3WeZmMnuJ+ZY/MEll1vTGCjeFzkB/RySh+Almy3Ffn+sxO7y" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/cytoscape@3.27.0/dist/cytoscape.min.js" integrity="sha384-VwuW2IohsVXuvpS+IKNUfOPkksgt5GfwwGzWyWKXF8uUtyG9THxXcVgD63eulBFQ" crossorigin="anonymous"></script>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
@@ -486,7 +487,7 @@
     </div>
   </header>
   <main class="workspace">
-    <div id="graph-container" aria-label="Interactive planar graph"></div>
+    <div id="graph-container" role="img" aria-label="Interactive planar graph"></div>
     <section class="command-card" id="group-transform" aria-labelledby="commandTitle">
       <h2 id="commandTitle">Split &amp; Bridge</h2>
       <div class="edge-command-row">
@@ -515,32 +516,32 @@
         <section class="drawer-section" id="group-tools" aria-labelledby="toolsTitle">
           <h3 id="toolsTitle" class="drawer-section-title">Tools</h3>
           <div class="tool-toggle-row">
-            <label class="dock-toggle">Nodes<input type="checkbox" id="toggleNodeLabels" /></label>
-            <label class="dock-toggle">Physics<input type="checkbox" id="togglePhysics" /></label>
-            <label class="dock-toggle">Edges<input type="checkbox" id="toggleEdgeLabels" /></label>
-            <label class="dock-toggle">Debug<input type="checkbox" id="toggleDebug" /></label>
+            <label class="dock-toggle">Nodes<input type="checkbox" id="toggleNodeLabels" autocomplete="off" /></label>
+            <label class="dock-toggle">Physics<input type="checkbox" id="togglePhysics" autocomplete="off" /></label>
+            <label class="dock-toggle">Edges<input type="checkbox" id="toggleEdgeLabels" autocomplete="off" /></label>
+            <label class="dock-toggle">Debug<input type="checkbox" id="toggleDebug" autocomplete="off" /></label>
           </div>
           <button id="btnExportDot" type="button" class="secondary compact tool-export-btn">Export DOT</button>
         </section>
         <section class="drawer-section" id="group-appearance" aria-labelledby="appearanceTitle">
           <h3 id="appearanceTitle" class="drawer-section-title">Appearance</h3>
           <div class="config-grid">
-            <div class="field"><label class="field-label" for="cfgEdgeWidth">Edge width</label><div class="control-row"><input id="cfgEdgeWidth" type="number" min="1" step="1" value="1" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeWidth" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgNodeWidth">Node size</label><div class="control-row"><input id="cfgNodeWidth" type="number" min="2" step="1" value="5" /><button type="button" class="reset-btn" data-reset-target="cfgNodeWidth" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgNodeLabelFontSize">Node label size</label><div class="control-row"><input id="cfgNodeLabelFontSize" type="number" min="8" step="1" value="9" /><button type="button" class="reset-btn" data-reset-target="cfgNodeLabelFontSize" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgEdgeLabelFontSize">Edge label size</label><div class="control-row"><input id="cfgEdgeLabelFontSize" type="number" min="7" step="1" value="9" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeLabelFontSize" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgNodeColor">Node color</label><div class="control-row"><input id="cfgNodeColor" type="color" value="#33cc66" /><button type="button" class="reset-btn" data-reset-target="cfgNodeColor" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgEdgeColor">Edge color</label><div class="control-row"><input id="cfgEdgeColor" type="color" value="#999999" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeColor" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgEdgeWidth">Edge width</label><div class="control-row"><input id="cfgEdgeWidth" type="number" min="1" step="1" value="1" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeWidth" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgNodeWidth">Node size</label><div class="control-row"><input id="cfgNodeWidth" type="number" min="2" step="1" value="5" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgNodeWidth" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgNodeLabelFontSize">Node label size</label><div class="control-row"><input id="cfgNodeLabelFontSize" type="number" min="8" step="1" value="9" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgNodeLabelFontSize" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgEdgeLabelFontSize">Edge label size</label><div class="control-row"><input id="cfgEdgeLabelFontSize" type="number" min="7" step="1" value="9" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeLabelFontSize" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgNodeColor">Node color</label><div class="control-row"><input id="cfgNodeColor" type="color" value="#33cc66" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgNodeColor" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgEdgeColor">Edge color</label><div class="control-row"><input id="cfgEdgeColor" type="color" value="#999999" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgEdgeColor" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
           </div>
         </section>
         <section class="drawer-section" id="group-physics" aria-labelledby="physicsTitle">
           <h3 id="physicsTitle" class="drawer-section-title">Physics</h3>
           <div class="config-grid">
-            <div class="field"><label class="field-label" for="cfgPhysicsSpringLength">Spring length</label><div class="control-row"><input id="cfgPhysicsSpringLength" type="number" min="0" step="0.1" value="1.2" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsSpringLength" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgPhysicsRepulsion">Repulsion</label><div class="control-row"><input id="cfgPhysicsRepulsion" type="number" min="0" step="0.001" value="0.002" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsRepulsion" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgPhysicsSpringStrength">Spring strength</label><div class="control-row"><input id="cfgPhysicsSpringStrength" type="number" min="0" step="0.01" value="2.08" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsSpringStrength" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgPhysicsDamping">Damping</label><div class="control-row"><input id="cfgPhysicsDamping" type="number" min="0" max="1" step="0.01" value="0.3" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsDamping" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
-            <div class="field"><label class="field-label" for="cfgPhysicsMaxVelocity">Maximum velocity</label><div class="control-row"><input id="cfgPhysicsMaxVelocity" type="number" min="1" step="1" value="5" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsMaxVelocity" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgPhysicsSpringLength">Spring length</label><div class="control-row"><input id="cfgPhysicsSpringLength" type="number" min="0" step="0.1" value="1.2" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsSpringLength" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgPhysicsRepulsion">Repulsion</label><div class="control-row"><input id="cfgPhysicsRepulsion" type="number" min="0" step="0.001" value="0.002" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsRepulsion" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgPhysicsSpringStrength">Spring strength</label><div class="control-row"><input id="cfgPhysicsSpringStrength" type="number" min="0" step="0.01" value="2.08" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsSpringStrength" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgPhysicsDamping">Damping</label><div class="control-row"><input id="cfgPhysicsDamping" type="number" min="0" max="1" step="0.01" value="0.3" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsDamping" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
+            <div class="field"><label class="field-label" for="cfgPhysicsMaxVelocity">Maximum velocity</label><div class="control-row"><input id="cfgPhysicsMaxVelocity" type="number" min="1" step="1" value="5" autocomplete="off" /><button type="button" class="reset-btn" data-reset-target="cfgPhysicsMaxVelocity" aria-label="Reset to default" title="Reset to default">↺</button></div></div>
           </div>
         </section>
       </div>
@@ -728,14 +729,18 @@
       if (graphDiagnosticsInstalled) return;
       graphDiagnosticsInstalled = true;
       globalObject.addEventListener('error', event => {
-        const detail = event && event.message ? event.message : 'JavaScript error';
-        showGraphStartupFailure(`Unexpected error: ${detail}`);
+        if (!isPageFault(event, globalObject)) return;
+        showGraphStartupFailure(`Unexpected error: ${event.error.message || event.message || 'JavaScript error'}`);
       });
-      globalObject.addEventListener('unhandledrejection', event => {
-        const reason = event && event.reason;
-        const detail = reason && reason.message ? reason.message : String(reason || 'rejected promise');
-        showGraphStartupFailure(`Unexpected error: ${detail}`);
-      });
+    }
+
+    // Only a fault in this page or in its two libraries stops the graph: a notice from the browser
+    // ("ResizeObserver loop…") carries no error, and an extension or the analytics have a file of their own.
+    function isPageFault(event, globalObject = window) {
+      if (!event || !event.error) return false;
+      const file = String(event.filename || '');
+      const page = String(globalObject.location ? globalObject.location.href : '').split('#')[0];
+      return !file || file.split('#')[0] === page || file.startsWith('https://unpkg.com/');
     }
 
     installGraphDiagnostics(window);
@@ -1474,7 +1479,7 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       debug('exportToDot.end');
     }
 
@@ -1690,10 +1695,6 @@
       state.cy.zoom(currentZoom);
       state.cy.pan(currentPan);
       ensurePhysicsVelocities();
-      applyNodeBaseSize(config.nodeBaseSize);
-      applyEdgeBaseWidth(config.edgeBaseWidth);
-      applyNodeLabelFontSize(config.nodeLabelFontSize);
-      applyEdgeLabelFontSize(config.edgeLabelFontSize);
       syncSplitEdgeSelectionToCy();
       debug('cy.sync.end', `nodes=${state.cy.nodes().length} edges=${state.cy.edges().length}`);
       updateGraphStats();
@@ -1943,6 +1944,7 @@
       }
       if (drag.moved) debug('edge.bend.end', drag.edgeId);
       state.edgeBendDrag = null;
+      startPhysics();
     }
 
     // Registra interazioni utente su nodi/edge
@@ -1959,6 +1961,9 @@
         stopPhysics();
         logNodeInfo(nodeId, 'Node grab');
       });
+
+      // La fisica si ferma sotto la mano e riprende quando si lascia, se è accesa
+      state.cy.on('free', 'node', startPhysics);
 
       state.cy.on('dragfree', 'node', event => {
         debug('node.dragfree', event.target.id());
@@ -1993,6 +1998,8 @@
       state.cy.on('tapend', endEdgeBendDrag);
       if (!state.edgeBendWindowListenerInstalled) {
         window.addEventListener('mouseup', endEdgeBendDrag);
+        window.addEventListener('touchcancel', endEdgeBendDrag);
+        container.addEventListener('touchstart', event => { if (event.touches.length > 1) endEdgeBendDrag(); }, { capture: true, passive: true });
         state.edgeBendWindowListenerInstalled = true;
       }
       if (!state.edgeContextMenuListenerInstalled) {
@@ -2083,15 +2090,15 @@
         onUpdate: value => { applyEdgeLabelFontSize(value); }
       },
       {
-        id: 'cfgPhysicsSpringLength', path: ['physics', 'springLength'], type: 'number', min: 0, step: 1,
+        id: 'cfgPhysicsSpringLength', path: ['physics', 'springLength'], type: 'number', min: 0, step: 0.1, allowFloat: true,
         onUpdate: () => { restartPhysicsSimulation(); }
       },
       {
-        id: 'cfgPhysicsRepulsion', path: ['physics', 'repulsion'], type: 'number', min: 0, step: 1,
+        id: 'cfgPhysicsRepulsion', path: ['physics', 'repulsion'], type: 'number', min: 0, step: 0.001, allowFloat: true,
         onUpdate: () => { restartPhysicsSimulation(); }
       },
       {
-        id: 'cfgPhysicsSpringStrength', path: ['physics', 'springStrength'], type: 'number', min: 0, step: 1,
+        id: 'cfgPhysicsSpringStrength', path: ['physics', 'springStrength'], type: 'number', min: 0, step: 0.01, allowFloat: true,
         onUpdate: () => { restartPhysicsSimulation(); }
       },
       {
@@ -2161,7 +2168,7 @@
         const parts = normalized.split(/[.,]/);
         if (parts.length > 2) return { status: 'invalid' };
         normalized = normalized.replace(',', '.');
-        if (/^[+-]?\d+(\.)?$/.test(normalized)) return { status: 'incomplete' }; // es: "1."
+        if (/^[+-]?\d+\.$/.test(normalized)) return { status: 'incomplete' }; // es: "1."
         if (!/^[+-]?\d+(\.\d+)?$/.test(normalized)) return { status: 'invalid' };
         const num = Number(normalized);
         if (!Number.isFinite(num)) return { status: 'invalid' };
@@ -2190,20 +2197,22 @@
       }
     }
 
-    function applyConfigChange(def, rawValue) {
+    // Mentre si scrive (typing) il campo non viene toccato e vale solo un numero completo e nei limiti:
+    // "1" può essere l'inizio di "12". Uscendo dal campo il valore viene sistemato.
+    function applyConfigChange(def, rawValue, typing = false) {
       const previous = getConfigValueAtPath(def.path);
       let nextValue = rawValue;
 
       if (def.type === 'number') {
         const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
-        if (trimmed === '') { updateConfigInput(def, previous); return; }
+        if (trimmed === '') { if (!typing) updateConfigInput(def, previous); return; }
         const parsedResult = parseNumericValue(trimmed, !!def.allowFloat, def.step);
-        if (parsedResult.status === 'incomplete') return;
-        if (parsedResult.status === 'invalid') { updateConfigInput(def, previous); return; }
+        if (parsedResult.status !== 'ok') { if (!typing) updateConfigInput(def, previous); return; }
         let parsed = parsedResult.value;
         if (typeof def.min === 'number') parsed = Math.max(def.min, parsed);
         if (typeof def.max === 'number') parsed = Math.min(def.max, parsed);
         if (!def.allowFloat) parsed = Math.trunc(parsed);
+        if (typing && parsed !== parsedResult.value) return;
         nextValue = parsed;
       } else if (def.type === 'color') {
         const color = typeof rawValue === 'string' ? rawValue.trim() : '';
@@ -2212,8 +2221,8 @@
       }
 
       setConfigValueAtPath(def.path, nextValue);
-      updateConfigInput(def, nextValue);
-      if (typeof def.onUpdate === 'function') def.onUpdate(nextValue, previous);
+      if (!typing) updateConfigInput(def, nextValue);
+      if (nextValue !== previous && typeof def.onUpdate === 'function') def.onUpdate(nextValue, previous);
     }
 
     function resetConfigControl(def) {
@@ -2234,8 +2243,11 @@
         updateConfigInput(def, getConfigValueAtPath(def.path));
         const eventName = determineEventName(def);
         element.addEventListener(eventName, event => {
-          applyConfigChange(def, event.target.value);
+          applyConfigChange(def, event.target.value, def.type === 'number');
         });
+        if (def.type === 'number') {
+          element.addEventListener('change', event => { applyConfigChange(def, event.target.value); });
+        }
         const resetButtons = document.querySelectorAll(`.reset-btn[data-reset-target="${def.id}"]`);
         resetButtons.forEach(btn => {
           btn.addEventListener('click', () => { resetConfigControl(def); });

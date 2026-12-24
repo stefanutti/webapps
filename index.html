@@ -74,34 +74,38 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
    When a card is added, its row goes in grid-template-rows too: auto is a heading, 1fr a row of cards. */
 main{--gx:clamp(56px,6.4vw,92px);--tx:clamp(28px,3vw,46px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr auto 1fr auto 1fr 1fr;gap:clamp(64px,6.4vw,92px) var(--gx);padding:clamp(54px,7vw,110px) var(--pad) 0}
 main>section,.isles{display:contents}
-.head{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end;margin-bottom:-14px} .head p{padding-right:var(--tx)} section~section .head{margin-top:clamp(0px,2vw,30px)}
+.head{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end;margin-bottom:-14px} section~section .head{margin-top:clamp(0px,2vw,30px)}
 .isle{position:relative;display:block;text-decoration:none;transition:transform .3s} .isle.wide{grid-column:1/-1} a.isle:hover{transform:translateY(-4px)}
 .isle>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none} .isle .land,.isle .rim{transition:fill var(--wash),stroke var(--wash)} .isle .land{fill:var(--t)} .isle .rim{fill:none;stroke:var(--b);stroke-width:17} .isle .e{transition:stroke-width .3s} .isle.in .e{stroke-width:6.5;stroke:var(--ink)}
 .soil{position:relative;height:100%}
-.pic{aspect-ratio:16/10;overflow:hidden;border-bottom:2px solid var(--line)} .pic img{width:100%;height:100%;object-fit:cover}
+/* The picture goes 14px beyond its box, as far as the coast ever does: the coast cuts it, and no land shows between the two. */
+.pic{display:flow-root;aspect-ratio:16/10} .pic img{--r:14px;width:calc(100% + 14px + var(--r));height:calc(100% + 14px);margin:-14px calc(-1*var(--r)) 0 -14px;object-fit:cover;border-bottom:2px solid var(--line)}
 .tx{padding:clamp(20px,2vw,30px) var(--tx) clamp(32px,3vw,46px)} .tx p{margin-top:8px;max-width:35em}
-.wide .soil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gx);align-items:center;padding:clamp(34px,3.2vw,52px) var(--tx)} .wide h2,.wide h3{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} .wide p{margin-top:14px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)}
-.go{margin-top:22px}
-#notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes a{display:grid;gap:2px;padding:12px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)} #notes a:hover span{text-decoration:underline;text-underline-offset:4px}
-#chess p{margin-bottom:24px} #chess figure{justify-self:center;width:clamp(250px,27vw,430px)}
+.wide .soil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gx);align-items:center;padding:clamp(34px,3.2vw,52px) var(--tx)}
+/* the blog: its left half is a card like the others, with a border on the right too, and the posts have the other half */
+.blog .soil{padding:0;align-items:stretch} .half{position:relative} .half::after{content:"";position:absolute;inset:-30px 0 -30px auto;border-right:2px solid var(--line)} .half .pic img{--r:0px} .half .tx{padding-right:clamp(20px,2vw,30px);padding-bottom:clamp(26px,2.2vw,34px)}
+.posts{align-self:center;padding:26px var(--tx) 26px 0} .go{margin-top:16px}
+#notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes{margin-top:8px} #notes a{display:grid;gap:2px;padding:10px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)} #notes a:hover span{text-decoration:underline;text-underline-offset:4px}
+#chess h2{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} #chess p{margin:14px 0 24px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)} #chess figure{justify-self:center;width:min(100%,clamp(250px,27vw,430px))}
 #board{width:100%;border:2px solid var(--line)} #board .l{fill:light-dark(#fff,#dce9f1)} #board .d{fill:light-dark(#83c17a,#6aa985)} #board text{font:.86px "Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;text-anchor:middle;paint-order:stroke;stroke-width:.075;stroke-linejoin:round} #board .w{fill:#fff;stroke:#1b2935} #board .b{fill:#1b2935;stroke:none} figcaption{margin-top:9px;font-style:italic;text-wrap:balance}
 footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px 40px} footer b{font-weight:400;font-size:23px} footer ul{display:flex;flex-wrap:wrap;gap:2px 28px} footer a{display:block;padding-block:9px;font-style:italic;font-size:17px;text-underline-offset:4px}
 
-@media(max-width:1300px){#notes li:nth-child(5){display:none}}
+/* fewer posts where the columns are narrow, so that the blog does not stretch all the other cards */
+@media(max-width:1300px){#notes li:nth-child(n+4){display:none}}
 @media(min-width:761px) and (max-width:1000px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:1000px){#notes li:nth-child(4){display:none}}
+@media(min-width:761px) and (max-width:1000px){#notes li:nth-child(n+3){display:none}}
 @media(max-width:760px){
   /* the name goes up, so that the land below it is one piece, with room for chains */
   #hero{height:clamp(600px,calc(100svh - 24px),860px)} #name{left:var(--pad);top:clamp(44px,7svh,64px);transform:none;width:min(calc(100% - 2*var(--pad)),max(44vw,300px))}
   #map .r,.isle .rim{stroke-width:12} .ring{stroke-width:6}
   #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px} #said{flex:1 0 100%}
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .head{row-gap:14px} .head p{padding:0} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px} .blog .soil{row-gap:0} .half::after{display:none} .half .pic img{--r:14px} .half .tx{padding-right:var(--tx)} .posts{padding:0 var(--tx) 36px}
   #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto} #said{order:-2} #tell .btn{margin:0}
   #map .r:not(.in,.sea){fill:color-mix(in srgb,var(--t) 66%,var(--w));stroke:color-mix(in srgb,var(--b) 66%,var(--w))} /* small regions: the chain keeps its full colors */
 }
 /* the snowflake alone, where its name does not fit beside the rest */
 @media(max-width:560px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
-@media(max-width:365px){#tell{gap:10px 8px} #with{font-size:0;padding-inline:4px} #tell .btn{font-size:15px} .snow{padding-inline:10px}}
+@media(max-width:365px){#tell{gap:10px 8px} #with{font-size:0;padding-inline:4px} #tell .btn{font-size:15px} .snow{padding-inline:10px} #chess .btn{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media print{#hero{height:420px}#token,#tell,.go,.pic{display:none}}
 </style>
@@ -132,18 +136,19 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
 
 <main>
 <section aria-labelledby="theorem">
-  <div class="head"><h2 id="theorem">The four color theorem</h2><p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases. I am still looking for a proof that fits on paper.</p></div>
+  <div class="head"><h2 id="theorem">The four color theorem</h2></div>
   <div class="isles">
     <article class="isle wide blog c1"><div class="soil">
-      <div><h3>Blog</h3><p>My notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
-        <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read the blog</a></div></div>
+      <div class="half"><div class="pic"><img src="assets/home-blog.webp" width="1200" height="750" loading="lazy" alt="A map colored in pencil on squared paper, with crumpled sheets around it. One region is still white, and its neighbors already use all four colors."></div><div class="tx"><h3>Blog</h3><p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases. I am still looking for a proof that fits on paper.</p></div></div>
+      <div class="posts"><p>My notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
       <ul id="notes">
         <li><a href="https://four-color-theorem.com/2026/12/01/even-face-wave-reduction-four-color-theorem/"><time datetime="2026-12-01">December 1, 2026</time><span>So far, NOT so good for a wave-based reduction algorithm for the four color theorem</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/11/20/wave-based-reduction-algorithm-four-color-theorem/"><time datetime="2026-11-20">November 20, 2026</time><span>A wave-based reduction algorithm for the four color theorem using unavoidable configurations, Kempe loops and oracles</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/08/03/unavoidable-sets-and-next-steps/"><time datetime="2026-08-03">August 3, 2026</time><span>Exploring unavoidable sets: a mathematical insight</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/07/03/coastal-construction-algorithm-of-cubic-maps-without-f2-f3-f4/"><time datetime="2026-07-03">July 3, 2026</time><span>Coastal construction of cubic maps without burying small faces</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/06/15/lonely-pentagons-digging-arbitrarily-deep-wells-on-a-sphere/"><time datetime="2026-06-15">June 15, 2026</time><span>Lonely pentagons: digging arbitrarily deep wells on a sphere</span></a></li>
-      </ul></div></article>
+      </ul>
+      <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read the blog</a></div></div></div></article>
     <a class="isle c0" href="waterworld-colonization-v2.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld-far.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>An island grows across a globe one region at a time and stays four-colored. Follow its Kempe chains, paint it by hand, export the picture.</p></div></div></a>
     <a class="isle c2" href="split_and_bridge-v2.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build a cubic map one bridge at a time and watch it settle like soap foam.</p></div></div></a>
   </div>
@@ -164,7 +169,7 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
 </section>
 <section id="chess">
   <div class="isles"><div class="isle wide c0"><div class="soil">
-    <div><h2>A&nbsp;chessboard only needs two colors</h2><p>My father taught me the rules during our summers at Lake Bracciano, near Rome. After some years away from the board, I now play people from all over the world.</p><a class="btn on" href="https://www.chess.com/member/stefanutti">Play me on chess.com</a></div>
+    <div><h2>A&nbsp;chessboard only needs two colors&nbsp;🙂</h2><p>My father taught me the rules during our summers at Lake Bracciano, near Rome. After some years away from the board, I now play people from all over the world.</p><a class="btn on" href="https://www.chess.com/member/stefanutti">Play me on chess.com</a></div>
     <figure><svg id="board" viewBox="0 0 8 8" role="img" aria-label="Chessboard with the Italian Game after White’s third move"></svg><figcaption>The Italian Game, Black to move</figcaption></figure>
   </div></div></div>
 </section>

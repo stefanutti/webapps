@@ -210,7 +210,7 @@ html:has(dialog[open]){overflow:hidden}
 #det ul.c{padding-left:20px;list-style:disc;display:grid;gap:5px} #det ul.c li::marker{color:var(--sun2)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
 .st{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;background:var(--alt);border-radius:12px;padding:5px}
-.st b{font:800 23px/1 var(--tit);font-variant-numeric:tabular-nums} .st small{display:block;font:500 14px/1.2 var(--txt);color:var(--ink2);margin-top:3px}
+.st b{font:800 23px/1 var(--tit);font-variant-numeric:tabular-nums} .st small{display:block;margin-inline:-14px;pointer-events:none;font:500 14px/1.2 var(--txt);color:var(--ink2);margin-top:3px}
 .st button{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font-size:24px;line-height:1} .st button:hover{background:var(--teal-soft)}
 .nar>form,.nar>div{padding:22px clamp(18px,4vw,30px) 28px;display:grid;gap:20px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -280,9 +280,10 @@ html:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.stage img{animation:in .28s ease-out}@keyframes in{from{transform:translateX(18px)}}}
 @media print{
   @page{margin:13mm}
+  :root[data-theme]{color-scheme:light}
   body>*:not(main),main>*:not(#stampa),#stampa>*:not(.paper){display:none!important}
   body{background:#fff;padding:0} main,#stampa{padding:0!important;max-width:none} .paper{box-shadow:none;padding:0;overflow:visible;max-width:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  html[data-doc] main{display:none!important} html[data-doc] #doc{display:block!important;position:static} html[data-doc] #doc .no{display:none}
+  html:has(#doc[open]){overflow:visible} html:has(#doc[open]) main>*{display:none!important} html:has(#doc[open]) #docp{display:block!important;white-space:pre-wrap;color:#14282b}
 }
 </style>
 <script>
@@ -336,6 +337,7 @@ html:has(dialog[open]){overflow:hidden}
 <section id="esercizi" class="wrap page" hidden></section>
 <section id="diario" class="wrap page" hidden></section>
 <section id="stampa" class="wrap page" hidden></section>
+<div id="docp" hidden></div>
 </main>
 
 <dialog id="det" class="dlg" aria-label="Scheda dell’esercizio"></dialog>
@@ -418,7 +420,6 @@ const num = v => String(v).replace(".", ",");
 const pl = (n, a, b) => n + " " + (n === 1 ? a : b);
 const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dt = (d, o) => new Intl.DateTimeFormat("it-IT", o).format(d);
-const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function toast(t){ const e = $("#toast"); e.textContent = t; try { e.hidePopover(); } catch(_){} try { e.showPopover(); } catch(_){} clearTimeout(toast.t); toast.t = setTimeout(() => { try { e.hidePopover(); } catch(_){} }, 2800); }
 function download(name, type, text){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
@@ -426,10 +427,18 @@ function download(name, type, text){ const a = document.createElement("a"); a.hr
    Tutto resta in questo browser: testo in localStorage, foto in IndexedDB. */
 const DEF = {fig:"donna", theme:"auto", dose:{}, note:{}, mine:[], ex:[], log:[], pick:"tutti", skip:[], run:null, flt:{q:"", area:[], day:[], kit:"", pos:""},
   set:{mode:"ritmo", up:2, stay:0, down:3, rest:30, prep:8, voice:true, vname:"", beep:true, wake:true, goal:0}, prn:{lay:"schede", what:"tutti", pics:true, text:true}};
-const S = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("fisio2")) || {}; } catch(e){}
-  const s = {...DEF, ...o, set:{...DEF.set, ...o.set}, flt:{...DEF.flt, ...o.flt}, prn:{...DEF.prn, ...o.prn}};
+/* I dati possono venire da una copia scritta da altri. Numeri e sigle finiscono nella pagina senza esc(), quindi passano solo numeri e caratteri innocui;
+   un valore del tipo sbagliato torna a quello di partenza e una voce incompleta si scarta. */
+const plain = (k, v) => v == null ? v : k === "id" || k === "eff" ? typeof v === "number" ? v : String(v).replace(/[^\w.-]/g, "") : k === "ts" ? +v || 0 : /^(dur|pre|post|n|of|sets|reps|hold|kg|goal|up|stay|down|rest|prep)$/.test(k) ? clamp(+v || 0, 0, 999) : v;
+const like = (d, o) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, o?.[k] != null && typeof o[k] === typeof v && Array.isArray(o[k]) === Array.isArray(v) ? o[k] : v]));
+const arrs = (...a) => a.every(Array.isArray), strs = (...a) => a.every(x => x && typeof x === "string");
+const read = () => { let o; try { o = JSON.parse(localStorage.getItem("fisio2"), plain); } catch(e){}
+  const D = structuredClone(DEF), r = o?.run, s = {...like(D, o), set:like(D.set, o?.set), flt:like(D.flt, o?.flt), prn:like(D.prn, o?.prn)}; if (s.fig !== "uomo") s.fig = "donna";
+  s.run = r && r.done && arrs(r.ids, r.steps, r.hurt) && r.steps.every(x => x?.e) ? r : null;
+  s.mine = s.mine.filter(m => m?.id && strs(m.name) && arrs(m.ids)); s.log = s.log.filter(l => l && l.ts > 0 && l.ts < 8e15 && arrs(l.done) && l.done.every(x => x?.id)); s.log.forEach(l => { if (!arrs(l.hurt)) delete l.hurt; });
+  s.ex = s.ex.filter(e => e && arrs(e.cues, e.kit, e.dose, e.ph) && strs(e.id, e.name, e.area, e.day, e.how, e.pos, ...e.cues, ...e.kit, ...e.dose, ...e.ph));
   try { const f = localStorage.getItem("schedaFigure"); if (f === "uomo" || f === "donna") s.fig = f; } catch(e){} // la stessa scelta della v1
-  return s; })();
+  return s; }, S = read();
 function save(){ try { localStorage.setItem("fisio2", JSON.stringify(S)); localStorage.setItem("schedaFigure", S.fig); } catch(e){ toast("Il browser non riesce a salvare i dati"); } }
 const PH = {};
 const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open("fisio2", 1); r.onupgradeneeded = () => r.result.createObjectStore("foto"); r.onerror = () => ko(r.error);
@@ -443,7 +452,7 @@ const areaName = a => AREA[a] || a, dayName = d => DAY[d] || d;
 const dose = e => ({sets:e.sets, reps:e.reps, hold:e.hold, kg:e.kg, ...S.dose[e.id]});
 function doseText(e){ const d = dose(e), side = e.side ? " per lato" : ""; return (e.hold ? `${d.hold} secondi × ${pl(d.sets, "volta", "volte")}` : `${d.sets} × ${d.reps}`) + side + (d.kg ? `, ${num(d.kg)} kg` : ""); }
 /* Finché la dose non è cambiata si leggono le parole della seduta. */
-const doseLine = e => S.dose[e.id] ? doseText(e) + " (dose personale)" : e.dose.slice(0, e.hold ? 1 : 1).concat(e.kg ? [e.dose[1]] : []).join(", ").replace(", come indicato dal fisioterapista", "");
+const doseLine = e => S.dose[e.id] ? doseText(e) + " (dose personale)" : e.dose.slice(0, 1).concat(e.kg ? [e.dose[1]] : []).join(", ").replace(", come indicato dal fisioterapista", "");
 const fig = (e, w = S.fig) => { const m = IMG[e.id]; if (m) { const g = m[w]; return `<img src="${g[2]}" width="${g[0]}" height="${g[1]}" alt="${esc(e.name)}, figura ${w}">`; }
   return PH[e.id] ? `<img src="${PH[e.id]}" alt="${esc(e.name)}">` : `<span class="ph" aria-hidden="true">${esc(e.name.slice(0, 1))}</span>`; };
 const std = e => e.std ? " std" : "";
@@ -473,17 +482,17 @@ function vOggi(){ const L = cur(), ids = L[2], on = chosen(); if (!ids.includes(
   $("#oggi").innerHTML = `
   ${R ? `<div class="res"><div class="wrap"><span>Hai lasciato una sessione a metà: ${esc(get(R.steps[R.i]?.e)?.name || "")}.</span><button class="btn sm main" data-do="resume">Riprendi</button><button class="btn sm" data-do="drop">Lascia perdere</button></div></div>` : ""}
   <div class="sun"><div class="wrap today">
-    <div class="say"><h1>${on.length ? `${pl(on.length, "esercizio", "esercizi")}, circa ${minutes(on)} minuti` : "Scegli almeno un esercizio"}</h1>
+    <div class="say"><h1>${on.length ? `${pl(on.length, "esercizio", "esercizi")}, circa ${pl(minutes(on), "minuto", "minuti")}` : "Scegli almeno un esercizio"}</h1>
       <div class="seg" role="group" aria-label="Scaletta">${lists().map(l => `<button data-pick="${esc(l[0])}" aria-pressed="${l[0] === L[0]}">${esc(l[1])}</button>`).join("")}</div>
       <p>Una voce conta le ripetizioni, segna il ritmo e i riposi. I numeri si leggono anche da terra.</p>
       <div class="go"><button class="btn main big" data-do="pre" ${on.length ? "" : "disabled"}>${ico("oggi")}Inizia la sessione</button>
-      ${S.skip.some(i => ids.includes(i)) ? `<button class="btn big" data-do="savelist" ${on.length ? "" : "disabled"}>Salva questa scelta</button>` : L[0][0] === "m" ? `<button class="btn big" data-do="dellist">Elimina scaletta</button>` : ""}</div></div>
+      ${S.skip.some(i => ids.includes(i)) ? `<button class="btn big" data-do="savelist" ${on.length ? "" : "disabled"}>Salva questa scelta</button>` : S.mine.some(m => "m" + m.id === L[0]) ? `<button class="btn big" data-do="dellist">Elimina scaletta</button>` : ""}</div></div>
     <div class="stage${std(f)}"><div class="cap"><b>${nr(f.id)}. ${esc(f.name)}</b></div><button data-det="${f.id}" aria-label="Apri la scheda: ${esc(f.name)}">${fig(f)}</button></div>
     <div class="strip" role="group" aria-label="Esercizi della sessione">${ids.map(id => { const e = get(id), off = S.skip.includes(id); return `<div class="th${off ? " off" : ""}${id === f.id ? " on" : ""}"><button class="pic" data-focus="${id}" aria-label="Mostra ${esc(e.name)}">${fig(e)}</button><span>${nr(id)}. ${esc(e.name)}</span><button class="tg" role="checkbox" aria-checked="${!off}" aria-label="Includi ${esc(e.name)}" data-tg="${id}"></button></div>`; }).join("")}</div>
   </div></div>
-  <div class="wrap week"><div><h2>${S.set.goal ? `${n} di ${S.set.goal} sedute questa settimana` : n ? `${pl(n, "seduta", "sedute")} questa settimana` : "Questa settimana ancora nessuna seduta"}</h2>
-    <p>${last ? `L’ultima è stata ${ago(last.ts)}: ${esc(last.name)}, ${last.dur} minuti.` : "Le sedute che fai si segnano da sole nel diario, con il dolore prima e dopo."}</p></div>
-    <ul class="wk">${w.map((d, i) => { const k = key(d), y = D[k]; return `<li class="${y ? "y" : ""}${k === key(new Date()) ? " t" : ""}"><i aria-label="${dt(d, {weekday:"long", day:"numeric"})}${y ? ", seduta fatta" : ""}">${d.getDate()}</i>${"LMMGVSD"[i]}</li>`; }).join("")}</ul></div>
+  <div class="wrap week"><div><h2>${S.set.goal ? `${n} di ${pl(S.set.goal, "seduta", "sedute")} questa settimana` : n ? `${pl(n, "seduta", "sedute")} questa settimana` : "Questa settimana ancora nessuna seduta"}</h2>
+    <p>${last ? `L’ultima è stata ${ago(last.ts)}: ${esc(last.name)}, ${pl(last.dur, "minuto", "minuti")}.` : "Le sedute che fai si segnano da sole nel diario, con il dolore prima e dopo."}</p></div>
+    <ul class="wk">${w.map((d, i) => { const k = key(d), y = D[k]; return `<li class="${y ? "y" : ""}${k === key(new Date()) ? " t" : ""}"><i role="img" aria-label="${dt(d, {weekday:"long", day:"numeric"})}${y ? ", seduta fatta" : ""}">${d.getDate()}</i>${"LMMGVSD"[i]}</li>`; }).join("")}</ul></div>
   <div class="rules"><div class="wrap"><ul><li><b>In generale 3 serie × 10</b>Come ricordato dalla seduta. Dove cambia, è scritto nella scheda.</li><li><b>Piedi “a martello”</b>Dove indicato: la sessione te lo ricorda.</li><li><b>Movimenti lenti e controllati</b>Il ritmo della voce si regola nelle impostazioni.</li></ul></div></div>
   <p class="wrap nota"><strong>Nota.</strong> ${DISC}</p>`;
 }
@@ -509,25 +518,25 @@ const card = e => `<article class="card"><button class="pic${std(e)}" data-det="
 
 /* =============================== Scheda esercizio =============================== */
 let open = null;
-function det(id){ open = id; const e = get(id); if (!e) return; const d = dose(e), done = S.log.filter(l => l.done.some(x => x.id === id && x.n)), D = $("#det"), was = D.open ? $(".r", D)?.scrollTop : 0;
+function det(id){ const same = id === open; open = id; const e = get(id); if (!e) return; const d = dose(e), done = S.log.filter(l => l.done.some(x => x.id === id && x.n)), D = $("#det"), was = D.open && same ? $(".r", D)?.scrollTop : 0;
   const st = (k, v, lab, step, min, max) => `<div class="st"><button data-st="${k}" data-d="${-step}" data-min="${min}" data-max="${max}" aria-label="Meno ${lab}">−</button><div><b>${num(v)}</b><small>${lab}</small></div><button data-st="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="Più ${lab}">+</button></div>`;
   D.innerHTML = `<div class="l">${IMG[id] ? `<div class="seg" role="group" aria-label="Figura"><button data-fig="donna">Donna</button><button data-fig="uomo">Uomo</button></div>` : "<span></span>"}<div class="m${std(e)}">${fig(e)}</div><div class="nv"><button class="ib" data-go="-1" aria-label="Esercizio precedente">${ico("l")}</button><button class="ib" data-go="1" aria-label="Esercizio successivo">${ico("r")}</button></div></div>
   <div class="r"><div class="hd"><h2>${nr(id)}. ${esc(e.name)}</h2><button class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div>
   <p>${esc(e.how)}</p>${e.cues.length ? `<ul class="c">${e.cues.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
   <div><h3>Come indicato</h3><p>${e.dose.map(esc).join("; ")}.</p>${e.kit.length ? `<p class="mut">Serve: ${esc(e.kit.join(", "))}.</p>` : ""}</div>
-  <div><h3>Dose per la sessione guidata</h3><div class="steps">${st("sets", d.sets, "serie", 1, 1, 10)}${e.hold ? st("hold", d.hold, "secondi", 5, 5, 300) : st("reps", d.reps, "ripetizioni", 1, 1, 50)}${e.kg || d.kg ? st("kg", d.kg || 0, "kg", .5, 0, 40) : ""}</div>
+  <div><h3>Dose per la sessione guidata</h3><div class="steps">${st("sets", d.sets, "serie", 1, 1, 10)}${e.hold ? st("hold", d.hold, "secondi", 5, 5, 300) : st("reps", d.reps, "ripetizioni", 1, 1, 300)}${e.kg || d.kg ? st("kg", d.kg || 0, "kg", .5, 0, 40) : ""}</div>
   ${S.dose[id] ? `<button class="lnk" data-do="undose">Torna alla dose indicata</button>` : `<p class="mut" style="font-size:16px;margin-top:8px">Cambiala solo se te lo dice il fisioterapista.</p>`}</div>
   <label class="f">Nota personale<textarea id="nota" placeholder="Per esempio: elastico verde, attenzione al ginocchio sinistro">${esc(S.note[id] || "")}</textarea></label>
   <p class="mut">${done.length ? `Fatto ${pl(done.length, "volta", "volte")}, l’ultima ${ago(done.at(-1).ts)}.` : "Non ancora nel diario."}</p>
   <div class="acts"><button class="btn main" data-do="one">${ico("oggi")}Prova con la guida</button>${S.ex.includes(e) ? `<button class="btn" data-do="edit">Modifica</button><button class="btn del" data-do="delex">Elimina</button>` : ""}</div></div>`;
-  figs(); if (!D.open) D.showModal(); else $(".r", D).scrollTop = was; }
+  figs(); if (!D.open) D.showModal(); else { $(".r", D).scrollTop = was; if (!same) D.scrollTop = 0; } }
 
 /* ============================= Esercizio personale ============================= */
 let photo; // undefined: non toccata, null: tolta, stringa: nuova
 function addForm(id){ const e = id ? get(id) : null; photo = undefined; const D = $("#add");
   D.innerHTML = `<form method="dialog"><div class="hd"><h2>${e ? "Modifica l’esercizio" : "Nuovo esercizio"}</h2><button type="button" class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div>
-  <label class="f">Nome<input type="text" name="name" required maxlength="90" value="${esc(e?.name)}"></label>
-  <div class="g2"><label class="f">Zona<input type="text" name="area" list="la" required maxlength="50" value="${esc(e ? areaName(e.area) : "")}"></label><label class="f">Giornata<input type="text" name="day" list="ld" required maxlength="50" value="${esc(e ? dayName(e.day) : "Giornata " + (days().length + 1))}"></label></div>
+  <label class="f">Nome<input type="text" name="name" required pattern=".*\\S.*" maxlength="90" value="${esc(e?.name)}"></label>
+  <div class="g2"><label class="f">Zona<input type="text" name="area" list="la" required pattern=".*\\S.*" maxlength="50" value="${esc(e ? areaName(e.area) : "")}"></label><label class="f">Giornata<input type="text" name="day" list="ld" required pattern=".*\\S.*" maxlength="50" value="${esc(e ? dayName(e.day) : "Giornata " + (days().length + 1))}"></label></div>
   <datalist id="la">${areas().map(a => `<option value="${esc(areaName(a))}">`).join("")}</datalist><datalist id="ld">${days().map(a => `<option value="${esc(dayName(a))}">`).join("")}</datalist>
   <label class="f">Come si fa<textarea name="how" required>${esc(e?.how)}</textarea></label>
   <label class="f">Attenzioni <small>Una per riga</small><textarea name="cues">${esc(e?.cues.join("\n"))}</textarea></label>
@@ -539,8 +548,8 @@ function addForm(id){ const e = id ? get(id) : null; photo = undefined; const D 
   <div class="acts"><button class="btn main" value="ok">${e ? "Salva le modifiche" : "Aggiungi alla scheda"}</button></div></form>`;
   const F = $("form", D), show = src => { $("#fotoP").innerHTML = src ? `<img src="${src}" alt="Anteprima" style="max-height:150px;width:auto;border-radius:10px;display:block"><button type="button" class="lnk" id="noFoto">Togli la foto</button>` : ""; $("#noFoto")?.addEventListener("click", () => { photo = null; show(); }); };
   show(e && PH[e.id]);
-  $("#foto").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const b = await createImageBitmap(f), k = Math.min(1, 1000 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); photo = c.toDataURL("image/webp", .82); show(photo); } catch(_){ toast("Non riesco a leggere questa immagine"); } };
-  F.onsubmit = async ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(F)), back = (m, t) => Object.keys(m).find(k => m[k].toLowerCase() === t.toLowerCase()) || t, q = +v.q, side = v.side;
+  let busy; $("#foto").onchange = ev => busy = (async () => { const f = ev.target.files[0]; if (!f) return; try { const b = await createImageBitmap(f), k = Math.min(1, 1000 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); photo = c.toDataURL("image/webp", .82); show(photo); } catch(_){ toast("Non riesco a leggere questa immagine"); } })();
+  F.onsubmit = async ev => { ev.preventDefault(); await busy; const v = Object.fromEntries(new FormData(F)), back = (m, t) => Object.keys(m).find(k => m[k].toLowerCase() === t.toLowerCase()) || t, q = +v.q, side = v.side;
     const o = {id:e?.id || "p" + Date.now(), name:v.name.trim(), area:back(AREA, v.area.trim()), day:back(DAY, v.day.trim()), how:v.how.trim(), cues:v.cues.split("\n").map(s => s.trim()).filter(Boolean), pos:v.pos, kit:v.kit.split(",").map(s => s.trim()).filter(Boolean), sets:+v.sets, std:v.pos !== "sdraiato" ? 1 : 0, ph:e?.ph || (v.unit === "hold" ? ["Tieni"] : ["Vai","Torna"])};
     if (v.unit === "hold") { o.hold = q; o.ph = ["Tieni"]; } else { o.reps = q; if (o.ph.length < 2) o.ph = ["Vai","Torna"]; } if (side) o.side = side; if (+v.kg) o.kg = +v.kg;
     o.dose = [(o.hold ? `${q} secondi × ${pl(o.sets, "volta", "volte")}` : `${o.sets} × ${q}`) + (side ? " per lato" : ""), ...(o.kg ? [num(o.kg) + " kg"] : [])];
@@ -559,39 +568,39 @@ function vDiario(){ const L = [...S.log].sort((a, b) => b.ts - a.ts), D = byDay(
   <table><thead><tr>${["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map(d => `<th>${d}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table><p class="mut" style="font-size:15px;margin-top:10px">Pieno: seduta completa. A metà: qualche serie saltata.</p></div>
   <div><div class="nums"><div><b>${L.filter(l => l.ts >= +w[0]).length}</b><span>${S.set.goal ? "su " + S.set.goal + " questa settimana" : "questa settimana"}</span></div><div><b>${m30.length}</b><span>negli ultimi 30 giorni</span></div><div><b>${m30.reduce((a, l) => a + l.dur, 0)}</b><span>minuti negli ultimi 30 giorni</span></div></div>
   <div class="plot">${pain.length ? `<h2>Dolore, da 0 a 10</h2><svg id="pp" role="img" aria-label="Dolore prima e dopo le ultime ${pain.length} sedute"></svg><div class="key"><span><i></i>prima</span><span><i class="a"></i>dopo</span></div>` : `<div class="none"><h2>Qui comparirà il dolore</h2><p>Alla fine di ogni sessione puoi dare un voto da 0 a 10. Dopo qualche seduta si vede se sta calando.</p></div>`}</div></div></div>
-  <div class="log"><h2>Sedute</h2>${L.length ? `<ul>${L.slice(0, vDiario.all ? 9999 : 12).map(l => { const h = (l.hurt || []).map(get).filter(Boolean); return `<li id="l${l.ts}"><time>${dt(new Date(l.ts), {weekday:"short", day:"numeric", month:"short"})}<small>${dt(new Date(l.ts), {hour:"2-digit", minute:"2-digit"})}</small></time><div><p><b>${esc(l.name)}</b>, ${l.dur} minuti, ${pl(l.done.filter(x => x.n).length, "esercizio", "esercizi")}${full(l) ? "" : ` (${l.done.reduce((a, x) => a + x.n, 0)} serie su ${l.done.reduce((a, x) => a + x.of, 0)})`}${l.post != null ? `. Dolore ${l.pre != null ? l.pre + " prima, " : ""}${l.post} dopo` : ""}${l.eff ? `. Fatica ${l.eff}` : ""}.</p>${h.length ? `<p class="hurt">Ha fatto male: ${esc(h.map(e => e.name).join(", "))}</p>` : ""}${l.txt ? `<p>${esc(l.txt)}</p>` : ""}</div><button class="btn sm" data-man="${l.ts}">Modifica</button></li>`; }).join("")}</ul>${L.length > 12 && !vDiario.all ? `<button class="lnk" data-do="alllog">Mostra tutte le ${L.length} sedute</button>` : ""}` : `<p class="mut">Ancora nessuna. La prima si aggiunge quando finisci una sessione guidata, o a mano.</p>`}</div>`;
+  <div class="log"><h2>Sedute</h2>${L.length ? `<ul>${L.slice(0, vDiario.all ? 9999 : 12).map(l => { const h = (l.hurt || []).map(get).filter(Boolean); return `<li id="l${l.ts}"><time>${dt(new Date(l.ts), {weekday:"short", day:"numeric", month:"short"})}<small>${dt(new Date(l.ts), {hour:"2-digit", minute:"2-digit"})}</small></time><div><p><b>${esc(l.name)}</b>, ${pl(l.dur, "minuto", "minuti")}, ${pl(l.done.filter(x => x.n).length, "esercizio", "esercizi")}${full(l) ? "" : ` (${l.done.reduce((a, x) => a + x.n, 0)} serie su ${l.done.reduce((a, x) => a + x.of, 0)})`}${l.post != null ? `. Dolore ${l.pre != null ? l.pre + " prima, " : ""}${l.post} dopo` : ""}${l.eff ? `. Fatica ${l.eff}` : ""}.</p>${h.length ? `<p class="hurt">Ha fatto male: ${esc(h.map(e => e.name).join(", "))}</p>` : ""}${l.txt ? `<p>${esc(l.txt)}</p>` : ""}</div><button class="btn sm" data-man="${l.ts}">Modifica</button></li>`; }).join("")}</ul>${L.length > 12 && !vDiario.all ? `<button class="lnk" data-do="alllog">Mostra tutte le ${L.length} sedute</button>` : ""}` : `<p class="mut">Ancora nessuna. La prima si aggiunge quando finisci una sessione guidata, o a mano.</p>`}</div>`;
   if (pain.length) plot(pain); }
 function plot(P){ const s = $("#pp"), W = s.clientWidth || 600, H = 210, l = 26, r = 14, t = 12, b = 26, X = i => P.length === 1 ? (l + W - r) / 2 : l + 10 + i * (W - l - r - 20) / (P.length - 1), Y = v => t + (10 - v) * (H - t - b) / 10; s.setAttribute("viewBox", `0 0 ${W} ${H}`); const each = Math.ceil(P.length / Math.max(2, Math.floor(W / 74)));
   s.innerHTML = [0, 5, 10].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("") + P.map((p, i) => { const x = X(i), d = new Date(p.ts); return `<g><title>${dt(d, {day:"numeric", month:"long"})}: ${p.pre != null ? "prima " + p.pre + ", " : ""}dopo ${p.post}</title><rect x="${x - 14}" y="${t}" width="28" height="${H - t - b}" fill="transparent"/>${p.pre != null ? `<line x1="${x}" x2="${x}" y1="${Y(p.pre)}" y2="${Y(p.post)}" stroke="var(--line2)" stroke-width="3"/><circle cx="${x}" cy="${Y(p.pre)}" r="6" fill="var(--bg)" stroke="var(--ink2)" stroke-width="2.5"/>` : ""}<circle cx="${x}" cy="${Y(p.post)}" r="6" fill="var(--pain)" stroke="var(--bg)" stroke-width="2"/></g>${i % each ? "" : `<text x="${x}" y="${H - 6}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1}</text>`}`; }).join(""); }
-const scale = (id, v) => `<div class="pain" role="radiogroup" id="${id}">${Array.from({length:11}, (_, i) => `<button type="button" role="radio" aria-checked="${v === i}" data-p="${i}">${i}</button>`).join("")}</div><div class="pk"><span>0, nessun dolore</span><span>10, il peggiore</span></div>`;
+const scale = (id, v, t) => `<div class="pain" role="radiogroup" id="${id}" aria-label="${t}">${Array.from({length:11}, (_, i) => `<button type="button" role="radio" aria-checked="${v === i}" data-p="${i}">${i}</button>`).join("")}</div><div class="pk"><span>0, nessun dolore</span><span>10, il peggiore</span></div>`;
 const val = id => { const b = $(`#${id} [aria-checked=true]`); return b ? +b.dataset.p : null; };
 function manForm(ts, day){ const l = ts ? S.log.find(x => x.ts === +ts) : null, d = l ? new Date(l.ts) : day ? new Date(day + "T" + dt(new Date(), {hour:"2-digit", minute:"2-digit"})) : new Date(), D = $("#man");
   D.innerHTML = `<form method="dialog"><div class="hd"><h2>${l ? "Modifica la seduta" : "Segna una seduta"}</h2><button type="button" class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div>
   <div class="g2"><label class="f">Giorno<input type="date" name="d" required max="${key(new Date())}" value="${key(d)}"></label><label class="f">Ora<input type="time" name="t" required value="${dt(d, {hour:"2-digit", minute:"2-digit"})}"></label></div>
   ${l ? "" : `<label class="f">Cosa hai fatto<select name="w">${lists().map(x => `<option value="${esc(x[0])}">${esc(x[1] === "Tutti" ? "Tutti gli esercizi" : x[1])}</option>`).join("")}</select></label>`}
   <label class="f">Durata in minuti<input type="number" name="m" min="1" max="300" required value="${l ? l.dur : minutes(chosen().length ? chosen() : all().map(e => e.id))}"></label>
-  <div><h3>Dolore prima</h3>${scale("mp", l?.pre)}</div><div><h3>Dolore dopo</h3>${scale("md", l?.post)}</div>
+  <div><h3>Dolore prima</h3>${scale("mp", l?.pre, "Dolore prima")}</div><div><h3>Dolore dopo</h3>${scale("md", l?.post, "Dolore dopo")}</div>
   <label class="f">Nota<textarea name="n">${esc(l?.txt)}</textarea></label><div class="acts"><button class="btn main">Salva</button>${l ? `<button type="button" class="btn del" id="mdel">Elimina la seduta</button>` : ""}</div></form>`;
   const F = $("form", D); F.onsubmit = ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(F)), t = +new Date(v.d + "T" + v.t), o = {...(l || {}), ts:t, dur:+v.m, pre:val("mp"), post:val("md"), txt:v.n.trim()};
-    if (!l) { const x = lists().find(x => x[0] === v.w); o.name = x[0] === "tutti" ? "Tutti gli esercizi" : x[1]; o.done = x[2].map(id => { const n = dose(get(id)).sets * (get(id).side ? 2 : 1); return {id, n, of:n}; }); while (S.log.some(q => q.ts === o.ts)) o.ts++; S.log.push(o); } else S.log[S.log.indexOf(l)] = o;
+    while (S.log.some(q => q !== l && q.ts === o.ts)) o.ts++; if (!l) { const x = lists().find(x => x[0] === v.w); o.name = x[0] === "tutti" ? "Tutti gli esercizi" : x[1]; o.done = x[2].map(id => { const n = dose(get(id)).sets * (get(id).side ? 2 : 1); return {id, n, of:n}; }); S.log.push(o); } else S.log[S.log.indexOf(l)] = o;
     S.log.sort((a, b) => a.ts - b.ts); save(); D.close(); route(); toast("Diario aggiornato"); };
   $("#mdel")?.addEventListener("click", () => { if (confirm("Eliminare questa seduta dal diario?")) { S.log.splice(S.log.indexOf(l), 1); save(); D.close(); route(); } }); D.showModal(); }
 function docText(){ const L = S.log.filter(l => Date.now() - l.ts < 60 * 864e5), a = new Date(L[0]?.ts || Date.now()), avg = k => { const v = L.map(l => l[k]).filter(x => x != null); return v.length ? num((v.reduce((p, c) => p + c, 0) / v.length).toFixed(1)) : null; }, cnt = {}, tot = {}, hurt = {};
   L.forEach(l => { l.done.forEach(x => { cnt[x.id] = (cnt[x.id] || 0) + (x.n ? 1 : 0); tot[x.id] = (tot[x.id] || 0) + x.n; }); (l.hurt || []).forEach(i => hurt[i] = (hurt[i] || 0) + 1); });
-  const out = [`Esercizi a casa, dal ${dt(a, {day:"numeric", month:"long", year:"numeric"})} al ${dt(new Date(), {day:"numeric", month:"long", year:"numeric"})}`, "", `${pl(L.length, "seduta", "sedute")}, ${L.reduce((p, l) => p + l.dur, 0)} minuti in tutto.`];
-  if (avg("post")) out.push(`Dolore medio (0-10): ${avg("pre") ? avg("pre") + " prima, " : ""}${avg("post")} dopo.`); const pn = L.filter(l => l.post != null); if (pn.length > 1) out.push(`Dolore dopo: ${pn[0].post} alla prima seduta del periodo, ${pn.at(-1).post} all’ultima.`);
+  const out = [`Esercizi a casa, dal ${dt(a, {day:"numeric", month:"long", year:"numeric"})} al ${dt(new Date(), {day:"numeric", month:"long", year:"numeric"})}`, "", `${pl(L.length, "seduta", "sedute")}, ${pl(L.reduce((p, l) => p + l.dur, 0), "minuto", "minuti")} in tutto.`];
+  if (avg("post")) out.push(`Dolore medio (0-10): ${avg("pre") ? avg("pre") + " prima, " : ""}${avg("post")} dopo.`); const pn = L.filter(l => l.post != null); if (pn.length > 1) out.push(`Dolore dopo: ${pn[0].post} nella prima seduta con un voto, ${pn.at(-1).post} nell’ultima.`);
   out.push("", "Esercizi"); all().forEach(e => { if (cnt[e.id] || hurt[e.id]) out.push(`- ${e.name}: ${pl(cnt[e.id] || 0, "volta", "volte")}, ${pl(tot[e.id], "serie", "serie")}, dose ${doseText(e)}${hurt[e.id] ? `. HA FATTO MALE ${pl(hurt[e.id], "volta", "volte")}` : ""}${S.note[e.id] ? `. Nota: ${S.note[e.id]}` : ""}`); });
   const N = L.filter(l => l.txt); if (N.length) out.push("", "Note delle sedute", ...N.map(l => `- ${dt(new Date(l.ts), {day:"numeric", month:"long"})}: ${l.txt}`)); return out.join("\n"); }
 
 /* ==================================== Stampa ==================================== */
-function vStampa(){ const P = S.prn, L = lists(), l = L.find(x => x[0] === P.what) || L[0], seg = (k, o) => `<div class="seg" role="group">${o.map(([v, t]) => `<button data-prn="${k}" data-v="${v}" aria-pressed="${P[k] === v}">${t}</button>`).join("")}</div>`;
+function vStampa(){ const at = document.activeElement.id, P = S.prn, L = lists(), l = L.find(x => x[0] === P.what) || L[0], seg = (k, o) => `<div class="seg" role="group">${o.map(([v, t]) => `<button data-prn="${k}" data-v="${v}" aria-pressed="${P[k] === v}">${t}</button>`).join("")}</div>`;
   const ids = l[2].filter(id => l[0] !== S.pick || !S.skip.includes(id)), E = ids.map(get), ar = [...new Set(E.map(e => e.area))];
   $("#stampa").innerHTML = `<div class="top"><div><h1>Stampa</h1><p>Un foglio da tenere vicino al tappetino, oppure una tabella da spuntare per una settimana.</p></div><button class="btn main" data-do="print">${ico("pr")}Stampa o salva in PDF</button></div>
   <div class="opt">${seg("lay", [["schede", "Schede"], ["tabella", "Tabella della settimana"]])}<select id="pw" aria-label="Esercizi da stampare" style="width:auto">${L.map(x => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("")}</select><label class="chk"><input type="checkbox" id="ppics" ${P.pics ? "checked" : ""}>Figure</label>${P.lay === "schede" ? `<label class="chk"><input type="checkbox" id="ptext" ${P.text ? "checked" : ""}>Spiegazioni</label>` : ""}</div>
-  <div class="paper"><h1>Scheda fisioterapia</h1><p>${E.length} esercizi. In generale 3 serie × 10, movimenti lenti e controllati, piedi “a martello” dove indicato.</p>
+  <div class="paper"><h1>Scheda fisioterapia</h1><p>${pl(E.length, "esercizio", "esercizi")}. In generale 3 serie × 10, movimenti lenti e controllati, piedi “a martello” dove indicato.</p>
   ${P.lay === "tabella" ? `<table class="pt"><thead><tr>${P.pics ? "<th></th>" : ""}<th>Esercizio</th><th>Dose</th>${["L", "M", "M", "G", "V", "S", "D"].map(d => `<th class="bx">${d}</th>`).join("")}</tr></thead><tbody>${E.map(e => `<tr>${P.pics ? `<td class="im">${fig(e)}</td>` : ""}<td>${nr(e.id)}. ${esc(e.name)}</td><td>${esc(doseText(e))}</td>${"<td class=bx></td>".repeat(7)}</tr>`).join("")}<tr><td colspan="${P.pics ? 3 : 2}">Dolore dopo, da 0 a 10</td>${"<td class=bx></td>".repeat(7)}</tr></tbody></table>`
   : ar.map(a => `<h2>${esc(areaName(a))}</h2>` + E.filter(e => e.area === a).map(e => `<div class="pe" ${P.pics ? "" : 'style="grid-template-columns:1fr"'}>${P.pics ? `<div class="im">${fig(e)}</div>` : ""}<div><h3>${nr(e.id)}. ${esc(e.name)}</h3><b class="d">${esc(S.dose[e.id] ? doseText(e) : e.dose.join("; "))}</b>${P.text ? `${esc(e.how)}${e.cues.length ? `<ul>${e.cues.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}` : ""}${S.note[e.id] ? `<p><b>Nota:</b> ${esc(S.note[e.id])}</p>` : ""}</div></div>`).join("")).join("")}
-  <p style="margin:22px 0 0;font-size:13px">${DISC}</p></div>`; $("#pw").value = l[0]; }
+  <p style="margin:22px 0 0;font-size:13px">${DISC}</p></div>`; $("#pw").value = l[0]; if (/^(pw|ppics|ptext)$/.test(at)) $("#" + at).focus(); }
 
 /* ================================= Impostazioni ================================= */
 const voices = () => { try { return speechSynthesis.getVoices().filter(v => /^it/i.test(v.lang)); } catch(e){ return []; } };
@@ -604,7 +613,7 @@ function cfg(){ const T = S.set, D = $("#cfg"), st = (k, lab, step, min, max) =>
   <div><h3>Obiettivo</h3><div class="steps" style="max-width:240px">${st("goal", "sedute a settimana", 1, 0, 14)}</div></div>
   <div><h3>Promemoria nel calendario</h3><div class="chips" id="icsd" role="group" aria-label="Giorni">${["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map((d, i) => `<button type="button" class="chip" aria-pressed="${[0, 2, 4].includes(i)}">${d}</button>`).join("")}</div><div class="acts" style="margin-top:10px"><input type="time" id="icst" value="18:30" aria-label="Ora" style="width:130px"><button class="btn" data-do="ics">Scarica il promemoria</button></div></div>
   <div><h3>Aspetto</h3><div class="seg" role="group">${[["auto", "Automatico"], ["light", "Chiaro"], ["dark", "Scuro"]].map(([v, t]) => `<button data-theme-v="${v}" aria-pressed="${S.theme === v}">${t}</button>`).join("")}</div></div>
-  <div><h3>I tuoi dati</h3><p class="mut" style="margin-bottom:10px">Diario, note, dosi ed esercizi aggiunti stanno solo qui. La copia contiene anche le foto.</p><div class="acts"><button class="btn" data-do="exp">Salva una copia</button><label class="btn" tabindex="0">Carica una copia<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn del" data-do="wipe">Cancella tutto</button></div></div></div>`;
+  <div><h3>I tuoi dati</h3><p class="mut" style="margin-bottom:10px">Diario, note, dosi ed esercizi aggiunti stanno solo qui. La copia contiene anche le foto.</p><div class="acts"><button class="btn" data-do="exp">Salva una copia</button><button class="btn" data-do="imp">Carica una copia</button><input type="file" id="imp" accept=".json,application/json" hidden><button class="btn del" data-do="wipe">Cancella tutto</button></div></div></div>`;
   if (!D.open) D.showModal(); }
 
 /* =============================== Sessione guidata =============================== */
@@ -616,9 +625,9 @@ document.addEventListener("visibilitychange", () => { if (R && !R.end && !docume
 
 function preForm(ids, name){ const E = ids.map(get), kit = [...new Set(E.flatMap(e => e.kit))], D = $("#pre");
   D.innerHTML = `<div><div class="hd"><h2>Prima di iniziare</h2><button class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div>
-  <p>${pl(E.length, "esercizio", "esercizi")}, circa ${minutes(ids)} minuti con ${S.set.rest} secondi di riposo.</p>
+  <p>${pl(E.length, "esercizio", "esercizi")}, circa ${pl(minutes(ids), "minuto", "minuti")} con ${S.set.rest} secondi di riposo.</p>
   ${kit.length ? `<div><h3>Tieni a portata di mano</h3>${kit.map(k => `<label class="chk"><input type="checkbox">${esc(k[0].toUpperCase() + k.slice(1))}</label>`).join("")}</div>` : `<p>Non serve nessun attrezzo, solo un tappetino.</p>`}
-  <div><h3>Quanto dolore hai adesso?</h3>${scale("pp0", null)}</div>
+  <div><h3>Quanto dolore hai adesso?</h3>${scale("pp0", null, "Quanto dolore hai adesso?")}</div>
   <div class="seg" role="group" style="justify-self:start"><button data-mode="ritmo" aria-pressed="${S.set.mode === "ritmo"}">Conta la voce</button><button data-mode="libero" aria-pressed="${S.set.mode === "libero"}">Conto io</button></div>
   <div class="acts"><button class="btn main big" id="go">${ico("oggi")}Via</button></div></div>`;
   $("#go", D).onclick = () => { const pre = val("pp0"); D.close(); begin({steps:steps(ids), ids, name, i:0, el:0, pre, t0:Date.now(), act:0, done:{}, hurt:[]}); }; D.showModal(); }
@@ -626,7 +635,7 @@ function begin(r){ R = {...r, paused:false, end:false, last:performance.now()}; 
   <div class="play"><div class="fig" id="rf"></div><div><div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="138"/><circle cx="150" cy="150" r="138" pathLength="1000" stroke-dasharray="0 1000" id="rc"/></svg><div><em id="re"></em><strong id="rs"></strong><small id="rm"></small></div></div><p class="hint" id="rh"></p></div></div><footer id="rb"></footer>`;
   beep(1, .01, .0001); if (!$("#run").open) $("#run").showModal(); wake(true); enter(true); clearInterval(timer); timer = setInterval(tick, 60); }
 const step = () => R.steps[R.i];
-function enter(first){ const s = step(), e = get(s.e), c = $("#run"), T = S.set, work = s.k === "work"; R.rep = 0; R.pha = -1; R.beeped = 99; R.total = s.sec; if (!first || !R.el) R.el = 0;
+function enter(first){ const s = step(), e = get(s.e), c = $("#run"), T = S.set, work = s.k === "work"; R.rep = 0; R.pha = -1; R.beeped = 99; R.paused = false; R.total = work ? workSec(e) : s.sec; if (!first || !R.el) R.el = 0;
   const nx = work ? s : R.steps.slice(R.i).find(x => x.k === "work"), side = nx?.side ? ", lato " + nx.side : ""; c.classList.toggle("rest", !work);
   $("#rn").textContent = `${R.ids.indexOf(s.e) + 1} di ${R.ids.length}. ${e.name}`; $("#rf").innerHTML = fig(e);
   const d = dose(e), kg = d.kg ? `, ${num(d.kg)} kg` : ""; $("#rm").textContent = work ? `serie ${s.s} di ${s.of}${side}` : "";
@@ -651,19 +660,22 @@ function go(){ R.i++; R.el = 0; if (R.i >= R.steps.length) finish(); else enter(
 function skipEx(){ const id = step().e, j = R.steps.findIndex((s, i) => i > R.i && s.e !== id); if (j < 0) return finish(); R.i = j; R.el = 0; enter(); }
 function finish(){ R.end = true; clearInterval(timer); wake(false); const sets = Object.values(R.done).reduce((a, x) => a + x.length, 0), dur = Math.max(1, Math.round(R.act / 60)), c = $("#run"); c.classList.remove("rest"); S.run = null; save();
   if (!sets && !R.hurt.length) { c.close(); R = null; route(); return toast("Sessione chiusa, niente da segnare"); }
+  const l = R.log = {ts:Date.now(), dur, name:R.name, pre:R.pre, post:null, eff:"", txt:"", hurt:R.hurt, done:R.ids.map(id => ({id, n:(R.done[id] || []).length, of:R.steps.filter(s => s.k === "work" && s.e === id).length}))}; S.log.push(l); save(); // subito: se la pagina si chiude qui, la seduta resta
   say(sets ? "Finito. Ben fatto." : "Sessione finita.", true); const cs = getComputedStyle(document.documentElement);
   c.innerHTML = `<span></span><div class="end"><form style="--ink:${cs.getPropertyValue("--ink")};--ink2:${cs.getPropertyValue("--ink2")};--txtc:${cs.getPropertyValue("--ink")};--alt:${cs.getPropertyValue("--alt")};--teal:${cs.getPropertyValue("--teal")};--onteal:${cs.getPropertyValue("--onteal")};--teal-soft:${cs.getPropertyValue("--teal-soft")}"><h2>${sets ? "Fatto." : "Sessione finita"}</h2><p>${pl(sets, "serie", "serie")} in ${pl(dur, "minuto", "minuti")}${R.hurt.length ? `. Ha fatto male: ${esc(R.hurt.map(i => get(i).name).join(", "))}. Parlane con il fisioterapista` : ""}.</p>
-  <div><h3>Quanto dolore hai adesso?</h3>${scale("pp1", null)}</div><div><h3>Com’è stata?</h3><div class="seg" id="eff" role="group">${["leggera", "giusta", "pesante"].map(x => `<button type="button" aria-pressed="false" data-eff="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}</div></div>
+  <div><h3>Quanto dolore hai adesso?</h3>${scale("pp1", null, "Quanto dolore hai adesso?")}</div><div><h3>Com’è stata?</h3><div class="seg" id="eff" role="group">${["leggera", "giusta", "pesante"].map(x => `<button type="button" aria-pressed="false" data-eff="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}</div></div>
   <label class="f">Nota<textarea name="n" placeholder="Qualcosa da ricordare o da chiedere"></textarea></label><div class="acts"><button class="btn main big">Salva nel diario</button><button type="button" class="btn" data-r="trash">Non salvare</button></div></form></div><span></span>`;
-  $("form", c).onsubmit = ev => { ev.preventDefault(); S.log.push({ts:Date.now(), dur, name:R.name, pre:R.pre, post:val("pp1"), eff:$("#eff [aria-pressed=true]")?.dataset.eff || "", txt:$("textarea", c).value.trim(), hurt:R.hurt, done:R.ids.map(id => ({id, n:(R.done[id] || []).length, of:R.steps.filter(s => s.k === "work" && s.e === id).length}))}); save(); c.close(); R = null; route(); toast("Seduta salvata nel diario"); }; }
+  $("form", c).onsubmit = ev => { ev.preventDefault(); Object.assign(l, {post:val("pp1"), eff:$("#eff [aria-pressed=true]")?.dataset.eff || "", txt:$("textarea", c).value.trim()}); save(); c.close(); R = null; route(); toast("Seduta salvata nel diario"); }; }
 $("#run").addEventListener("cancel", e => { e.preventDefault(); act("quit"); });
-function act(a){ if (!R) return; if (R.end) { if (a === "trash" && confirm("Chiudere senza segnare la seduta?")) { $("#run").close(); R = null; route(); } return; }
+/* Al secondo Esc (o Indietro) di seguito il browser chiude senza chiedere: la sessione si ferma e si può riprendere. */
+$("#run").addEventListener("close", () => { if (!R) return; clearInterval(timer); wake(false); try { speechSynthesis.cancel(); } catch(e){} R = null; route(); });
+function act(a){ if (!R) return; if (R.end) { if (a === "trash" && confirm("Chiudere senza segnare la seduta?")) { S.log.splice(S.log.indexOf(R.log), 1); save(); $("#run").close(); R = null; route(); } return; }
   if (a === "pause") { R.paused = !R.paused; if (R.paused) { try { speechSynthesis.cancel(); } catch(e){} } btns(); }
   else if (a === "voice") { S.set.voice = !S.set.voice; if (!S.set.voice) try { speechSynthesis.cancel(); } catch(e){} save(); btns(); }
   else if (a === "done") fin(); else if (a === "go") go(); else if (a === "next") skipEx(); else if (a === "more") { R.total += 15; R.beeped = 99; paint(); }
   else if (a === "hurt") { const id = step().e; if (!R.hurt.includes(id)) R.hurt.push(id); skipEx(); }
-  else if (a === "back") { if (R.el > 3) R.el = 0; else if (R.i) R.i--; const s = step(); if (R.done[s.e]) R.done[s.e] = R.done[s.e].filter(x => x < R.i); R.el = 0; enter(); }
-  else if (a === "quit") { R.paused = true; btns(); if (confirm("Chiudere la sessione? Puoi riprenderla dalla pagina Oggi.")) { clearInterval(timer); wake(false); try { speechSynthesis.cancel(); } catch(e){} $("#run").close(); R = null; route(); } else { R.paused = false; R.last = performance.now(); btns(); } } }
+  else if (a === "back") { if (R.el > 3) R.el = 0; else while (R.i && !R.steps[--R.i].sec); const s = step(); R.hurt = R.hurt.filter(x => x !== s.e); if (R.done[s.e]) R.done[s.e] = R.done[s.e].filter(x => x < R.i); R.el = 0; enter(); }
+  else if (a === "quit") { const was = R.paused; R.paused = true; btns(); if (confirm("Chiudere la sessione? Puoi riprenderla dalla pagina Oggi.")) { clearInterval(timer); wake(false); try { speechSynthesis.cancel(); } catch(e){} $("#run").close(); R = null; route(); } else { R.paused = was; R.last = performance.now(); btns(); } } }
 
 /* ================================= Comandi e pagine ================================= */
 const figs = () => $$("[data-fig]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fig === S.fig));
@@ -684,18 +696,18 @@ const DO = {
   clear:() => { S.flt = {...DEF.flt, area:[], day:[]}; save(); vEser(); }, add:() => addForm(), edit:() => { const id = open; $("#det").close(); addForm(id); },
   delex:() => { const e = get(open); if (!confirm(`Eliminare “${e.name}” dalla scheda?`)) return; S.ex = S.ex.filter(x => x !== e); S.mine.forEach(m => m.ids = m.ids.filter(i => i !== e.id)); if (S.run?.ids.includes(e.id)) S.run = null; putPhoto(e.id, null); save(); $("#det").close(); route(); },
   undose:() => { delete S.dose[open]; save(); det(open); route(); }, close:e => e.closest("dialog").close(), man:() => manForm(), alllog:() => { vDiario.all = true; vDiario(); },
-  doc:() => { const t = docText(), D = $("#doc"); D.innerHTML = `<div><div class="hd no"><h2>Riepilogo per il fisioterapista</h2><button class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div><p class="mut no">Gli ultimi 60 giorni. Resta sul tuo dispositivo finché non lo copi o lo stampi.</p><pre style="white-space:pre-wrap;font:inherit;margin:0" id="dt">${esc(t)}</pre><div class="acts no"><button class="btn main" data-do="copy">Copia il testo</button><button class="btn" data-do="pdoc">Stampa</button></div></div>`; D.showModal(); },
+  doc:() => { const t = docText(), D = $("#doc"); D.innerHTML = `<div><div class="hd no"><h2>Riepilogo per il fisioterapista</h2><button class="ib" data-do="close" aria-label="Chiudi">${ico("x")}</button></div><p class="mut no">Gli ultimi 60 giorni. Resta sul tuo dispositivo finché non lo copi o lo stampi.</p><pre style="white-space:pre-wrap;font:inherit;margin:0" id="dt">${esc(t)}</pre><div class="acts no"><button class="btn main" data-do="copy">Copia il testo</button><button class="btn" data-do="print">Stampa</button></div></div>`; $("#docp").textContent = t; D.showModal(); },
   copy:async () => { try { await navigator.clipboard.writeText($("#dt").textContent); toast("Copiato"); } catch(e){ getSelection().selectAllChildren($("#dt")); toast("Selezionato: copialo con la tastiera"); } },
-  pdoc:() => { document.documentElement.dataset.doc = 1; print(); delete document.documentElement.dataset.doc; }, print:() => print(), say:() => { S.set.voice ? say("Sali. Uno. Scendi.", true) : toast("La voce guida è spenta"); beep(700); setTimeout(() => beep(470), 700); },
-  ics:() => { const on = $$("#icsd .chip").map((b, i) => b.getAttribute("aria-pressed") === "true" ? i : -1).filter(i => i >= 0); if (!on.length) return toast("Scegli almeno un giorno"); const [h, m] = $("#icst").value.split(":"), n = new Date(), t = Array.from({length:8}, (_, i) => new Date(n.getFullYear(), n.getMonth(), n.getDate() + i, +h, +m)).find(d => d > n && on.includes((d.getDay() + 6) % 7)), p = x => String(x).padStart(2, "0"), f = d => d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "T" + p(d.getHours()) + p(d.getMinutes()) + "00", min = minutes(all().map(e => e.id));
+  print:() => print(), say:() => { S.set.voice ? say("Sali. Uno. Scendi.", true) : toast("La voce guida è spenta"); beep(700); setTimeout(() => beep(470), 700); },
+  ics:() => { const on = $$("#icsd .chip").map((b, i) => b.getAttribute("aria-pressed") === "true" ? i : -1).filter(i => i >= 0); if (!on.length) return toast("Scegli almeno un giorno"); if (!$("#icst").value) return toast("Scegli un’ora"); const [h, m] = $("#icst").value.split(":"), n = new Date(), t = Array.from({length:8}, (_, i) => new Date(n.getFullYear(), n.getMonth(), n.getDate() + i, +h, +m)).find(d => d > n && on.includes((d.getDay() + 6) % 7)), p = x => String(x).padStart(2, "0"), f = d => d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "T" + p(d.getHours()) + p(d.getMinutes()) + "00", min = minutes(all().map(e => e.id));
     download("esercizi-fisioterapia.ics", "text/calendar", ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Scheda fisioterapia//IT", "BEGIN:VEVENT", "UID:fisio-" + Date.now() + "@scheda", "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""), "DTSTART:" + f(t), "DURATION:PT" + min + "M", "RRULE:FREQ=WEEKLY;BYDAY=" + on.map(i => ["MO", "TU", "WE", "TH", "FR", "SA", "SU"][i]).join(","), "SUMMARY:Esercizi di fisioterapia", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Esercizi di fisioterapia", "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n")); toast("Aprilo per aggiungerlo al calendario"); },
-  exp:() => { download("scheda-fisioterapia-" + key(new Date()) + ".json", "application/json", JSON.stringify({app:"fisio2", data:S, foto:PH})); toast("Copia salvata"); },
+  imp:() => $("#imp").click(), exp:() => { download("scheda-fisioterapia-" + key(new Date()) + ".json", "application/json", JSON.stringify({app:"fisio2", data:S, foto:PH})); toast("Copia salvata"); },
   wipe:async () => { if (!confirm("Cancellare diario, note, dosi, scalette ed esercizi aggiunti da questo browser? Non si può annullare.")) return; for (const k of Object.keys(PH)) await putPhoto(k, null); localStorage.removeItem("fisio2"); location.reload(); },
 };
-document.addEventListener("click", ev => { const t = ev.target, b = t.closest("button,[data-do]"); if (t.matches("dialog.dlg") && t.id !== "add") { const r = t.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return t.close(); } if (!b) return; const d = b.dataset;
+document.addEventListener("click", ev => { const t = ev.target, b = t.closest("button,[data-do]"); if (t.matches("dialog.dlg") && !["add", "man"].includes(t.id)) { const r = t.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return t.close(); } if (!b) return; const d = b.dataset;
   if (d.do) DO[d.do]?.(b); else if (d.r) act(d.r);
   else if (d.fig) { S.fig = d.fig; save(); route(); if ($("#det").open) det(open); }
-  else if (d.pick) { S.pick = d.pick; S.skip = []; focus = cur()[2][0]; save(); vOggi(); }
+  else if (d.pick) { S.pick = d.pick; S.skip = []; focus = cur()[2][0]; save(); vOggi(); $$("[data-pick]").find(x => x.dataset.pick === S.pick)?.focus(); }
   else if (d.focus) { const sl = $(".strip").scrollLeft; if (focus === d.focus) return det(d.focus); focus = d.focus; vOggi(); $(".strip").scrollLeft = sl; $(`[data-focus="${focus}"]`).focus({preventScroll:true}); }
   else if (d.tg) { const sl = $(".strip").scrollLeft; S.skip = S.skip.includes(d.tg) ? S.skip.filter(x => x !== d.tg) : [...S.skip, d.tg]; save(); vOggi(); $(".strip").scrollLeft = sl; $(`[data-tg="${d.tg}"]`).focus({preventScroll:true}); }
   else if (d.det) det(d.det);
@@ -703,22 +715,27 @@ document.addEventListener("click", ev => { const t = ev.target, b = t.closest("b
   else if (d.f) { const a = S.flt[d.f], i = a.indexOf(d.v); i < 0 ? a.push(d.v) : a.splice(i, 1); save(); vLista(); }
   else if (d.st) { const e = get(open), v = dose(e), n = clamp(+((v[d.st] || 0) + +d.d).toFixed(1), +d.min, +d.max), o = {...S.dose[open], [d.st]:n}; if (["sets", "reps", "hold", "kg"].every(k => o[k] === undefined || o[k] === (e[k] ?? 0))) delete S.dose[open]; else S.dose[open] = o; save(); det(open); $(`#det [data-st="${d.st}"][data-d="${d.d}"]`).focus(); route(); }
   else if (d.cs) { S.set[d.cs] = clamp(S.set[d.cs] + +d.d, +d.min, +d.max); save(); const y = $("#cfg").scrollTop; cfg(); $("#cfg").scrollTop = y; $(`#cfg [data-cs="${d.cs}"][data-d="${d.d}"]`).focus({preventScroll:true}); route(); }
-  else if (d.mode) { S.set.mode = d.mode; save(); if ($("#cfg").open) cfg(); else $$("#pre [data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+  else if (d.mode) { S.set.mode = d.mode; save(); if ($("#cfg").open) { cfg(); $(`#cfg [data-mode="${d.mode}"]`).focus(); } else $$("#pre [data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
   else if (d.themeV) { S.theme = d.themeV; save(); theme(); $$("[data-theme-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); if (page === "diario") vDiario(); }
   else if (d.p !== undefined) { const on = b.getAttribute("aria-checked") === "true"; $$("button", b.parentNode).forEach(x => x.setAttribute("aria-checked", x === b && !on)); }
   else if (d.eff) $$("[data-eff]").forEach(x => x.setAttribute("aria-pressed", x === b));
   else if (d.mo) { month = new Date(month.getFullYear(), month.getMonth() + +d.mo, 1); vDiario(); $(`[data-mo="${d.mo}"]`).focus(); }
   else if (d.day) { const a = byDay()[d.day]; if (a) { vDiario.all = true; const y = scrollY; vDiario(); scrollTo(0, y); $("#l" + a.at(-1).ts).scrollIntoView({block:"center", behavior:"smooth"}); } else manForm(null, d.day); }
-  else if (d.man) manForm(d.man); else if (d.prn) { S.prn[d.prn] = d.v; save(); vStampa(); }
+  else if (d.man) manForm(d.man); else if (d.prn) { S.prn[d.prn] = d.v; save(); vStampa(); $(`[data-prn="${d.prn}"][data-v="${d.v}"]`).focus(); }
   else if (b.closest("#icsd")) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
 document.addEventListener("input", ev => { const t = ev.target; if (t.id === "q") { S.flt.q = t.value; save(); vLista(); } else if (t.id === "nota") { if (t.value.trim()) S.note[open] = t.value; else delete S.note[open]; save(); } });
 document.addEventListener("change", async ev => { const t = ev.target; if (t.id === "fkit") { S.flt.kit = t.value; save(); vLista(); } else if (t.id === "fpos") { S.flt.pos = t.value; save(); vLista(); } else if (t.id === "pw") { S.prn.what = t.value; save(); vStampa(); } else if (t.id === "ppics") { S.prn.pics = t.checked; save(); vStampa(); } else if (t.id === "ptext") { S.prn.text = t.checked; save(); vStampa(); } else if (t.dataset.ck) { S.set[t.dataset.ck] = t.checked; save(); } else if (t.id === "vn") { S.set.vname = t.value.startsWith("Voce italiana") ? "" : t.value; save(); }
-  else if (t.id === "imp" && t.files[0]) { try { const o = JSON.parse(await t.files[0].text()); if (o.app !== "fisio2" || !o.data || !Array.isArray(o.data.log)) throw 0; if (!confirm("Sostituire i dati di questo browser con quelli della copia?")) return; for (const [k, v] of Object.entries(o.foto || {})) if (/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) await putPhoto(k, v); localStorage.setItem("fisio2", JSON.stringify(o.data)); location.reload(); } catch(e){ toast("Questo file non è una copia della scheda"); } } });
+  else if (t.id === "imp" && t.files[0]) { const f = t.files[0]; t.value = ""; try { const o = JSON.parse(await f.text()); if (o.app !== "fisio2" || !o.data || !Array.isArray(o.data.log)) throw 0; if (!confirm("Sostituire i dati di questo browser con quelli della copia?")) return; for (const [k, v] of Object.entries(o.foto || {})) if (/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) await putPhoto(k, v); localStorage.setItem("fisio2", JSON.stringify(o.data)); location.reload(); } catch(e){ toast("Questo file non è una copia della scheda"); } } });
 document.addEventListener("close", ev => { if (ev.target.id === "det" && (page === "esercizi")) vLista(); }, true);
-addEventListener("keydown", ev => { if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return; if (R && !R.end) { const k = {" ":S.set.mode === "libero" && step().k === "work" ? "done" : step().k === "work" ? "pause" : "go", ArrowRight:step().k === "work" ? "done" : "go", ArrowLeft:"back"}[ev.key]; if (k) { ev.preventDefault(); act(k); } } else if ($("#det").open && /^Arrow(Left|Right)$/.test(ev.key)) $(`#det [data-go="${ev.key === "ArrowLeft" ? -1 : 1}"]`).click(); });
+addEventListener("keydown", ev => { if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return; if (R && !R.end) { if (ev.key === " " && ev.target.closest("#rb,[data-r=quit]")) return; const k = {" ":S.set.mode === "libero" && step().k === "work" ? "done" : step().k === "work" ? "pause" : "go", ArrowRight:step().k === "work" ? "done" : "go", ArrowLeft:"back"}[ev.key]; if (k) { ev.preventDefault(); if (!ev.repeat) act(k); } } else if ($("#det").open && /^Arrow(Left|Right)$/.test(ev.key)) $(`#det [data-go="${ev.key === "ArrowLeft" ? -1 : 1}"]`).click(); });
 $("#openSet").onclick = () => cfg();
+/* Un'altra copia della pagina ha salvato, o si torna qui con Indietro: si rileggono i dati, se no il prossimo salvataggio cancella quelli nuovi. */
+const again = () => { const o = read(); if (R?.log || JSON.stringify(o) === JSON.stringify(S)) return; Object.assign(S, o); if (R) return; $$("#add[open],#man[open]").forEach(d => d.close()); theme(); route(); };
+addEventListener("storage", ev => { if (ev.key === "fisio2" || !ev.key) again(); }); addEventListener("pageshow", ev => { if (ev.persisted) again(); });
+/* Dal menu del browser si stampa sempre il foglio, da qualunque pagina. */
+addEventListener("beforeprint", () => { if (page !== "stampa") { vStampa(); $("#stampa").hidden = false; } }); addEventListener("afterprint", () => { $("#stampa").hidden = page !== "stampa"; });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (page === "diario") vDiario(); }, 200); });
-if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+voices(); // la prima chiamata fa caricare le voci: alla prima apertura delle impostazioni ci sono già
 theme(); route();
 idb("readonly", s => { const k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => k.result.forEach((id, i) => PH[id] = v.result[i]); return v; }).then(() => { if (Object.keys(PH).length) route(); }).catch(() => {});
 });
