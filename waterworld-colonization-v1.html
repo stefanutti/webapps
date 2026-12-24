@@ -125,7 +125,7 @@
   }
   /* the narrowest phones still going (360 is the common floor, 320 the oldest): one more turn of the
      screw so the row holds there too, rather than dropping Export and Restart onto a line of their own */
-  @media (max-width:360px){
+  @media (max-width:389px){
     .controls{left:6px;right:6px;max-width:calc(100vw - 12px);padding:4px}
     .ctrl-group{padding:0 2px;gap:4px}
     .icon-btn{padding:4px}
@@ -191,7 +191,7 @@
 
 <div class="panel full-toast" id="fullToast">The island now fills the globe — press Restart to grow a new one.
   <button class="toast-x" id="fullToastX" aria-label="Dismiss message">×</button></div>
-<div class="panel full-toast" id="closeToast" style="bottom:118px">Now every face (included the ocean), coastal or landlocked, has at least five sides.
+<div class="panel full-toast" id="closeToast" style="bottom:118px">Now every face (including the ocean), coastal or landlocked, has at least five sides.
   <button class="toast-x" id="closeToastX" aria-label="Dismiss message">×</button></div>
 
 <div class="panel controls">
@@ -222,7 +222,7 @@
       </svg>
     </button>
     <label class="close-option" title="Keep the ocean as large as possible">
-      <input id="maximizeOcean" type="checkbox" checked aria-label="Keep the ocean as large as possible">
+      <input id="maximizeOcean" type="checkbox" checked aria-label="Keep the ocean as large as possible" autocomplete="off">
     </label>
   </div>
   <div class="ctrl-group pace">
@@ -234,7 +234,7 @@
       </svg>
     </button>
     <div id="speedPopover" role="dialog" aria-label="Growth speed" hidden>
-      <input id="speed" type="range" min="1" max="40" value="7" step="1" title="Moves per second"
+      <input id="speed" type="range" min="1" max="40" value="7" step="1" autocomplete="off" title="Moves per second"
              aria-label="Moves per second" aria-orientation="vertical">
     </div>
   </div>
@@ -246,7 +246,7 @@
     <button id="col7" class="color-swatch" data-category="f7" aria-haspopup="dialog"
             aria-controls="colorPopover" aria-expanded="false">&gt;6</button>
     <div id="colorPopover" role="dialog" aria-label="Category color settings" hidden>
-      <input id="categoryColorPicker" type="color" aria-label="Choose category color">
+      <input id="categoryColorPicker" type="color" aria-label="Choose category color" autocomplete="off">
       <button id="colorEnabledToggle" class="icon-btn" title="Disable category color"
               aria-label="Disable category color" aria-pressed="true">
         <svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -301,7 +301,7 @@
   </div>
 </div>
 
-<input type="color" id="regionColorPicker" style="position:fixed;left:-9999px;width:0;height:0;opacity:0;pointer-events:none" aria-hidden="true" tabindex="-1">
+<input type="color" id="regionColorPicker" style="position:fixed;left:-9999px;width:0;height:0;opacity:0;pointer-events:none" aria-hidden="true" tabindex="-1" autocomplete="off">
 
 <script>
 "use strict";
@@ -1458,7 +1458,7 @@ function exportVerticesFile(){
   const a=document.createElement('a');
   a.href=url; a.download='waterworld-vertices.json';
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
 /* ---------- loop, controls, stats ---------- */
@@ -1739,6 +1739,7 @@ function finishTouchPointer(pointerId){
   }
 }
 canvas.addEventListener('pointerdown', e=>{
+  if(e.button) return;                  // the right button belongs to the browser's own menu
   canvas.setPointerCapture(e.pointerId);
   if(e.pointerType==='touch'){
     touchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1781,7 +1782,7 @@ addEventListener('pointerup', e=>{
     return;
   }
   if(e.pointerId!==dragPointerId) return;
-  dragging=false; canvas.classList.remove('grabbing');
+  dragging=false; dragPointerId=null; canvas.classList.remove('grabbing');
   if(!moved && performance.now()-downTime<CLICK_MS){
     const f=faceAt(e.clientX, e.clientY);
     if(f) openColorPicker(f);

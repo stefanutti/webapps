@@ -57,10 +57,10 @@ test('the Tools section holds the Nodes/Physics/Edges/Debug toggles and the Expo
   const toolsSectionMatch = html.match(/<section class="drawer-section" id="group-tools"[\s\S]*?<\/section>/);
   assert.ok(toolsSectionMatch, 'expected a group-tools drawer section');
   const section = toolsSectionMatch[0];
-  assert.match(section, /Nodes<input type="checkbox" id="toggleNodeLabels" \/>/);
-  assert.match(section, /Physics<input type="checkbox" id="togglePhysics" \/>/);
-  assert.match(section, /Edges<input type="checkbox" id="toggleEdgeLabels" \/>/);
-  assert.match(section, /Debug<input type="checkbox" id="toggleDebug" \/>/);
+  assert.match(section, /Nodes<input type="checkbox" id="toggleNodeLabels"[^>]*>/);
+  assert.match(section, /Physics<input type="checkbox" id="togglePhysics"[^>]*>/);
+  assert.match(section, /Edges<input type="checkbox" id="toggleEdgeLabels"[^>]*>/);
+  assert.match(section, /Debug<input type="checkbox" id="toggleDebug"[^>]*>/);
   assert.match(section, /id="btnExportDot"/);
 });
 
@@ -139,7 +139,7 @@ test('the visible application copy is in English', () => {
 });
 
 test('the main toolbar exposes a physics toggle', () => {
-  assert.match(html, /Physics<input type="checkbox" id="togglePhysics" \/>/);
+  assert.match(html, /Physics<input type="checkbox" id="togglePhysics"[^>]*>/);
   assert.match(html, /physicsEnabled: false/);
   assert.match(html, /function setPhysicsEnabled\(enabled\)/);
   assert.match(html, /if \(state && state\.physicsEnabled === false\) return;/);
@@ -161,4 +161,69 @@ test('graph gestures are unified for mouse and touch', () => {
   assert.match(html, /state\.cy\.on\('tapstart', 'edge', beginEdgeBendDrag\)/);
   assert.match(html, /state\.cy\.on\('tapdrag', updateEdgeBendDrag\)/);
   assert.doesNotMatch(html, /state\.cy\.on\('cxttap', 'edge', handleEdgeContextSelection\)/);
+});
+
+/** Runs the scripts of the page without its two libraries and with a page made of plain objects. */
+function loadPage(elements = {}) {
+  const vm = require('node:vm');
+  const document = { getElementById: (id) => elements[id] ?? null, querySelectorAll: () => [] };
+  const window = { addEventListener() {}, location: { href: 'https://example.org/split_and_bridge-v1.html#top' } };
+  const context = vm.createContext({ document, window, console, setTimeout, requestAnimationFrame() {} });
+  for (const [, source] of html.matchAll(/<script id="[a-z-]+">([\s\S]*?)<\/script>/g)) vm.runInContext(source, context);
+  return (expression) => vm.runInContext(expression, context);
+}
+
+/** Types a text one key at a time, as an input field reports it, and may then leave the field. */
+function typeInto(page, field, id, text, { leave = false } = {}) {
+  const change = page('applyConfigChange');
+  const def = page('CONFIG_CONTROL_DEFS').find((d) => d.id === id);
+  for (let i = 1; i <= text.length; i++) { field.value = text.slice(0, i); change({ ...def, onUpdate() {} }, field.value, true); }
+  if (leave) change({ ...def, onUpdate() {} }, field.value);
+}
+
+test('a number typed in the settings arrives as it was typed', () => {
+  const field = { value: '9' };
+  const page = loadPage({ cfgNodeLabelFontSize: field, cfgPhysicsDamping: field, cfgPhysicsSpringLength: field });
+
+  typeInto(page, field, 'cfgNodeLabelFontSize', '12');      // "1" alone is below the least size
+  assert.equal(field.value, '12');
+  assert.equal(page('config.nodeLabelFontSize'), 12);
+
+  typeInto(page, field, 'cfgNodeLabelFontSize', '1', { leave: true });
+  assert.equal(field.value, '8');
+  assert.equal(page('config.nodeLabelFontSize'), 8);
+
+  typeInto(page, field, 'cfgPhysicsDamping', '1');
+  assert.equal(page('config.physics.damping'), 1);
+  typeInto(page, field, 'cfgPhysicsSpringLength', '0.8');
+  assert.equal(page('config.physics.springLength'), 0.8);
+
+  field.value = '';
+  page('applyConfigChange')(page('CONFIG_CONTROL_DEFS').find((d) => d.id === 'cfgPhysicsSpringLength'), '');
+  assert.equal(field.value, '0.8', 'an emptied field goes back to the value in use');
+});
+
+test('the settings accept the steps their fields offer', () => {
+  const page = loadPage();
+  for (const def of page('CONFIG_CONTROL_DEFS').filter((d) => d.type === 'number')) {
+    const [tag] = html.match(new RegExp(`<input id="${def.id}"[^>]*>`));
+    const step = Number(tag.match(/step="([^"]+)"/)[1]);
+    const value = Number(tag.match(/value="([^"]+)"/)[1]);
+    assert.equal(def.step, step, def.id);
+    const up = String(Number((value + step).toFixed(6)));
+    const read = page('parseNumericValue')(up, !!def.allowFloat, def.step);
+    assert.equal(read.status, 'ok', def.id);
+    assert.equal(read.value, Number(up), def.id);
+  }
+});
+
+test('only a fault of the page itself stops the graph', () => {
+  const isPageFault = loadPage()('isPageFault');
+  const own = 'https://example.org/split_and_bridge-v1.html';
+  const error = new Error('x');
+  assert.equal(isPageFault({ message: 'x', error, filename: own }), true);
+  assert.equal(isPageFault({ message: 'x', error, filename: 'https://unpkg.com/cytoscape@3.27.0/dist/cytoscape.min.js' }), true);
+  assert.equal(isPageFault({ message: 'ResizeObserver loop completed with undelivered notifications.', filename: own }), false);
+  assert.equal(isPageFault({ message: 'x', error, filename: 'chrome-extension://abc/content.js' }), false);
+  assert.equal(isPageFault({ message: 'x', error, filename: 'https://example.org/_vercel/insights/script.js' }), false);
 });

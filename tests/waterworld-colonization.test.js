@@ -527,7 +527,7 @@ function exerciseShipLogViewToggle() {
 
 function compactSelectorIsHidden(selector) {
   const start = html.indexOf('@media (max-width:760px)');
-  const end = html.indexOf('@media (max-width:360px)', start);
+  const end = html.indexOf('@media (max-width:389px)', start);
   assert.notEqual(start, -1, 'compact media query not found');
   assert.notEqual(end, -1, 'compact media query boundary not found');
   const rules = [...html.slice(start, end).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -1108,7 +1108,7 @@ test('controls explain the checked ocean-closing preference', () => {
 
   assert.ok(label, 'ocean strategy control not found');
   assert.match(label, /title="Keep the ocean as large as possible"/);
-  assert.match(label, /<input id="maximizeOcean" type="checkbox" checked aria-label="Keep the ocean as large as possible">/);
+  assert.match(label, /<input id="maximizeOcean" type="checkbox" checked aria-label="Keep the ocean as large as possible"[^>]*>/);
   assert.doesNotMatch(label, /<span>/);
 });
 

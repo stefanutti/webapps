@@ -32,9 +32,9 @@
        overflow:hidden;-webkit-font-smoothing:antialiased}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   #over{touch-action:none;outline:none;cursor:grab}
-  #over.grabbing{cursor:grabbing}
   #over.paint,#over.fill,#over.erase{cursor:crosshair}
   #over.pick{cursor:copy}
+  #over.grabbing{cursor:grabbing}
   button,select,input{font:inherit;color:inherit}
   button{background:none;border:0;cursor:pointer}
   button:disabled{opacity:.38;cursor:default}
@@ -120,7 +120,7 @@
   .hint{color:var(--ink-2);margin-top:8px;text-wrap:pretty}
   #openStudio{top:var(--gap);right:var(--gap);padding:9px 14px;display:flex;align-items:center;gap:8px}
   body:not(.solo) #openStudio{display:none}
-  body.bare .card,body.bare #dock{display:none}
+  body.bare .card:not(#toast){display:none} body.bare #dock{right:var(--gap)}
 
   .schemes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .scheme{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px 6px;border-radius:10px;
@@ -211,6 +211,7 @@
        border:1px solid var(--line);white-space:nowrap;z-index:4}
   #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:15px}
 
+  @media (max-width:1060px){ #transport{flex-wrap:wrap;justify-content:center} #transport .sep{display:none} }   /* beside the open studio the bar needs two rows */
   @media (max-width:980px) and (min-width:761px){
     :root{--studio-w:290px;--gap:12px}
     #transport .pace input{width:64px}
@@ -277,10 +278,10 @@
     <button id="btnRun" class="ib" title="Grow (space)"></button>
     <button class="ib" id="btnNext" data-i="next" title="Step forward (right arrow)"></button>
     <label class="pace" title="Growth speed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14l4-5M4.5 18a9 9 0 1 1 15 0"/></svg>
-      <input id="speed" type="range" min="1" max="40" value="9" step="1" aria-label="Growth speed"></label>
+      <input id="speed" type="range" min="1" max="40" value="9" step="1" aria-label="Growth speed" autocomplete="off"></label>
     <span class="sep"></span>
     <button class="btn" id="btnClose">Close map</button>
-    <label class="check" title="When closing, keep the ocean as large as possible"><input id="largeOcean" type="checkbox" checked>Large ocean</label>
+    <label class="check" title="When closing, keep the ocean as large as possible"><input id="largeOcean" type="checkbox" checked autocomplete="off">Large ocean</label>
     <span class="sep"></span>
     <button class="ib" id="btnFrame" data-i="frame" title="Follow the island (F)" aria-pressed="true"></button>
     <button class="ib" id="btnSpin" data-i="spin" title="Keep the globe turning" aria-pressed="false"></button>
@@ -317,7 +318,7 @@
   <div id="bench">
     <div class="tools" id="tools" role="radiogroup" aria-label="Paint tool"></div>
     <div class="inks" id="inks" role="radiogroup" aria-label="Ink"></div>
-    <label class="field" id="reachField">Brush reach <input id="reach" type="range" min="0" max="4" step="1" value="0"><output id="reachOut">1</output></label>
+    <label class="field" id="reachField">Brush reach <input id="reach" type="range" min="0" max="4" step="1" value="0" autocomplete="off"><output id="reachOut">1</output></label>
     <p class="hint" id="toolHint"></p>
   </div>
 
@@ -330,7 +331,7 @@
       <h2>Borders</h2>
       <div class="seg" id="borderSeg" role="radiogroup" aria-label="Borders"></div>
       <div id="taitBox" hidden></div>
-      <label class="field">Width <input id="fWidth" type="range" min="0.4" max="4" step="0.1"><output></output></label>
+      <label class="field">Width <input id="fWidth" type="range" min="0.4" max="4" step="0.1" autocomplete="off"><output></output></label>
     </section>
     <section>
       <h2>Surface</h2>
@@ -338,9 +339,9 @@
     </section>
     <section>
       <h2>Show</h2>
-      <label class="switch">Number of sides on each region<input type="checkbox" id="fLabels"></label>
-      <label class="switch">Meridians and parallels<input type="checkbox" id="fGrat"></label>
-      <label class="switch">Colour ring around the globe<input type="checkbox" id="fRing"></label>
+      <label class="switch">Number of sides on each region<input type="checkbox" id="fLabels" autocomplete="off"></label>
+      <label class="switch">Meridians and parallels<input type="checkbox" id="fGrat" autocomplete="off"></label>
+      <label class="switch">Colour ring around the globe<input type="checkbox" id="fRing" autocomplete="off"></label>
       <div class="rowbtn"><button class="btn" id="finishReset">Reset finish</button></div>
     </section>
   </div>
@@ -349,13 +350,13 @@
     <section>
       <h2>Picture</h2>
       <div class="stack">
-        <select id="pngSize" aria-label="Picture size">
+        <select id="pngSize" aria-label="Picture size" autocomplete="off">
           <option value="1080">Square, 1080 px</option>
           <option value="2160" selected>Square, 2160 px</option>
           <option value="4096">Square, 4096 px</option>
           <option value="view">What you see now, double size</option>
         </select>
-        <label class="switch" style="margin:2px 0 4px">Transparent background<input type="checkbox" id="pngClear"></label>
+        <label class="switch" style="margin:2px 0 4px">Transparent background<input type="checkbox" id="pngClear" autocomplete="off"></label>
         <button class="btn strong" id="exPng">Save PNG</button>
         <button class="btn" id="exSvg">Save SVG</button>
       </div>
@@ -766,7 +767,7 @@ function doMove(){
    Plan without mutation, rejecting any small face that would remain anywhere. */
 function closeF5Candidate(){
   const C=coast.length, k=C-4;
-  if(C<6) return {index:-1, reason:'Close F5 needs an ocean with at least 6 sides to add a face of at least 5 sides.'};
+  if(C<6) return {index:-1, reason:'The ocean already has 5 sides.'};
   const deficient=faces.filter(f=>f.n<5);
   if(deficient.length<=2){
     for(let i=0;i<C;i++){
@@ -774,7 +775,7 @@ function closeF5Candidate(){
       if(deficient.every(f=>f.n+Number(f===a)+Number(f===b)>=5)) return {index:i,k};
     }
   }
-  return {index:-1, reason:'Close F5 cannot leave every face with at least 5 sides. Use Close map first.'};
+  return {index:-1, reason:'One region cannot leave every face with at least 5 sides. Use Close map first.'};
 }
 function pickInsertionIndex(){   /* k=0 endpoints are coast[i] and coast[i+1]: aim both at deficient faces */
   const C=coast.length; let best=0, bs=-1;
@@ -1639,7 +1640,7 @@ function syncTait(){               // an edge between colours x and y takes line
   taitL.cut(0); taitL.sent=0;
   const put=(e,k)=>{ const Q=ptsOf(e); taitL.room(Q.length*7);
     for(let i=1;i<Q.length;i++){ pushSegment(taitL,Q[i-1],Q[i]); taitL.a[taitL.len++]=k; } };
-  const kind=(x,y)=>x<0||y<0?0:x^y;
+  const kind=(x,y)=>x>=0&&y>=0?x^y:0;
   for(const f of faces) for(const w of f.interior) if(w.fwd) put(w,kind(f.c4,w.other.c4));
   for(const e of coast) put(e,kind(e.face.c4,ocean.c4));
 }
@@ -1680,7 +1681,7 @@ function flatColour(r,i){          // the ink a region wears, before light and t
   if(scheme==='degree') return cls===0?neutral:slotRGB[cls];
   if(scheme==='mosaic') return slotRGB[cls];
   if(scheme==='age') return rampAt(faces.length>1?i/(faces.length-1):0);
-  if(scheme==='depth') return rampAt(depthMax>1?1-(depths[i]-1)/(depthMax-1):0);
+  if(scheme==='depth') return rampAt(depthMax>1?1-(depths[i]-1)/(depthMax-1):1);
   return neutral;
 }
 let shares=[], spot=null, lifted=null, pairOn=null;   // spot: legend class under the pointer; lifted: regions about to change
@@ -1862,7 +1863,7 @@ function patchOf(r){               // touching regions that wear the same flat c
 function chainFor(r){
   if(r.c4===undefined||r.c4<0) return null;
   let a=r.c4, b=ink;
-  if(pairOn && pairOn.includes(a)) b=pairOn[0]===a?pairOn[1]:pairOn[0];
+  if(pairOn && pairOn.includes(a) && !(regionCardFor && tool==='paint')) b=pairOn[0]===a?pairOn[1]:pairOn[0];
   else if(tool!=='paint' && !regionCardFor) return null;
   if(a===b||b>3) return null;
   return {a,b,list:chain(graph(),readFour(graph()),[idxOf(r)],a,b)};
@@ -1942,7 +1943,7 @@ function say(text){ const t=$('toast'); t.textContent=text; t.classList.add('sho
 /* ---------- colour pane ---------- */
 function radio(box,buttons,isOn){ for(const [k,b] of buttons){ const on=isOn(k); b.setAttribute('aria-checked',on); b.tabIndex=on?0:-1; } }
 function arrows(box){ box.addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!d) return;
-  const all=[...box.querySelectorAll('[role=radio]')], i=all.indexOf(document.activeElement); if(i<0) return;
+  const all=[...box.querySelectorAll('[role=radio]')].filter(b=>!b.disabled), i=all.indexOf(document.activeElement); if(i<0) return;
   e.preventDefault(); e.stopPropagation(); const b=all[(i+d+all.length)%all.length]; b.focus(); b.click(); }); }
 const schemeBtns=new Map(), toolBtns=new Map(), inkBtns=new Map();
 for(const k in SCHEMES){ const b=make('button',{className:'scheme',role:'radio'},`<i class="g-${k}"></i>${SCHEMES[k].label}`); b.onclick=()=>setScheme(k); schemeBtns.set(k,b); $('schemes').append(b); }
@@ -1982,7 +1983,7 @@ function buildInks(){
   for(let i=0;i<n;i++){ const b=make('button',{className:'ink',role:'radio',title:`Ink ${i+1} (${i+1})`,'aria-label':`Ink ${i+1}`}); b.style.setProperty('--c',`var(--s${i})`); b.onclick=()=>setInk(i); inkBtns.set(i,b); box.append(b); }
   if(scheme!=='four'){
     const b=make('span',{className:'ink custom',role:'radio',title:'Any colour'}), c=make('input',{type:'color',value:customInk,'aria-label':'Any colour'});
-    b.style.setProperty('--c',customInk); c.oninput=()=>{ customInk=c.value; b.style.setProperty('--c',customInk); setInk('custom'); }; c.onclick=()=>setInk('custom');
+    b.style.setProperty('--c',customInk); c.oninput=()=>{ customInk=c.value; b.style.setProperty('--c',customInk); setInk('custom'); }; b.onclick=()=>setInk('custom');
     b.append(c); inkBtns.set('custom',b); box.append(b);
   }
   radio(box,inkBtns,x=>x===ink);
@@ -2016,7 +2017,7 @@ function buildLegend(){
     const sw=make('label',{className:'switch'},'Keep neighbours different'), c=make('input',{type:'checkbox',id:'fourProper',checked:proper}); c.onchange=()=>setProper(c.checked); sw.append(c); box.append(sw);
     box.append(make('h2',{style:'margin-top:16px;margin-bottom:0'},'Kempe chains'));
     const ps=make('div',{className:'pairs',role:'group','aria-label':'Kempe chains'});
-    for(const p of PAIRS){ const name='ABCD'[p[0]]+' and '+'ABCD'[p[1]], b=make('button',{className:'pair',title:name,'aria-label':`Show chains of ${name}`,'aria-pressed':'false'});
+    for(const p of PAIRS){ const name='ABCD'[p[0]]+' and '+'ABCD'[p[1]], b=make('button',{className:'pair',title:name,'aria-label':`Show chains of ${name}`,'aria-pressed':pairOn===p});
       b.style.setProperty('--a',`var(--s${p[0]})`); b.style.setProperty('--b',`var(--s${p[1]})`);
       b.onclick=()=>{ pairOn=pairOn===p?null:p; [...ps.children].forEach((x,i)=>x.setAttribute('aria-pressed',PAIRS[i]===pairOn)); lifted=null; recolourEmphasis(); syncFourBox(); }; ps.append(b); }
     box.append(ps,make('p',{className:'hint',id:'pairHint'})); syncFourBox();
@@ -2074,7 +2075,7 @@ function solveClick(){
   proper=true; fourSeen=''; ensureFour();
   const ms=performance.now()-t; let changed=0; const list=[];
   for(const [r,a] of before) if(r.c4!==a){ if(a>=0) changed++; list.push([r,a,r.c4]); }
-  if(list.length){ undoStack.push({key:'c4',list,proper:[was,true]}); redoStack.length=0; }
+  if(list.length){ undoStack.push({key:'c4',list,proper:[was,true]}); if(undoStack.length>200) undoStack.shift(); redoStack.length=0; }
   solveNote=partial ? (changed?` ${fmt(changed)} of yours had to change.`:' All of yours were kept.') : ` Found in ${Math.max(1,Math.round(ms))} ms.`;
   recolour(true); syncTools(); syncFourBox(); syncLegend();
 }
@@ -2084,7 +2085,7 @@ function setProper(on){ proper=on; solveNote=''; fourSeen=''; recolour(); syncTo
 /* ---------- palettes ---------- */
 function setSlot(i,hex){ pal.slots[i]=hex; pal.edited=true; syncPalette(); drawRamp(); recolour(); syncPalettes(); remember(); }
 function usePalette(p){ pal.name=p.name; pal.slots=p.slots.slice(); pal.edited=false; syncPalette(); recolour(true); buildLegend(); syncPalettes(); remember(); }
-function syncPalettes(){ for(const b of $('palettes').querySelectorAll('.pal')) { const on=!pal.edited&&b.dataset.name===pal.name; b.setAttribute('aria-checked',on); b.tabIndex=on||pal.edited?0:-1; } }
+function syncPalettes(){ const all=[...$('palettes').querySelectorAll('.pal')], on=b=>!pal.edited&&b.dataset.name===pal.name, none=!all.some(on); for(const b of all){ b.setAttribute('aria-checked',on(b)); b.tabIndex=on(b)||none?0:-1; } }
 function buildPalettes(){
   const box=$('palettes'); box.replaceChildren();
   const add=(p,own)=>{ const w=make('div',{className:'palwrap'}), b=make('button',{className:'pal',role:'radio',title:p.name},`<i>${p.slots.map(c=>`<b style="background:${c}"></b>`).join('')}</i><span>${esc(p.name)}</span>`);
@@ -2173,7 +2174,7 @@ function syncControls(){
 }
 function toggleRun(){ intro=null; if(full&&!closing) return; running=!running; syncControls(); }
 function manualStep(back){ intro=null; running=false; $('toast').classList.remove('show'); if(back?stepBack():stepForward()) updateStats(); syncControls(); }
-function restart(){ intro=null; $('toast').classList.remove('show'); undoStack.length=redoStack.length=0; closeRegion(); hovered=null; cornersSeen=-1; solveNote=''; reset(); proper=true; follow=true; syncTools(); syncAll(); updateStats(); }
+function restart(){ intro=null; $('toast').classList.remove('show'); undoStack.length=redoStack.length=0; closeRegion(); hovered=null; cornersSeen=-1; solveNote=''; reset(); proper=true; setFollow(true); syncTools(); syncAll(); updateStats(); }
 $('btnRun').onclick=toggleRun; $('btnReset').onclick=restart; $('btnPrev').onclick=()=>manualStep(true); $('btnNext').onclick=()=>manualStep(false);
 $('btnClose').onclick=()=>{
   if(closing||moves===0) return; intro=null;
@@ -2196,7 +2197,7 @@ function openRegion(r,x,y){
     make('p',{textContent:`${n} sides, ${r===ocean?'never buried':r.sealed?'landlocked':'on the coast'}`}));
   if(r!==ocean) box.append(make('p',{textContent:`Neighbours with ${sides.join(', ')}${near.length>9?' and more':''}`.replace('with the ocean','the ocean')}));
   const inks=make('div',{className:'inks'});
-  const wear=k=>{ const t=tool,o=ink; tool='paint'; const rr=reach; reach=0; ink=k; oneStroke(()=>applyTool(r)); tool=t; ink=o; reach=rr; openRegion(r); };
+  const wear=k=>{ const t=tool,o=ink; tool='paint'; const rr=reach; reach=0; ink=k; oneStroke(()=>applyTool(r)); tool=t; ink=o; reach=rr; syncTools(); openRegion(r); };
   for(let k=0;k<(four?4:7);k++){ const on=r[layer()]===k, b=make('button',{className:'ink','aria-label':`Colour ${four?'ABCD'[k]:k+1}`,'aria-checked':on,role:'radio'}); b.style.setProperty('--c',`var(--s${k})`); b.onclick=()=>wear(k); inks.append(b); }
   if(!four){ const b=make('span',{className:'ink custom','aria-checked':typeof r.color==='string',role:'radio'}), c=make('input',{type:'color',value:rgbHex(flatColour(r,i)),'aria-label':'Any colour'}); b.style.setProperty('--c',typeof r.color==='string'?r.color:customInk);
     c.onchange=()=>{ customInk=c.value; buildInks(); wear('custom'); }; b.append(c); inks.append(b); }
@@ -2278,16 +2279,17 @@ addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&k==='z'&&!e.altKey){ e.preventDefault(); timeTravel(!e.shiftKey); return; }
   if((e.metaKey||e.ctrlKey)&&k==='y'){ e.preventDefault(); timeTravel(false); return; }
   if(e.metaKey||e.ctrlKey||e.altKey) return;
-  if(k==='escape'){ if(document.body.classList.contains('bare')) document.body.classList.remove('bare'); else if(regionCardFor) closeRegion(); else if(pairOn){ pairOn=null; buildLegend(); recolourEmphasis(); } else setTool('turn'); return; }
+  if(k==='escape'){ if(document.body.classList.contains('bare')){ document.body.classList.remove('bare'); $('toast').classList.remove('show'); } else if(regionCardFor) closeRegion(); else if(pairOn){ pairOn=null; buildLegend(); recolourEmphasis(); } else setTool('turn'); return; }
   if(typing && e.target.type!=='checkbox') return;
   if(k===' '){ if(e.target instanceof HTMLButtonElement||typing) return; e.preventDefault(); if(!e.repeat){ spaceDown=performance.now(); over.classList.add('grabbing'); } return; }
   if(k==='arrowleft'){ e.preventDefault(); manualStep(true); } else if(k==='arrowright'){ e.preventDefault(); manualStep(false); }
   else if(k==='f') setFollow(!follow);
-  else if(k==='h'){ document.body.classList.toggle('bare'); say('Panels hidden. Press H to bring them back.'); }
+  else if(k==='h'){ if(document.body.classList.toggle('bare')) say('Panels hidden. Press H to bring them back.'); else $('toast').classList.remove('show'); }
   else if(/^[1-7]$/.test(k)&&inkBtns.has(+k-1)) setInk(+k-1);
   else for(const t in TOOLS) if(TOOLS[t].key===k) setTool(t);
 });
 addEventListener('keyup',e=>{ if(e.key!==' '||!spaceDown) return; const held=performance.now()-spaceDown; spaceDown=false; if(!drag) over.classList.remove('grabbing'); if(held<260 && !drag) toggleRun(); });   // tap to run, hold to turn
+addEventListener('blur',()=>{ spaceDown=false; if(!drag) over.classList.remove('grabbing'); });   // a key let go in another window never reports back
 
 /* ============================================================
    EXPORT
@@ -2309,7 +2311,7 @@ function svgText(){
     faces.forEach((f,i)=>{ if(!facing(f)) return; const c=rgbHex(mix([colTo[i*3],colTo[i*3+1],colTo[i*3+2]],sc.paper,tait?.5:0)); if(!groups.has(c)) groups.set(c,new SvgPath()); trace(outlineOf(f),groups.get(c),true); });
     const line=(P,c,w,o=1)=>`<path d="${P}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
     const px=view.s/view.u, w=Math.min(look.width,px*DELTA*.34+.12)*view.u; let borders='';
-    if(tait){ const P=[0,1,2,3].map(()=>new SvgPath()); const kind=(x,y)=>x<0||y<0?0:x^y;
+    if(tait){ const P=[0,1,2,3].map(()=>new SvgPath()); const kind=(x,y)=>x>=0&&y>=0?x^y:0;
       for(const f of faces) for(const e of f.interior) if(e.fwd) trace(ptsOf(e),P[kind(f.c4,e.other.c4)]); for(const e of coast) trace(ptsOf(e),P[kind(e.face.c4,ocean.c4)]);
       P.forEach((p,k)=>{ if(p.d.length) borders+=line(p,rgbHex(k?TAIT[k-1]:sc.bad),(w*1.4).toFixed(2)); });
     }else if(look.border!=='none'){ const p=new SvgPath(); for(const f of faces) trace(f.geo.O,p); borders=line(p,rgbHex(BORDERS[look.border].rgb),w.toFixed(2),BORDERS[look.border].alpha); }
