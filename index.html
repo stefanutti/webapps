@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6d05e' d='M0 0h19v14H0z'/%3E%3Cpath fill='%2386bfe2' d='M19 0h13v20H19z'/%3E%3Cpath fill='%23f3a297' d='M0 14h12v18H0z'/%3E%3Cpath fill='%239fd096' d='M12 14h7v6h13v12H12z'/%3E%3Cpath fill='none' stroke='%231b2935' stroke-width='2.500' d='M0 14h19M19 0v20h13M12 14v18'/%3E%3C/svg%3E">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Person","name":"Mario Stefanutti","url":"https://stefanutti.vercel.app/","jobTitle":"Software engineer","homeLocation":{"@type":"City","name":"Rome"},"sameAs":["https://four-color-theorem.com","https://github.com/stefanutti","https://www.youtube.com/user/mariostefanutti","https://www.chess.com/member/stefanutti"]}
+{"@context":"https://schema.org","@type":"Person","name":"Mario Stefanutti","url":"https://stefanutti.vercel.app/","jobTitle":"Software engineer","homeLocation":{"@type":"City","name":"Rome"},"sameAs":["https://four-color-theorem.com","https://github.com/stefanutti","https://www.youtube.com/user/mariostefanutti","https://www.chess.com/member/stefanutti","https://www.linkedin.com/in/stefanutti/"]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +42,7 @@ p{text-wrap:pretty} em,time,.it{font-style:italic}
 .c0{--t:var(--t0);--b:var(--b0)} .c1{--t:var(--t1);--b:var(--b1)} .c2{--t:var(--t2);--b:var(--b2)} .c3{--t:var(--t3);--b:var(--b3)}
 .s0{--w:var(--w0);--v:var(--v0)} .s1{--w:var(--w1);--v:var(--v1)} .s2{--w:var(--w2);--v:var(--v2)} .s3{--w:var(--w3);--v:var(--v3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:7px 22px 9px;border:2px solid var(--ink);border-radius:3px;background:none;color:var(--ink);font:700 16px/1.2 "Libre Caslon Text",Georgia,serif;text-decoration:none;cursor:pointer;white-space:nowrap}
-.btn:hover,.btn.on{background:var(--ink);color:light-dark(#fff,#10171d)} .btn.on:hover{background:none;color:var(--ink)}
+.btn:hover{background:var(--ink);color:light-dark(#fff,#10171d)}
 .skip{position:absolute;left:12px;top:-90px;z-index:5;background:var(--card);padding:10px 16px} .skip:focus{top:12px}
 
 /* ---------- the mainland ---------- */
@@ -52,8 +52,11 @@ p{text-wrap:pretty} em,time,.it{font-style:italic}
 .e{fill:none;stroke:var(--line);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 /* Lines of water along the coast: pairs of strokes, each a little narrower than the last. */
 .tide path{fill:none;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;transition:stroke var(--wash)} .tide .v{stroke:var(--v)} .tide .w{stroke:var(--w)}
+/* Under the land there is no water: where a region fades, no wave shows through. */
+.ground{fill:var(--w);fill-rule:evenodd;pointer-events:none;transition:fill var(--wash)}
 .ring{fill:none;stroke:var(--ink);stroke-width:6.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-#map.busy .r:not(.sea){opacity:.26} #map.busy .r.in{opacity:1}
+/* While a chain swaps, and while the mouse points at it, everything else steps back. */
+#map:is(.busy,.lit) .r:not(.sea){opacity:.26} #map:is(.busy,.lit) .r.in{opacity:1}
 #name{position:absolute;left:max(clamp(30px,7vw,116px),50% - 718px);top:calc(50% - 44px);transform:translateY(-54%);width:min(calc(100% - 60px),max(44vw,300px),660px);container-type:inline-size;pointer-events:none}
 h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 #name p{margin-top:clamp(5px,.7vw,11px);font-size:clamp(17px,1.5vw,22px);line-height:1.45;text-wrap:balance} #name span{display:inline-block} /* breaks after the comma first */
@@ -65,9 +68,8 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 #swap .h{fill:var(--t);stroke:light-dark(#1b2935,#f4f0e6);stroke-width:2.6} #swap .a{fill:none;stroke:light-dark(#1b2935,#f4f0e6);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #with{position:absolute;top:42px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px 8px 3px 13px;border:2px solid light-dark(#1b2935,#f4f0e6);border-radius:99px;background:var(--card);white-space:nowrap;font-size:15px;font-style:italic}
 #with button{width:32px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center} #with button::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--t);border:2px solid var(--b)} #with button[aria-pressed=true]::before{width:24px;height:24px;border:3px solid var(--ink)}
-#tell{position:absolute;z-index:1;inset:auto var(--pad) 22px;display:flex;align-items:center;justify-content:space-between;gap:14px 40px} #said{font-style:italic;font-size:clamp(16px,1.35vw,19px);line-height:1.5;min-height:3em;display:grid;align-content:center;max-width:44em} #said b{font-style:normal}
-
-#tell .btn{flex:none} .snow{gap:9px;min-width:186px;margin:0 -24px 0 auto} .snow[hidden]{display:none} .snow svg{flex:none;margin-left:-5px}
+#tell{position:absolute;z-index:1;inset:auto var(--pad) 22px auto;display:flex;align-items:center;gap:16px}
+#tell .btn{flex:none} .snow{gap:9px;min-width:186px} .snow[hidden]{display:none} .snow svg{flex:none;margin-left:-5px}
 
 /* ---------- the islands ----------
    One grid for the whole page: two columns, and rows of cards (1fr) that are all as tall as the tallest card. A wide card takes both columns.
@@ -75,20 +77,25 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 main{--gx:clamp(56px,6.4vw,92px);--tx:clamp(28px,3vw,46px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr auto 1fr auto 1fr 1fr;gap:clamp(64px,6.4vw,92px) var(--gx);padding:clamp(54px,7vw,110px) var(--pad) 0}
 main>section,.isles{display:contents}
 .head{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end;margin-bottom:-14px} section~section .head{margin-top:clamp(0px,2vw,30px)}
-.isle{position:relative;display:block;text-decoration:none;transition:transform .3s} .isle.wide{grid-column:1/-1} a.isle:hover{transform:translateY(-4px)}
+.isle{position:relative;display:block;text-decoration:none;transition:transform .3s} .isle.wide{grid-column:1/-1} .isle:hover{transform:translateY(-4px)}
 .isle>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none} .isle .land,.isle .rim{transition:fill var(--wash),stroke var(--wash)} .isle .land{fill:var(--t)} .isle .rim{fill:none;stroke:var(--b);stroke-width:17} .isle .e{transition:stroke-width .3s} .isle.in .e{stroke-width:6.5;stroke:var(--ink)}
+/* The card chosen with the keyboard has a bold coast instead of a box around it (the box stays for high contrast, which gives it a color). */
+.isle:focus-visible .e,.whole:focus-visible~svg .e{stroke-width:9;stroke:var(--ink)} .isle:focus-visible,.whole:focus-visible{outline-color:transparent}
 .soil{position:relative;height:100%}
 /* The picture goes 14px beyond its box, as far as the coast ever does: the coast cuts it, and no land shows between the two. */
 .pic{display:flow-root;aspect-ratio:16/10} .pic img{--r:14px;width:calc(100% + 14px + var(--r));height:calc(100% + 14px);margin:-14px calc(-1*var(--r)) 0 -14px;object-fit:cover;border-bottom:2px solid var(--line)}
 .tx{padding:clamp(20px,2vw,30px) var(--tx) clamp(32px,3vw,46px)} .tx p{margin-top:8px;max-width:35em}
 .wide .soil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gx);align-items:center;padding:clamp(34px,3.2vw,52px) var(--tx)}
-/* the blog: its left half is a card like the others, with a border on the right too, and the posts have the other half */
+/* the blog: its left half is a card like the others, with a border on the right too, and the posts have the other half.
+   A link cannot hold other links: the one to the blog lies under the whole card, and only the posts stand above it. */
+.whole{position:absolute;inset:0} .whole+.soil{pointer-events:none} #notes a{pointer-events:auto}
 .blog .soil{padding:0;align-items:stretch} .half{position:relative} .half::after{content:"";position:absolute;inset:-30px 0 -30px auto;border-right:2px solid var(--line)} .half .pic img{--r:0px} .half .tx{padding-right:clamp(20px,2vw,30px);padding-bottom:clamp(26px,2.2vw,34px)}
-.posts{align-self:center;padding:26px var(--tx) 26px 0} .go{margin-top:16px}
+.posts{align-self:center;padding:26px var(--tx) 26px 0}
 #notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes{margin-top:8px} #notes a{display:grid;gap:2px;padding:10px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)} #notes a:hover span{text-decoration:underline;text-underline-offset:4px}
-#chess h2{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} #chess p{margin:14px 0 24px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)} #chess figure{justify-self:center;width:min(100%,clamp(250px,27vw,430px))}
+#chess h2{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} #chess p{margin-top:14px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)} #chess figure{justify-self:center;width:min(100%,clamp(250px,27vw,430px))}
 #board{width:100%;border:2px solid var(--line)} #board .l{fill:light-dark(#fff,#dce9f1)} #board .d{fill:light-dark(#83c17a,#6aa985)} #board text{font:.86px "Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;text-anchor:middle;paint-order:stroke;stroke-width:.075;stroke-linejoin:round} #board .w{fill:#fff;stroke:#1b2935} #board .b{fill:#1b2935;stroke:none} figcaption{margin-top:9px;font-style:italic;text-wrap:balance}
-footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px 40px} footer b{font-weight:400;font-size:23px} footer ul{display:flex;flex-wrap:wrap;gap:2px 28px} footer a{display:block;padding-block:9px;font-style:italic;font-size:17px;text-underline-offset:4px}
+/* the logos are those of simpleicons.org (CC0) */
+footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{display:flex;justify-content:center;gap:clamp(12px,2vw,28px)} footer a{display:block;padding:10px;transition:transform .3s} footer a:hover{transform:translateY(-4px)} footer svg{width:32px;height:32px;fill:currentColor}
 
 /* fewer posts where the columns are narrow, so that the blog does not stretch all the other cards */
 @media(max-width:1300px){#notes li:nth-child(n+4){display:none}}
@@ -98,16 +105,16 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
   /* the name goes up, so that the land below it is one piece, with room for chains */
   #hero{height:clamp(600px,calc(100svh - 24px),860px)} #name{left:var(--pad);top:clamp(44px,7svh,64px);transform:none;width:min(calc(100% - 2*var(--pad)),max(44vw,300px))}
   #map .r,.isle .rim{stroke-width:12} .ring{stroke-width:6}
-  #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px} #said{flex:1 0 100%}
+  #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px} .blog .soil{row-gap:0} .half::after{display:none} .half .pic img{--r:14px} .half .tx{padding-right:var(--tx)} .posts{padding:0 var(--tx) 36px}
-  #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto} #said{order:-2} #tell .btn{margin:0}
+  #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto}
   #map .r:not(.in,.sea){fill:color-mix(in srgb,var(--t) 66%,var(--w));stroke:color-mix(in srgb,var(--b) 66%,var(--w))} /* small regions: the chain keeps its full colors */
 }
 /* the snowflake alone, where its name does not fit beside the rest */
-@media(max-width:560px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
-@media(max-width:365px){#tell{gap:10px 8px} #with{font-size:0;padding-inline:4px} #tell .btn{font-size:15px} .snow{padding-inline:10px} #chess .btn{padding-inline:12px}}
+@media(max-width:580px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
+@media(max-width:365px){#tell{gap:10px 8px} #with{font-size:0;padding-inline:4px} #tell .btn{font-size:15px} .snow{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
-@media print{#hero{height:420px}#token,#tell,.go,.pic{display:none}}
+@media print{#hero{height:420px}#token,#tell,.pic{display:none}}
 </style>
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -131,14 +138,14 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
     <button id="swap"><svg viewBox="0 0 72 72" aria-hidden="true"><path class="h" d="M36 4a32 32 0 0 0 0 64z"/><path class="h" d="M36 4a32 32 0 0 1 0 64z"/><path class="a" d="M21 29h29M43 22l7 7-7 7M51 44H22M29 37l-7 7 7 7"/></svg></button>
     <div id="with" role="group" aria-label="Swap with">with</div>
   </div>
-  <div id="tell"><p id="said" role="status"></p><button class="btn snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button><button class="btn" id="fresh">New map</button></div>
+  <div id="tell"><button class="btn snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button><button class="btn" id="fresh">New map</button></div>
 </header>
 
 <main>
 <section aria-labelledby="theorem">
   <div class="head"><h2 id="theorem">The four color theorem</h2></div>
   <div class="isles">
-    <article class="isle wide blog c1"><div class="soil">
+    <article class="isle wide blog c1"><a class="whole" href="https://four-color-theorem.com" aria-label="Blog"></a><div class="soil">
       <div class="half"><div class="pic"><img src="assets/home-blog.webp" width="1280" height="800" loading="lazy" alt="A map colored in pencil on squared paper, with crumpled sheets around it. One region is still white, and its neighbors already use all four colors."></div><div class="tx"><h3>Blog</h3><p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases. I am still looking for a proof that fits on paper.</p></div></div>
       <div class="posts"><p>My notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
       <ul id="notes">
@@ -147,10 +154,9 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
         <li><a href="https://four-color-theorem.com/2026/08/03/unavoidable-sets-and-next-steps/"><time datetime="2026-08-03">August 3, 2026</time><span>Exploring unavoidable sets: a mathematical insight</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/07/03/coastal-construction-algorithm-of-cubic-maps-without-f2-f3-f4/"><time datetime="2026-07-03">July 3, 2026</time><span>Coastal construction of cubic maps without burying small faces</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/06/15/lonely-pentagons-digging-arbitrarily-deep-wells-on-a-sphere/"><time datetime="2026-06-15">June 15, 2026</time><span>Lonely pentagons: digging arbitrarily deep wells on a sphere</span></a></li>
-      </ul>
-      <div class="go"><a class="btn on" href="https://four-color-theorem.com">Read the blog</a></div></div></div></article>
+      </ul></div></div></article>
     <a class="isle c0" href="waterworld-colonization-v2.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld-far.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>An island grows across a globe one region at a time and stays four-colored. Follow its Kempe chains, paint it by hand, export the picture.</p></div></div></a>
-    <a class="isle c2" href="split_and_bridge-v2.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build a cubic map one bridge at a time and watch it settle like soap foam.</p></div></div></a>
+    <a class="isle c2" href="split_and_bridge-v2.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build a cubic map one bridge at a time.</p></div></div></a>
   </div>
 </section>
 <section aria-labelledby="numbers">
@@ -168,14 +174,19 @@ footer{padding:clamp(70px,8vw,120px) var(--pad) clamp(40px,5vw,68px);display:fle
   </div>
 </section>
 <section id="chess">
-  <div class="isles"><div class="isle wide c0"><div class="soil">
-    <div><h2>A&nbsp;chessboard only needs two colors&nbsp;🙂</h2><p>My father taught me the rules during our summers at Lake Bracciano, near Rome. After some years away from the board, I now play people from all over the world.</p><a class="btn on" href="https://www.chess.com/member/stefanutti">Play me on chess.com</a></div>
+  <div class="isles"><a class="isle wide c0" href="https://www.chess.com/member/stefanutti"><div class="soil">
+    <div><h2>A&nbsp;chessboard only needs two colors&nbsp;🙂</h2><p>My father taught me the rules during our summers at Lake Bracciano, near Rome. After some years away from the board, I now play people from all over the world.</p></div>
     <figure><svg id="board" viewBox="0 0 8 8" role="img" aria-label="Chessboard with the Italian Game after White’s third move"></svg><figcaption>The Italian Game, Black to move</figcaption></figure>
-  </div></div></div>
+  </div></a></div>
 </section>
 </main>
 
-<footer><b>Mario Stefanutti</b><ul><li><a href="https://four-color-theorem.com/me/">About and contact</a></li><li><a href="https://github.com/stefanutti">GitHub</a></li><li><a href="https://www.youtube.com/user/mariostefanutti/videos">YouTube</a></li><li><a href="https://www.chess.com/member/stefanutti">chess.com</a></li></ul></footer>
+<footer><ul>
+  <li><a href="https://github.com/stefanutti"><svg viewBox="0 0 24 24" role="img"><title>GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></li>
+  <li><a href="https://www.youtube.com/user/mariostefanutti/videos"><svg viewBox="0 0 24 24" role="img"><title>YouTube</title><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></li>
+  <li><a href="https://www.chess.com/member/stefanutti"><svg viewBox="0 0 24 24" role="img"><title>chess.com</title><path d="M12 0a3.85 3.85 0 0 0-3.875 3.846A3.84 3.84 0 0 0 9.73 6.969l-2.79 1.85c0 .622.144 1.114.434 1.649H9.83c-.014.245-.014.549-.014.925 0 .025.003.048.006.071-.064 1.353-.507 3.472-3.62 5.842-.816.625-1.423 1.495-1.806 2.533a.33.33 0 0 0-.045.084 8.124 8.124 0 0 0-.39 2.516c0 .1.216 1.561 8.038 1.561s8.038-1.46 8.038-1.561c0-2.227-.824-4.048-2.24-5.133-4.034-3.08-3.586-5.74-3.644-6.838h2.458c.29-.535.434-1.027.434-1.649l-2.79-1.836a3.86 3.86 0 0 0 1.604-3.123A3.873 3.873 0 0 0 13.445.275c-.004-.002-.01.004-.015.004A3.76 3.76 0 0 0 12 0Z"/></svg></a></li>
+  <li><a href="https://www.linkedin.com/in/stefanutti/"><svg viewBox="0 0 24 24" role="img"><title>LinkedIn</title><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a></li>
+</ul></footer>
 
 <script src="assets/snow.js"></script>
 <script>
@@ -364,8 +375,8 @@ function distance(lines, W, H, want, close) {
 /* ---------- the chains ----------
    A Kempe chain starts at a region and takes every region it can reach through that region's color and one other.
    Swap the two colors all along the chain, and still no two neighbors match. */
-function createAtlas({hero, svg, name, options, render, recolor, pace = 90, others = () => [], onChain = () => {}, onSwap = () => {}, onMap = () => {}}) {
-  let seed = Math.random() * 1e9 | 0, map, color = [], chain, tiles = [], size = "", busy;
+function createAtlas({hero, svg, name, options, render, recolor, pace = 90, others = () => [], onPick = () => {}, onChain = () => {}, onSwap = () => {}, onMap = () => {}}) {
+  let seed = Math.random() * 1e9 | 0, map, color = [], chain, tiles = [], size = "", busy, over = -1;
 
   function chainFrom(root, b) {
     const a = color[root], steps = new Map([[root, 0]]);
@@ -384,19 +395,28 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     if (c === a || c === b) return chainFrom(i, c === a ? b : a);
     return [a, b].map(k => chainFrom(i, k)).sort((x, y) => y.size - x.size)[0];
   }
-  function mark() {
-    const {a, b, steps} = chain, on = i => steps.has(i);
-    tiles.forEach((t, i) => { t.classList.toggle("in", on(i)); t.classList.toggle("kin", !on(i) && (color[i] === a || color[i] === b)); });
+  function mark({steps} = chain) {
+    const on = i => steps.has(i);
+    tiles.forEach((t, i) => t.classList.toggle("in", on(i)));
     const around = map.borders.filter(l => on(l.a) !== on(l.b)).map(l => "M" + trace(l.line)).join("");
     hero.querySelectorAll(".ring").forEach(p => p.setAttribute("d", around));
   }
   function select(c) { chain = c; mark(); onChain(c); }
 
+  /* The region under the mouse, or -1: its chain stands out as while it swaps, then the map goes back to the chain in use. */
+  function point(i) {
+    over = i;
+    if (svg.classList.contains("busy")) return;
+    svg.classList.toggle("lit", i >= 0);
+    mark(i < 0 ? chain : chainAt(i));
+  }
+
   function swap() {
+    point(-1);
     const {a, b, steps} = chain, last = Math.max(...steps.values());
     steps.forEach((step, i) => { const to = color[i] === a ? b : a, from = color[i]; color[i] = to; recolor(tiles[i], from, to, step * pace, i); });
     chain = {...chain, a: b, b: a};
-    svg.classList.add("busy"); clearTimeout(busy); busy = setTimeout(() => svg.classList.remove("busy"), calm.matches ? 1200 : last * pace + 1700);
+    svg.classList.add("busy"); clearTimeout(busy); busy = setTimeout(() => { svg.classList.remove("busy"); if (over >= 0) point(over); }, calm.matches ? 1200 : last * pace + 1700);
     onSwap(chain);
   }
 
@@ -413,6 +433,7 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     let best = null, score = 0;
     for (let k = 0; k < 30 && score < 3; k++) { const m = makeMap(seed + k * 101, o), n = m ? m.room + (o.fits?.(m) ?? true ? 2 : 0) : 0; if (n > score) { best = m; score = n; } }
     map = best; color = [...best.color]; size = key();
+    clearTimeout(busy); over = -1; svg.classList.remove("busy", "lit");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = render(best);
     tiles = [...svg.querySelectorAll(".r")];
@@ -425,27 +446,26 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     select(good.length ? good.sort((x, y) => view(y) - view(x))[0] : (clear.length ? clear : all).sort((x, y) => y.size - x.size)[0]);
   }
 
-  svg.addEventListener("click", e => { const i = tiles.indexOf(e.target.closest(".r")); if (i >= 0) api.onPick(i, e); });
-  if (matchMedia("(hover:hover)").matches) svg.addEventListener("pointerover", e => { const i = tiles.indexOf(e.target.closest(".r")); if (i >= 0 && !chain.steps.has(i) && !svg.classList.contains("busy")) api.onHover(i); });
+  const region = e => tiles.indexOf(e.target.closest(".r"));
+  svg.addEventListener("click", e => { const i = region(e); if (i >= 0) onPick(i); });
+  svg.addEventListener("pointerover", e => { if (e.pointerType !== "touch") point(region(e)); });
+  svg.addEventListener("pointerleave", () => point(-1));
   let wait;
   const check = () => { if (key() === size) return; clearTimeout(wait); wait = setTimeout(draw, 120); }, watch = new ResizeObserver(check);
 
   const api = {
     get map() { return map; }, get color() { return color; }, get chain() { return chain; },
-    chainFrom, chains, chainAt, select, swap,
+    chainFrom, chains, chainAt, select, point, swap,
     /* The chain to show for two colors: the largest that leaves the name alone. */
     pair(a, b) { const list = chains(a, b); select(list.find(c => c.size > 2 && !c.steps.has(map.home) && !c.steps.has(map.water)) ?? list[0]); },
     fresh() { seed = Math.random() * 1e9 | 0; draw(); },
     start() { draw(); watch.observe(hero); watch.observe(name); },
-    /* Point at a region to see its chain, click to swap it. */
-    onHover(i) { select(chainAt(i)); },
-    onPick(i) { select(chainAt(i)); swap(); },
   };
   return api;
 }
 
 /* ---------- this page ---------- */
-const $ = s => document.querySelector(s), svg = $("#map"), said = $("#said"), token = $("#token"), go = $("#swap"), isles = [...document.querySelectorAll(".isle")], phone = matchMedia("(max-width:760px)"), regions = n => n === 1 ? "1 region" : n + " regions";
+const $ = s => document.querySelector(s), svg = $("#map"), token = $("#token"), go = $("#swap"), isles = [...document.querySelectorAll(".isle")], phone = matchMedia("(max-width:760px)");
 /* The colors of the sea, which is the page itself, and of the islands: known at once, worn a moment later, when the change reaches them. */
 const hue = new Map([document.body, ...isles].map(el => [el, +el.getAttribute("class").match(/\b[cs](\d)/)[1]])), wear = el => el.setAttribute("class", el.getAttribute("class").replace(/\b([cs])\d/, "$1" + hue.get(el)));
 const tides = d => [58, 40, 22].map((w, i) => `<path class="v" style="stroke-opacity:${[.38, .66, 1][i]}" stroke-width="${w}" d="${d}"/><path class="w" stroke-width="${w - 3}" d="${d}"/>`).join("");
@@ -469,13 +489,14 @@ isles.forEach(el => land.observe(el));
 let seat = -1;      // the region the token sits on
 const atlas = createAtlas({
   hero: $("#hero"), svg, name: $("#name"),
-  /* The land ends where the text below the map begins. */
+  /* The land ends where the buttons below the map begin. */
   options(W, H) { const end = H - $("#tell").offsetHeight - (phone.matches ? 36 : 54); return {sea: hue.get(document.body), outside: P => P.some(v => v.y > end - 20 * (1 + Math.sin(v.x / 150 + 1)))}; },
   others: () => isles.map(el => ({el, color: hue.get(el)})),
+  onPick(i) { seat = i; atlas.select(atlas.chainAt(i)); },
   onMap() { (phone.matches ? $("#tell") : token).append($("#with")); },
   render(m) {
     const coast = m.borders.filter(l => (l.a === m.water) !== (l.b === m.water)).map(l => "M" + trace(l.line)).join("");
-    return `<defs>${m.shape.map((d, i) => `<clipPath id="k${i}"><path clip-rule="evenodd" d="${d}"/></clipPath>`).join("")}</defs><g class="tide">${tides(coast)}</g>` + m.shape.map((d, i) => `<path class="r c${m.color[i]}${i === m.water ? " sea" : ""}" fill-rule="evenodd" clip-path="url(#k${i})" d="${d}"/>`).join("") + `<path class="e" d="${m.ink}"/><path class="ring"/>`;
+    return `<defs>${m.shape.map((d, i) => `<clipPath id="k${i}"><path clip-rule="evenodd" d="${d}"/></clipPath>`).join("")}</defs><g class="tide">${tides(coast)}</g><path class="ground" d="${m.shape.filter((_, i) => i !== m.water).join("")}"/>` + m.shape.map((d, i) => `<path class="r c${m.color[i]}${i === m.water ? " sea" : ""}" fill-rule="evenodd" clip-path="url(#k${i})" d="${d}"/>`).join("") + `<path class="e" d="${m.ink}"/><path class="ring"/>`;
   },
   /* Regions fill from the border in; the sea and the islands change like the tide. */
   recolor(el, from, to, delay, i) {
@@ -493,12 +514,8 @@ const atlas = createAtlas({
     const half = phone.matches ? 26 : 88;
     token.style.left = Math.max(half, Math.min(m.W - half, x)) + "px"; token.style.top = Math.max(phone.matches ? 26 : 44, phone.matches ? y : y - 14) + "px";
     show(mine, partner);
-    said.innerHTML = `<span>A <b>Kempe chain</b> of ${regions(c.size)} in ${COLORS[mine]} and ${COLORS[partner]}${c.steps.has(m.water) ? ", out to sea and on to the islands below" : ""}. Press the token to swap the two colors, or another region to move it.</span>`;
   },
-  onSwap(c) {
-    show(atlas.color[seat], atlas.color[seat] === c.a ? c.b : c.a);
-    said.innerHTML = `<span><b>${regions(c.size)} changed color</b>${c.steps.has(atlas.map.water) ? ", the sea and its islands too" : ""}. Still no two neighbors match.</span>`;
-  },
+  onSwap(c) { show(atlas.color[seat], atlas.color[seat] === c.a ? c.b : c.a); },
 });
 const halves = go.querySelectorAll(".h");
 $("#with").insertAdjacentHTML("beforeend", COLORS.map((c, i) => `<button class="c${i}" aria-label="${c}"></button>`).join(""));
@@ -509,8 +526,8 @@ function show(mine, partner) {
   partners.forEach((b, i) => { b.hidden = i === mine; b.style.display = i === mine ? "none" : ""; b.setAttribute("aria-pressed", i === partner); });
 }
 partners.forEach((b, i) => b.onclick = () => atlas.select(atlas.chainFrom(seat, i)));
-atlas.onHover = () => {};
-atlas.onPick = i => { seat = i; atlas.select(atlas.chainAt(i)); };
+/* The token and its colors speak for the chain they sit on: point at them and it stands out too. */
+for (const el of [go, $("#with")]) { el.onpointerenter = e => { if (e.pointerType !== "touch") atlas.point(seat); }; el.onpointerleave = () => atlas.point(-1); }
 let turn = 0;
 go.onclick = () => { go.firstElementChild.style.transform = `rotate(${turn += 180}deg)`; atlas.swap(); setTimeout(() => { const s = go.firstElementChild; s.style.transition = "none"; s.style.transform = ""; turn = 0; requestAnimationFrame(() => requestAnimationFrame(() => s.style.transition = "")); }, 640); };
 $("#fresh").onclick = () => { seat = -1; atlas.fresh(); };
