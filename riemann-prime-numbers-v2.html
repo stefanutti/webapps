@@ -152,6 +152,15 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,
 
 @media(max-width:900px){.open,.plate .cap,.two,.two.a,.quiz,.cols.c3{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){body{font-size:17px} #p1 .ctl{column-gap:16px} .cols,.who{grid-template-columns:minmax(0,1fr)} .refs{grid-template-columns:minmax(0,1fr)} .front{height:680px} .front .play{position:relative;right:auto;top:auto;justify-items:start;padding:16px var(--gut) 0} .front output{text-align:left;font-size:17px} .steps>li{padding-left:0;padding-top:46px} .steps>li::before{top:0} .plot{--ph:270px} .ex{height:440px} .nums{grid-template-columns:repeat(2,minmax(0,1fr))} .nums dd{font-size:26px} .open p{font-size:18px} dialog dl{grid-template-columns:70px minmax(0,1fr)}}
+/* Plate 11: keep long numeric results within their card at every width. */
+#kS > div{min-width:0}
+#kS small{overflow-wrap:anywhere}
+@media(max-width:700px){#kS{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:440px){
+  #p11 .ctl .grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;flex-basis:100%}
+  #p11 .ctl .grow input{grid-column:1/-1;min-width:0}
+  #p11 .ctl .btn{max-width:100%;white-space:normal}
+}
 @media print{nav.toc,.homes,.ctl,.zb,.front .play,.presets,.dots{display:none!important} .plate{break-inside:avoid;background:none} body{font-size:12pt}}
 </style>
 <script>
