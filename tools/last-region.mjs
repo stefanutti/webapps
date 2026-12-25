@@ -1,11 +1,11 @@
 /* A map colored in pencil on a sheet of squared paper, all but one region, and the crumpled sheets of the earlier tries.
-   This is the picture of the blog on the homepage, assets/home-blog.webp. Node 22 or later, no dependencies.
+   The picture of the blog on the homepage, assets/home-blog.webp, is a photographic version of this drawing.
+   Node 22 or later, no dependencies.
    The map is cubic. The white region is a real dead end: its five neighbors already use all four colors, and Kempe's method
    of 1879 does not free any of them, as in the map that Heawood found in 1890. The script checks it before it draws.
 
    node tools/last-region.mjs out.png [samples] [scale]     a quick look by default: 16 samples, half size
-   node tools/last-region.mjs out.png 72 2                  the published picture, 2400 by 1500, in a minute or two
-   cwebp -q 86 -m 6 -sharp_yuv -resize 1200 750 out.png -o assets/home-blog.webp */
+   node tools/last-region.mjs out.png 72 2                  the finished drawing, 2400 by 1500, in a minute or two */
 import {Worker, isMainThread, parentPort, workerData} from "node:worker_threads";
 import {cpus} from "node:os";
 import {deflateSync, crc32} from "node:zlib";
