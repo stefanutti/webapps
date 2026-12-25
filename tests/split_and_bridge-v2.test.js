@@ -96,3 +96,53 @@ test('a file with too many cells is turned away before any work', () => {
   assert.equal(said.length, 3);
   for (const text of said) assert.match(text, /This map has \d+ cells\. This page can draw up to/);
 });
+
+/** The drawing part of the page on a canvas that only takes note of what it is asked to fill. */
+function painter(look = {}) {
+  const drawing = html.slice(html.indexOf('const THEMES = {'), html.indexOf('function drawStage('));
+  assert.ok(drawing.includes('function paint('), 'the page has a function that paints the map');
+  const cells = html.match(/const edgeColor = .*/)[0];
+  return new Function('PlaneMap', `
+    const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
+    class Path2D { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } }
+    ${cells}
+    ${drawing}
+    return (map, options) => {
+      const seen = { cells: 0, halo: false, edges: [] }, noted = {
+        fill(p) { if (p && p.cell) seen.cells++; }, fillRect() { seen.halo = true; }, stroke() { seen.edges.push(this.strokeStyle); },
+        createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
+      };
+      paint(noted, map, { x: 0, y: 0, k: 90 }, { all: true, ...options });
+      return { ...seen, edges: seen.edges.filter((c) => TAIT.includes(c)) };
+    };
+  `)(PlaneMap);
+}
+
+test('with colored edges the cells can be transparent, and show only when they are pointed out', () => {
+  const map = PlaneMap.fromFaces(dual(SHAPES.icosa));
+  map.V.forEach((v, i) => { map.x[v] = Math.cos(i); map.y[v] = Math.sin(i); });
+  map.F.forEach((f, i) => { map.color[f] = i % 4; });
+  map.line = (d) => [map.x[map.org[d]], map.y[map.org[d]], map.x[map.org[d ^ 1]], map.y[map.org[d ^ 1]]];
+  const paint = painter();
+  const inside = map.F.filter((f) => f !== map.outer);
+  const chosen = inside.slice(0, 3);
+
+  const colored = paint(map, { tait: true });
+  assert.ok(colored.cells >= inside.length && colored.halo, 'by default the cells keep a pale color');
+
+  const clear = paint(map, { tait: true, glass: true });
+  assert.equal(clear.cells, 0);
+  assert.equal(clear.halo, false, 'the outside is a cell too');
+  assert.deepEqual(clear.edges, colored.edges, 'the edges are drawn as before');
+
+  const pointed = paint(map, { tait: true, glass: true, dim: (f) => !chosen.includes(f) });
+  assert.equal(pointed.cells / chosen.length, colored.cells / inside.length, 'only the chosen cells are painted');
+});
+
+test('the switch for transparent cells goes with the colored edges, and a color for the cells turns it off', () => {
+  const edges = html.match(/<section><h2>Edges<\/h2>[\s\S]*?<\/section>/)[0];
+  assert.match(edges, /id="tait"[\s\S]*<label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off">/);
+  assert.match(html, /\$\('glass'\)\.parentElement\.hidden = !ui\.tait/);
+  assert.match(html, /\$\('fillMode'\)\.addEventListener\('click', .*ui\.glass = false; showTait\(\)/);
+});

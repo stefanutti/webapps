@@ -250,7 +250,7 @@
       <div class="seg" id="fillMode" role="radiogroup" aria-label="Color cells by"><button role="radio" data-v="four">Four colors</button><button role="radio" data-v="sides">Sides</button><button role="radio" data-v="age">Age</button><button role="radio" data-v="none">None</button></div>
       <div id="legend" class="note"></div></section>
     <section><h2>Edges</h2><p>Four colors on the cells give three on the edges: every vertex meets all of them. Tait found this in 1880.</p>
-      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><div id="taitKey"></div></section>
+      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off"></label><div id="taitKey"></div></section>
     <section><h2>Hamiltonian cycle</h2><p>One loop along the edges that visits every vertex once. Tait hoped every polyhedron had one. Open the Tutte graph to see why he was wrong.</p>
       <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham" autocomplete="off"></label><p id="hamSay" aria-live="polite"></p></section>
   </div>
@@ -1245,7 +1245,7 @@ const MOST = 1000, ROOM = 1200, SMALL = 300;      // cells: where growth stops, 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('split-and-bridge-v2:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('split-and-bridge-v2:' + k, JSON.stringify(v)); } catch { /* private window or full: the page works without it */ } } };
 const saved = store.get('look') || {};
 const look = { ...DEFAULT_LOOK, ...saved.look };
-const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
+const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, glass: false, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
 ui.tool = 'bridge'; ui.ham = false;
 for (const [k, l] of Object.entries({ theme: ['film', 'plate'], palette: Object.keys(PALETTES), fill: ['four', 'sides', 'age', 'none'], tab: ['build', 'color', 'facts', 'view', 'file'], rule: ['even', 'five', 'any'], kempe: ['cells', 'edges'] })) if (!l.includes(ui[k])) ui[k] = l[0];
 if (!(Array.isArray(ui.custom) && ui.custom.length === 4 && ui.custom.every(c => /^#[\da-f]{6}$/i.test(c)))) ui.custom = null;
@@ -1484,12 +1484,13 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   const back = l => { const q = new Array(l.length); for (let i = 0, j = l.length - 2; j >= 0; i += 2, j -= 2) { q[i] = l[j]; q[i + 1] = l[j + 1]; } return q; };
   const colorOf = o.rgb || (f => wantedRgb(map, f)), path = f => { const p = new Path2D(); map.darts(f).forEach((d, i) => trace(p, d & 1 ? back(lines[d >> 1]) : lines[d >> 1], !i)); p.closePath(); return p; };
   const taitOn = o.tait, soft = taitOn ? .3 : 1, size = o.unit || 1;
-  if (o.halo !== false && ui.fill !== 'none') {      // the outside is a cell too: let its color breathe around the foam
+  const unseen = f => o.glass && !(o.dim && !o.dim(f));      // transparent cells show only while they are pointed out
+  if (o.halo !== false && ui.fill !== 'none' && !unseen(map.outer)) {      // the outside is a cell too: let its color breathe around the foam
     const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
     g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g; c.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
   }
   for (const f of map.F) {
-    if (f === map.outer) continue; const p = path(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    if (f === map.outer || unseen(f)) continue; const p = path(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const d of map.darts(f)) { const l = lines[d >> 1]; for (let i = 0; i < l.length; i += 2) { if (l[i] < x0) x0 = l[i]; if (l[i] > x1) x1 = l[i]; if (l[i + 1] < y0) y0 = l[i + 1]; if (l[i + 1] > y1) y1 = l[i + 1]; } }
     if (!o.all && (x1 < 0 || y1 < 0 || x0 > W || y0 > H)) continue;
     const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
@@ -1537,7 +1538,7 @@ function drawStage(now) {
   const g = ctx.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, Math.hypot(W, H) * .62); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const kc = ui.tool === 'kempe' && ui.kempe === 'cells', ke = ui.tool === 'kempe' && ui.kempe === 'edges', live = kc ? new Set(ui.pair) : null;
   let dim = null; if (mark) dim = f => m.sides[f] !== mark; else if (kc) dim = chainHover ? f => !chainHover.has(f) : f => !live.has(m.color[f]); else if (pick && pick.cells) dim = f => !pick.cells.includes(f);
-  paint(ctx, m, view, { rgb: f => rgb[f] || wantedRgb(m, f), dim, tait: ui.tait || ke, dimEdge: ke ? k => ui.pairE.includes(k) : null, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual,
+  paint(ctx, m, view, { rgb: f => rgb[f] || wantedRgb(m, f), dim, tait: ui.tait || ke, glass: ui.tait && ui.glass, dimEdge: ke ? k => ui.pairE.includes(k) : null, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
       const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e]) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
@@ -1796,7 +1797,7 @@ function showHam() {
   const r = hamilton(m, growing ? 4000 : 250000); hamWalk = r.walk ? new Set(r.walk) : null; dirty = true;
   $('hamSay').textContent = r.walk ? `Found one: ${r.walk.length} edges through all ${m.V.length} vertices.` : r.none ? 'There is none. Every possibility has been checked.' : 'None found in the time allowed. There may still be one.';
 }
-function showTait() { $('tait').checked = ui.tait; $('taitKey').innerHTML = ''; dirty = true; saveLook(); if (ui.tait) $('taitKey').innerHTML = [1, 2, 3].map(k => { const p = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k - 1]; return `<div class="ink"><i style="background:${TAIT[k]}"></i><span style="color:var(--ink)">${TAIT_NAMES[k][0].toUpperCase() + TAIT_NAMES[k].slice(1)}</span><span>${colorName(p[0])}–${colorName(p[1])}, ${colorName(p[2])}–${colorName(p[3])}</span></div>`; }).join(''); }
+function showTait() { $('tait').checked = ui.tait; $('glass').checked = ui.glass; $('glass').parentElement.hidden = !ui.tait; $('taitKey').innerHTML = ''; dirty = true; saveLook(); if (ui.tait) $('taitKey').innerHTML = [1, 2, 3].map(k => { const p = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k - 1]; return `<div class="ink"><i style="background:${TAIT[k]}"></i><span style="color:var(--ink)">${TAIT_NAMES[k][0].toUpperCase() + TAIT_NAMES[k].slice(1)}</span><span>${colorName(p[0])}–${colorName(p[1])}, ${colorName(p[2])}–${colorName(p[3])}</span></div>`; }).join(''); }
 
 const SHOWN = { wall: v => (+v).toFixed(1) + '×', dot: v => (+v).toFixed(1) + '×', text: v => (+v).toFixed(1) + '×', pressure: v => +v, bySides: v => (+v).toFixed(1) };
 function syncLook() {
@@ -1806,7 +1807,7 @@ function syncLook() {
 for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') { if (look.settle) loosen(); else steady(); hint(); } });
 const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
-$('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; saveLook(); legend(); dirty = true; } });
+$('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; ui.glass = false; showTait(); legend(); } });
 $('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.kempe = b.dataset.v; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; } });
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
 press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLook(); });
@@ -1814,7 +1815,7 @@ press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('f
 press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
 $('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
 press('grow', () => setGrowing(!growing)); press('growBtn', () => setGrowing(!growing)); press('one', () => growOne());
-$('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
+$('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
 
@@ -1859,8 +1860,8 @@ class SvgPath { constructor() { this.d = ''; } n(...a) { return a.map(v => +v.to
 function svg() {
   const S = 1200, v = fitView(m, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(m.line(2 * e)), true)), clear = $('clear').checked;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">\n`; if (!clear) s += `<rect width="${S}" height="${S}" fill="${th.bg[0]}"/>\n`;
-  const tints = [...new Set(m.F.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
-  for (const f of m.F) if (f !== m.outer) s += `<path d="${P(p => m.darts(f).forEach((d, i) => trace(p, X(m.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+  const cells = ui.tait && ui.glass ? [] : m.F, tints = [...new Set(cells.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
+  for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => m.darts(f).forEach((d, i) => trace(p, X(m.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
   s += `</g>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n<path d="${m.E.map(line).join('')}" stroke="${th.wall}" stroke-width="${(5.6 * base).toFixed(2)}"/>\n`;
   if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${TAIT[k]}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
   if (ui.ham && hamWalk) s += `<path d="${[...hamWalk].map(line).join('')}" stroke="${th.core}" stroke-width="${(6 * base).toFixed(2)}"/>\n`; s += '</g>\n';
@@ -1874,7 +1875,7 @@ function pngCanvas(S, clear) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), th = THEMES[ui.theme], pad = S * .05;
   if (!clear) { const g = x.createRadialGradient(S / 2, S * .42, 0, S / 2, S * .42, S * .75); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const b = bounds(m), k = (S - 2 * pad) / Math.max(b.x1 - b.x0, b.y1 - b.y0), v = { k, x: S / 2 - (b.x0 + b.x1) / 2 * k, y: S / 2 - (b.y0 + b.y1) / 2 * k };
-  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
+  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
 }
 press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
 press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });
