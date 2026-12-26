@@ -294,3 +294,42 @@ test('labels on a 1000-face map no longer switch to unverified polygon centroids
   assert.match(draw, /labelSpot\(labelOutline\(map, f\)\)/);
   assert.match(draw, /if \(px < 7 \* size\) continue/);
 });
+
+test('cell focus enumerates the real components, including isolated cells and the outer face', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, cellChains, kempeComponentCount, validColors } = new Function(
+    `${source}; return { PlaneMap, prism, cellChains, kempeComponentCount, validColors };`
+  )();
+  const map = PlaneMap.fromFaces(prism(1000)); map.color = [0,0,...Array.from({length:1000},(_,i)=>1+i%2)];
+  const saved = map.color.slice();
+  assert.ok(validColors(map));
+  for (const [a,b] of [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]) {
+    const components = cellChains(map,a,b), all = components.flat();
+    assert.equal(components.length, kempeComponentCount(map,'cells',a,b));
+    assert.deepEqual(all.slice().sort((x,y)=>x-y),map.F.filter(f=>[a,b].includes(map.color[f])));
+    assert.equal(new Set(all).size,all.length);
+    for (const c of components) for (const f of c) for (const g of map.neighbors(f)) if ([a,b].includes(map.color[g])) assert.ok(c.includes(g));
+  }
+  assert.equal(cellChains(map,1,3).length,500);
+  assert.ok(cellChains(map,1,3).every(c=>c.length===1));
+  assert.ok(cellChains(map,0,3).some(c=>c.includes(map.outer)));
+  assert.deepEqual(map.color,saved);
+});
+
+test('Focus button is placed immediately after Clear in both mode controls', () => {
+  assert.match(html, /id="clearKempe"[^>]*>Clear<\/button><button id="focusLoop"/);
+  assert.match(html, /button\.textContent = edges \? 'Focus loop' : 'Focus chain'/);
+});
+test('Facts refresh is throttled, not starved by continuous fast growth; stop flushes the latest map', () => {
+  const code = html.slice(html.indexOf('let factsTimer ='), html.indexOf('function changed()'));
+  let now = 0, id = 0, runs = [], queue = new Map();
+  const tick = t => { while (true) { const next = [...queue].filter(([, job]) => job.at <= t).sort((a,b) => a[1].at-b[1].at)[0]; if (!next) break; now = next[1].at; queue.delete(next[0]); next[1].run(); } now = t; };
+  const make = new Function('performance', 'setTimeout', 'clearTimeout', 'record', `let growing = true, builder = null; const ui = {tab:'facts'}; ${code}
+    function refreshFacts() { lastFactsRefresh = performance.now(); record(lastFactsRefresh); }
+    return { scheduleFactsRefresh, stop(){growing = false; scheduleFactsRefresh()}, tab(t){ui.tab=t;cancelFactsRefresh();refreshFacts()} };`);
+  const app = make({now:()=>now}, (run,delay)=>{const k=++id;queue.set(k,{at:now+delay,run});return k}, k=>queue.delete(k), t=>runs.push(t));
+  app.tab('facts');
+  for(let t=30;t<=3150;t+=30){tick(t);app.scheduleFactsRefresh();}
+  assert.deepEqual(runs,[0,1000,2000,3000], 'three live updates despite frequent new walls');
+  app.stop();tick(3180);assert.equal(runs.at(-1),3180);tick(5000);assert.equal(runs.length,5,'no orphaned timer after stop');
+});
