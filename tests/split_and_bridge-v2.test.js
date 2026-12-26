@@ -333,3 +333,36 @@ test('Facts refresh is throttled, not starved by continuous fast growth; stop fl
   assert.deepEqual(runs,[0,1000,2000,3000], 'three live updates despite frequent new walls');
   app.stop();tick(3180);assert.equal(runs.at(-1),3180);tick(5000);assert.equal(runs.length,5,'no orphaned timer after stop');
 });
+
+test('large-map rim-angle forces gently open an acute junction without altering adjacency or colors', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, Foam, findCrossing, validColors } = new Function(
+    `${source}; return { PlaneMap, prism, Foam, findCrossing, validColors };`
+  )();
+  const n = 668, m = PlaneMap.fromFaces(prism(n)); m.outer = 1;
+  m.color = [0,0,...Array.from({ length:n }, (_, i) => 1+i%2)];
+  for (const u of m.V) {
+    const inner = u < n, i = inner ? u : 2*n-1-u, a = 2*Math.PI*i/n;
+    const r = inner ? 97 : 100 - (i === 0 ? 2.6 : 0);
+    m.x[u] = r*Math.cos(a); m.y[u] = r*Math.sin(a);
+  }
+  if (m.area(m.outer)>0) for(const u of m.V) m.y[u] *= -1;
+  assert.equal(m.F.length,670); assert.ok(validColors(m)); assert.equal(findCrossing(m),null);
+  const foam = new Foam().load(m); foam.remesh(true);
+  const topology = { org:m.org.slice(),next:m.next.slice(),face:m.face.slice(),color:m.color.slice() };
+  const tip = 2*n-1, minAngle = () => {
+    const a = m.around(tip).map(d=>{const p=m.line(d);return Math.atan2(p[3]-p[1],p[2]-p[0])}).sort((x,y)=>x-y);
+    return Math.min(...a.map((v,i)=>(a[(i+1)%3]-v+2*Math.PI)%(2*Math.PI)));
+  };
+  const before=minAngle();
+  assert.ok(before < Math.PI/3);
+  foam.FX.fill(0); foam.FY.fill(0); foam.openRimAngles();
+  assert.ok(foam.FX.some(x=>x!==0)||foam.FY.some(x=>x!==0));
+  assert.ok(Math.abs(foam.FX.reduce((a,b)=>a+b,0))<1e-8);
+  assert.ok(Math.abs(foam.FY.reduce((a,b)=>a+b,0))<1e-8);
+  for(let i=0;i<10;i++) foam.advance(1);
+  foam.push();
+  assert.ok(minAngle()>before, 'acute angle opened');
+  assert.equal(findCrossing(m),null); assert.ok(validColors(m));
+  assert.deepEqual({ org:m.org,next:m.next,face:m.face,color:m.color },topology);
+});
