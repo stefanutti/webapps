@@ -268,3 +268,29 @@ test('Kempe exclusions paint opaque achromatic faces and edges without changing 
   assert.deepEqual(draw(map, {}).neutralFaces, []);
   assert.deepEqual(map.color, saved);
 });
+
+test('face label anchors stay inside concave and narrow cells, even when the centroid lies outside', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { labelSpot, insidePoly, polyCentroid } = new Function(
+    `${source}; return { labelSpot, insidePoly, polyCentroid };`
+  )();
+  const u = [0,0,9,0,9,9,7,9,7,2,2,2,2,9,0,9];
+  assert.equal(insidePoly(u, ...polyCentroid(u)), false);
+  const thin = [0,0,10,9,10,9.12,0,.12];
+  const bent = [0,0,10,0,10,.5,1,.5,1,7,.5,7,.5,1,0,1];
+  for (const p of [u, thin, bent, [0,0,12,0,12,4,0,4]]) {
+    const [x,y,clearance] = labelSpot(p);
+    assert.ok(insidePoly(p,x,y), 'label anchor inside polygon');
+    assert.ok(clearance > 0, 'clearance from the boundary');
+  }
+  assert.ok(labelSpot(u)[2] >= .9);
+  assert.ok(labelSpot(thin)[2] > .035);
+  assert.deepEqual(labelSpot([0,0,12,0,12,4,0,4]), [6,2,2]);
+});
+
+test('labels on a 1000-face map no longer switch to unverified polygon centroids', () => {
+  const draw = html.slice(html.indexOf('function paint('), html.indexOf('const deep ='));
+  assert.doesNotMatch(draw, /map\.F\.length\s*<\s*130/);
+  assert.match(draw, /labelSpot\(labelOutline\(map, f\)\)/);
+  assert.match(draw, /if \(px < 7 \* size\) continue/);
+});

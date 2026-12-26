@@ -68,6 +68,8 @@
   .home:hover,.snow:hover{color:var(--ink);background:var(--fill-2)} .home svg.i{width:17px;height:17px}
   #head h1{font-weight:500;font-size:25px;line-height:1.1;letter-spacing:-.015em}
   #counts{color:var(--ink-2);margin-top:5px;font-variant-numeric:tabular-nums}
+  #stopGrow{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:8px;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-weight:600;box-shadow:0 2px 9px #0005}
+  #stopGrow svg{width:16px;height:16px}
   /* once the map is zoomed it can run under the words, so they get a ground of their own */
   #head,#top,#time{z-index:0}
   #time{position:relative}
@@ -95,6 +97,10 @@
   #clearKempe{padding:5px 8px;font-size:12px;border:1px solid var(--line);border-radius:7px;min-height:32px;color:var(--ink-2)}
   #clearKempe:hover:not(:disabled){color:var(--ink);border-color:var(--line-2)}
   #clearKempe:disabled{opacity:.42;cursor:default}
+  #focusLoop{padding:5px 9px;font-size:12px;min-height:32px;border:1px solid var(--line);border-radius:7px;white-space:nowrap;color:var(--ink-2)}
+  #focusLoop[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+  #focusLoop:disabled{opacity:.42;cursor:default}
+  #loopChoice{width:auto;max-width:100%;height:34px;font-size:12px}
   .pairs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-width:0}
   .pair{min-width:42px;min-height:44px;border-radius:7px;border:1px solid var(--line);padding:3px 4px;display:grid;grid-template-rows:18px auto;gap:2px;transition:border-color .15s}
   .pair-colors{display:flex;gap:2px;min-width:32px}
@@ -238,7 +244,7 @@
 <body data-theme="film">
 <main id="stage">
   <canvas id="cv" tabindex="0" aria-label="The map. Press A to add a wall, G to let it grow."></canvas>
-  <header id="head"><div class="homes"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><button class="snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div><h1>Split &amp; Bridge</h1><div id="counts"></div></header>
+  <header id="head"><div class="homes"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><button class="snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div><h1>Split &amp; Bridge</h1><div id="counts"></div><button id="stopGrow" hidden title="Stop automatic growth (G)"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>Stop growth</button></header>
   <div id="top">
     <button class="ib" id="undo" aria-label="Undo" title="Undo (Cmd or Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ib" id="redo" aria-label="Redo" title="Redo (Shift Cmd or Ctrl Z)"><svg class="i"><use href="#i-redo"/></svg></button>
@@ -254,13 +260,14 @@
       <button class="tool" role="radio" data-tool="kempe" title="Kempe chains (K)"><svg class="i"><use href="#i-kempe"/></svg>Kempe</button>
     </div>
     <hr>
-    <button class="tool" id="grow" aria-pressed="false" title="Grow by itself (G)"><svg class="i"><use href="#i-grow"/></svg>Grow</button>
+    <button class="tool" id="grow" aria-pressed="false" title="Grow by itself (G)"><svg class="i"><use href="#i-grow"/></svg><span>Grow</span></button>
   </div>
   <div id="foot">
     <div id="say" role="status" aria-live="polite"></div>
     <div id="kempe" hidden>
       <div class="kempe-mode"><div class="seg" id="kempeKind" role="radiogroup" aria-label="Chains of"><button role="radio" data-v="cells">Cells</button><button role="radio" data-v="edges">Edges</button></div><button id="clearKempe" title="Clear all Kempe selections" aria-label="Clear all Kempe selections">Clear</button></div>
       <div class="pairs" id="pairs" role="radiogroup" aria-label="Two colors and component counts"></div>
+      <button id="focusLoop" hidden aria-pressed="false" title="Isolate a single alternating edge loop without swapping colors">Focus loop</button><select id="loopChoice" hidden aria-label="Highlighted Kempe loop" autocomplete="off"></select>
     </div>
     <div id="time">
       <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
@@ -370,6 +377,9 @@
       </tbody>
     </table>
     <p>For example, if the faces meeting at a vertex are 0, 1 and 2, their pairwise XORs are 1, 2 and 3. In a correctly face-colored cubic plane map, the three distinct face colors at every vertex always yield three distinct nonzero edge colors.</p>
+    <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
+    <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
+    <p>Use <b>Focus loop</b> in Edges mode to isolate a single alternating loop. Choose it from the list or tap an edge in the loop. The other edges become pale gray and the selected loop is drawn thicker; this is only a visual selection. Turn Focus loop off to swap colors as before.</p>
     <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Parts outside the highlighted pair or chain are shown in very light neutral gray, without changing their actual colors. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
@@ -387,7 +397,7 @@
     <tr><td>Scroll, pinch</td><td>Zoom. Drag the background to move around.</td></tr>
     <tr><td><kbd>B</kbd> <kbd>V</kbd> <kbd>X</kbd> <kbd>K</kbd></td><td>Bridge, Move, Remove, Kempe</td></tr>
     <tr><td><kbd>Cmd</kbd> or <kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo. It also brings back the map you had before opening another.</td></tr>
-    <tr><td><kbd>G</kbd> <kbd>A</kbd></td><td>Grow by itself, add one wall</td></tr>
+    <tr><td><kbd>G</kbd> <kbd>A</kbd></td><td>Start/stop automatic growth, add one wall</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>R</kbd></td><td>Step through the history, replay it</td></tr>
     <tr><td><kbd>F</kbd> <kbd>L</kbd> <kbd>P</kbd></td><td>Fit in view, edge numbers, panel</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Let go of the first edge</td></tr>
@@ -691,12 +701,46 @@ function insidePoly(p, x, y) {
     if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c;
   return c;
 }
-function labelSpot(p) {             // a point well inside a cell, even when it is bent like a horseshoe
-  const c = polyCentroid(p), dist = (x, y) => { let m = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) m = Math.min(m, segDist(x, y, p[j], p[j + 1], p[i], p[i + 1]).d); return insidePoly(p, x, y) ? m : -m; };
-  let best = [c[0], c[1], dist(c[0], c[1])], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+function labelSpot(p) {             // interior label with room for its ink, including concave or narrow cells
+  const c = polyCentroid(p);
+  const dist = (x, y) => {
+    let m = Infinity;
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      const ax = p[j], ay = p[j + 1], dx = p[i] - ax, dy = p[i + 1] - ay;
+      const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const u = x - ax - t * dx, v = y - ay - t * dy;
+      m = Math.min(m, u * u + v * v);
+    }
+    return Math.sqrt(m) * (insidePoly(p, x, y) ? 1 : -1);
+  };
+  let best = [...c, dist(...c)], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
-  if (best[2] > .22 * Math.min(x1 - x0, y1 - y0)) return best;
-  for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) { const x = x0 + (x1 - x0) * i / 10, y = y0 + (y1 - y0) * j / 10, d = dist(x, y); if (d > best[2] * 1.05) best = [x, y, d]; }
+  const w = x1 - x0, h = y1 - y0, span = Math.min(w, h);
+  if (!(span > 0) || best[2] >= .22 * span) return best;
+  const consider = (x, y) => { const d = dist(x, y); if (d > best[2]) best = [x, y, d]; };
+  // Midpoints of interior scanline intervals do not miss thin slivers as a regular x/y grid can.
+  function scan(y, axis) {
+    const cuts = [];
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      const a = p[j + axis], b = p[i + axis];
+      if ((a > y) !== (b > y)) cuts.push(p[j + (axis ^ 1)] + (p[i + (axis ^ 1)] - p[j + (axis ^ 1)]) * (y - a) / (b - a));
+    }
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < cuts.length; i += 2) {
+      const mid = (cuts[i] + cuts[i + 1]) / 2;
+      if (axis) consider(mid, y); else consider(y, mid);
+    }
+  }
+  for (let i = 0; i < 9; i++) { scan(y0 + h * (i + .5) / 9, 1); scan(x0 + w * (i + .5) / 9, 0); }
+  if (!(best[2] > 0)) { // a simple polygon has a nonempty interval between consecutive distinct vertex levels
+    const levels = [...new Set(p.filter((_, i) => i & 1))].sort((a, b) => a - b);
+    for (let i = 1; i < levels.length && !(best[2] > 0); i++) scan((levels[i - 1] + levels[i]) / 2, 1);
+  }
+  let step = span / 9;
+  for (let i = 0; i < 4; i++, step /= 2) {
+    const [x, y] = best;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) consider(x + a * step, y + b * step);
+  }
   return best;
 }
 function segDist(x, y, ax, ay, bx, by) {
@@ -1381,6 +1425,7 @@ let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
 let builder = null, morph = null, turnedAt = -1e9, growing = false, growAt = 0, replayAt = 0;
 let zoomed = false, lastFrame = 0;
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
+let loopChoices = [], focusedLoop = null; // visual-only selection; never changes the map
 
 /* ---- snapshots: compact, because the history can hold hundreds ---- */
 function pack(map) {
@@ -1416,7 +1461,7 @@ function goTo(i, quiet) {
 }
 let factsTimer = 0, saveTimer = 0;
 function changed() {
-  hamWalk = null; chainHover = null; hover = null; mark = null; closeCard(); dirty = true;
+  hamWalk = null; chainHover = null; resetLoopFocus(); hover = null; mark = null; closeCard(); dirty = true;
   $('counts').textContent = `${m.V.length} vertices, ${m.E.length} edges, ${m.F.length} cells`;
   $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
   const r = $('scrub'); r.max = hist.length - 1; r.value = cur; r.setAttribute('aria-valuetext', cur + ' of ' + (hist.length - 1) + (hist[cur] ? ', ' + hist[cur].label : ''));
@@ -1561,7 +1606,11 @@ function growOne(quiet) {
 }
 function setGrowing(on) {
   if (on && builder) return; if (on && m.F.length >= ui.stop) { say(`This map already has ${m.F.length} cells. Raise “Stop at” to go on.`); on = false; }
-  const was = growing; growing = on; $('grow').setAttribute('aria-pressed', on); $('growBtn').textContent = on ? 'Pause' : 'Grow'; growAt = 0; if (on) { replayAt = 0; setReplay(false); letGo(); } else if (was) changed();
+  const was = growing; growing = on; const g = $('grow');
+  g.setAttribute('aria-pressed', on); g.title = on ? 'Stop automatic growth (G)' : 'Grow by itself (G)';
+  g.querySelector('span').textContent = on ? 'Stop' : 'Grow'; g.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-grow');
+  $('growBtn').textContent = on ? 'Stop growth' : 'Grow'; $('stopGrow').hidden = !on;
+  growAt = 0; if (on) { resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); } else if (was) changed();
 }
 const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
 function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay').innerHTML = `<svg class="i"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; $('replay').setAttribute('aria-label', on ? 'Pause the replay' : 'Replay the steps'); }
@@ -1641,6 +1690,20 @@ function trace(p, l, move) {
   for (let i = 2; i < n - 4; i += 2) p.quadraticCurveTo(l[i], l[i + 1], (l[i] + l[i + 2]) / 2, (l[i + 1] + l[i + 3]) / 2);
   p.quadraticCurveTo(l[n - 4], l[n - 3], l[n - 2], l[n - 1]);
 }
+// Approximate the same quadratic boundaries that trace() draws, rather than the control polygon.
+function labelOutline(map, f) {
+  const polygon = [];
+  const pen = { x: 0, y: 0, moveTo(x, y) { this.x = x; this.y = y; polygon.push(x, y); },
+    lineTo(x, y) { this.x = x; this.y = y; polygon.push(x, y); },
+    quadraticCurveTo(a, b, x, y) {
+      const u = this.x, v = this.y;
+      for (let i = 1; i <= 4; i++) { const t = i / 4, q = 1 - t; polygon.push(q*q*u + 2*q*t*a + t*t*x, q*q*v + 2*q*t*b + t*t*y); }
+      this.x = x; this.y = y;
+    }
+  };
+  map.darts(f).forEach((d, i) => trace(pen, map.line(d), !i));
+  return polygon;
+}
 function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: what to show
   const th = THEMES[ui.theme], X = l => { const q = new Array(l.length); for (let i = 0; i < l.length; i += 2) { q[i] = l[i] * v.k + v.x; q[i + 1] = l[i + 1] * v.k + v.y; } return q; };
   const lines = []; for (const e of map.E) lines[e] = X(map.line(2 * e));
@@ -1652,10 +1715,13 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = o.neutralFace && o.neutralFace(map.outer) ? [242, 242, 242] : colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
     g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g; c.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
   }
+  const visibleFaces = [];
   for (const f of map.F) {
-    if (f === map.outer || unseen(f)) continue; const p = path(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    if (f === map.outer) continue; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const d of map.darts(f)) { const l = lines[d >> 1]; for (let i = 0; i < l.length; i += 2) { if (l[i] < x0) x0 = l[i]; if (l[i] > x1) x1 = l[i]; if (l[i + 1] < y0) y0 = l[i + 1]; if (l[i + 1] > y1) y1 = l[i + 1]; } }
     if (!o.all && (x1 < 0 || y1 < 0 || x0 > W || y0 > H)) continue;
+    if (look.fnum && !o.bare && Math.min(x1 - x0, y1 - y0) >= 10 * size) visibleFaces.push(f);
+    if (unseen(f)) continue; const p = path(f);
     if (o.neutralFace && o.neutralFace(f)) { c.globalAlpha = 1; c.fillStyle = '#f2f2f2'; c.fill(p); continue; }
     const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
     if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
@@ -1687,7 +1753,18 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   if (look.dots) { const r = 3.5 * look.dot * size * clamp(v.k / 90, .55, 1.25); for (const u of map.V) { c.beginPath(); c.arc(map.x[u] * v.k + v.x, map.y[u] * v.k + v.y, r, 0, 7); c.fillStyle = th.core; c.strokeStyle = th.wall; c.lineWidth = 2 * size; c.stroke(); c.fill(); } }
   c.textAlign = 'center'; c.textBaseline = 'middle'; const font = px => { c.font = `600 ${px * look.text * size}px "Avenir Next","Segoe UI",system-ui,sans-serif`; };
   const word = (s, x, y, neutral = false) => { c.lineWidth = 3.4 * size; c.strokeStyle = neutral ? '#ffffff' : th.halo; c.strokeText(s, x, y + .5); c.fillStyle = neutral ? '#222222' : th.text; c.fillText(s, x, y + .5); };
-  if (look.fnum && !o.bare) { font(clamp(v.k * .2, 10, 19)); for (const f of map.F) if (f !== map.outer) { const l = map.F.length < 130 ? labelSpot(map.outline(f)) : polyCentroid(map.outline(f)); word(map.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, !!(o.neutralFace && o.neutralFace(f))); } }
+  if (look.fnum && !o.bare) {
+    const desired = clamp(v.k * .2, 10, 19) * look.text * size;
+    for (const f of visibleFaces) {
+      const l = labelSpot(labelOutline(map, f)), r = l[2] * v.k, x = l[0] * v.k + v.x, y = l[1] * v.k + v.y;
+      if (!(r > 0) || !o.all && (x < 0 || y < 0 || x > W || y > H)) continue;
+      const t = String(map.sides[f]);
+      // Fit the digits and their outline in the inscribed circle; if no legible size fits, zoom to reveal them.
+      const px = Math.min(desired, Math.max(0, 2 * (r - 2 * size) / Math.hypot(t.length * .7, 1)));
+      if (px < 7 * size) continue;
+      font(px / (look.text * size)); word(t, x, y, !!(o.neutralFace && o.neutralFace(f)));
+    }
+  }
   if (look.enum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
   if (look.vnum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const u of map.V) word(u, map.x[u] * v.k + v.x, map.y[u] * v.k + v.y - 12 * look.text * size); }
 }
@@ -1697,7 +1774,7 @@ function turnHue(q, deg) {               // small hue turns, the way a film's co
   return [q[0] * (c + t) + q[1] * (t - u) + q[2] * (t + u), q[0] * (t + u) + q[1] * (c + t) + q[2] * (t - u), q[0] * (t - u) + q[1] * (t + u) + q[2] * (c + t)];
 }
 function drawDual(c, map, lines, v, base, th) {
-  const spot = []; for (const f of map.F) if (f !== map.outer) { const l = map.F.length < 130 ? labelSpot(map.outline(f)) : polyCentroid(map.outline(f)); spot[f] = [l[0] * v.k + v.x, l[1] * v.k + v.y]; }
+  const spot = []; for (const f of map.F) if (f !== map.outer) { const l = labelSpot(labelOutline(map, f)); spot[f] = [l[0] * v.k + v.x, l[1] * v.k + v.y]; }
   const p = new Path2D(); for (const e of map.E) {
     const q = cutLine(lines[e], .5).p, a = spot[map.face[2 * e]], b = spot[map.face[2 * e + 1]];
     if (a && b) { p.moveTo(...a); p.quadraticCurveTo(2 * q[0] - (a[0] + b[0]) / 2, 2 * q[1] - (a[1] + b[1]) / 2, ...b); }
@@ -1716,10 +1793,10 @@ function drawStage(now) {
   else if (live) neutralFace = chainHover ? f => !chainHover.has(f) : f => !live.has(m.color[f]);
   else if (pick && pick.cells) dim = f => !pick.cells.includes(f);
   if (activeEdges) {
-    const chosen = chainHover ? new Set(chainHover) : null;
+    const chosen = focusedLoop ? new Set(focusedLoop) : chainHover ? new Set(chainHover) : null;
     neutralEdge = chosen ? e => !chosen.has(e) : e => !activeEdges.has(edgeColor(m, e));
   }
-  paint(ctx, m, view, { rgb: live && ui.fill !== 'four' ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ui.tait || ke, glass: ui.tait && ui.glass && !neutralFace, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual,
+  paint(ctx, m, view, { rgb: live && ui.fill !== 'four' ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ui.tait || ke, glass: ui.tait && ui.glass && !neutralFace, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
       const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e]) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
@@ -1727,7 +1804,12 @@ function drawStage(now) {
         if (ui.tool === 'remove') { c.setLineDash([1, 9 * base]); const p = new Path2D(); trace(p, lines[hover.e], true); c.strokeStyle = th.wall; c.lineWidth = 7 * base; c.setLineDash([]); c.stroke(p); if (m.canRemove(hover.e).ok) c.setLineDash([3, 7]); c.strokeStyle = th.text; c.lineWidth = 3 * base; c.stroke(p); c.setLineDash([]); }
         else glow([hover.e], 4.2);
       }
-      if (ke && ui.pairE && chainHover) { const p = new Path2D(); for (const e of chainHover) trace(p, lines[e], true); c.strokeStyle = th.text; c.lineWidth = 8.5 * base; c.stroke(p); for (const k of ui.pairE) { const q = new Path2D(); for (const e of chainHover) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = TAIT[k]; c.lineWidth = 4.4 * base; c.stroke(q); } }
+      if (ke && ui.pairE && (focusedLoop || chainHover)) {
+        const loop = focusedLoop || chainHover, p = new Path2D();
+        for (const e of loop) trace(p, lines[e], true);
+        c.strokeStyle = th.text; c.lineWidth = (focusedLoop ? 12 : 8.5) * base; c.stroke(p);
+        for (const k of ui.pairE) { const q = new Path2D(); for (const e of loop) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = TAIT[k]; c.lineWidth = (focusedLoop ? 7 : 4.4) * base; c.stroke(q); }
+      }
       if (cardFace >= 0 && m.fd[cardFace] >= 0) { c.strokeStyle = th.text; c.lineWidth = 3.4 * base; c.stroke(path(cardFace)); }
       if (flash && m.hasEdge(flash.e)) { const t = (now - flash.t) / 900; if (t < 1) { glow([flash.e], 3 + 9 * (1 - t), (1 - t) * .8); dirty = true; } else flash = null; }
       if (preview) {
@@ -1848,7 +1930,7 @@ function up(e) {
   else if (d.kind === 'handle') { foam.pins.clear(); foam.stir(look.settle ? 0 : 1e6); foam.push(); loosen(); keep(); changed(); }
   else if (!moved && !d.button) {
     if (ui.tool === 'remove') { const h = nearestEdge(x, y, e.pointerType === 'mouse' ? 13 : 26); if (h) removeEdge(h.e); }
-    else if (ui.tool === 'kempe') { hoverAt(x, y, 26); if (chainHover) switchChain(); }
+    else if (ui.tool === 'kempe') { hoverAt(x, y, 26); if (chainHover) { if (focusedLoop) { const i = loopChoices.findIndex(loop => loop.includes(chainHover.at)); if (i >= 0) chooseLoop(i); } else switchChain(); } }
     else if (ui.tool === 'bridge') openCard(cellAt(x, y), px, py);
   }
   cursor(); dirty = true;
@@ -1880,7 +1962,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), cmd = e.metaKey || e.ctrlKey;
   if (cmd && k === 'z') { e.preventDefault(); goTo(cur + (e.shiftKey ? 1 : -1)); return; } if (cmd && k === 'y') { e.preventDefault(); goTo(cur + 1); return; } if (cmd || e.altKey) return;
   const tool = { b: 'bridge', v: 'move', x: 'remove', k: 'kempe' }[k]; if (tool) { setTool(tool); return; }
-  if (k === 'g') setGrowing(!growing); else if (k === 'a') growOne(); else if (k === 'f') { view.fit = true; dirty = true; } else if (k === 'l') { look.enum = !look.enum; syncLook(); } else if (k === 'p') togglePanel(); else if (k === 'r') $('replay').click(); else if (k === '?') $('about').showModal();
+  if (k === 'g') toggleGrowth(); else if (k === 'a') growOne(); else if (k === 'f') { view.fit = true; dirty = true; } else if (k === 'l') { look.enum = !look.enum; syncLook(); } else if (k === 'p') togglePanel(); else if (k === 'r') $('replay').click(); else if (k === '?') $('about').showModal();
   else if (k === 'escape') { letGo(); closeCard(); hint(); } else if ((k === 'arrowleft' || k === 'arrowright') && !e.target.matches('input,[role=tab],[role=radio]')) { e.preventDefault(); setReplay(false); goTo(cur + (k === 'arrowleft' ? -1 : 1)); }
 });
 
@@ -1888,6 +1970,33 @@ addEventListener('keydown', e => {
    13. KEMPE CHAINS AND THE CELL CARD
    ===================================================================== */
 const selectedKempePair = () => ui.kempe === 'cells' ? ui.pair : ui.pairE;
+function resetLoopFocus() { focusedLoop = null; loopChoices = []; }
+function chooseLoop(i) {
+  if (!loopChoices[i]) return;
+  focusedLoop = loopChoices[i]; $('loopChoice').value = String(i); chainHover = null; dirty = true; hint();
+}
+function syncLoopFocus() {
+  const button = $('focusLoop'), list = $('loopChoice'), edges = ui.kempe === 'edges';
+  button.hidden = !edges; button.disabled = !ui.pairE || !m || !validColors(m);
+  button.setAttribute('aria-pressed', !!focusedLoop);
+  list.hidden = !focusedLoop;
+  if (focusedLoop) {
+    list.replaceChildren(...loopChoices.map((loop, i) => {
+      const option = document.createElement('option'); option.value = i; option.textContent = `Loop ${i + 1}/${loopChoices.length} · ${loop.length} edges`; return option;
+    }));
+    list.value = String(loopChoices.indexOf(focusedLoop));
+  } else list.replaceChildren();
+}
+function toggleLoopFocus() {
+  if (focusedLoop) resetLoopFocus();
+  else {
+    if (!ui.pairE || ui.kempe !== 'edges' || !validColors(m)) return;
+    setGrowing(false); setReplay(false); chainHover = null;
+    loopChoices = twoFactor(m, ...ui.pairE).sort((a, b) => b.length - a.length || a[0] - b[0]);
+    focusedLoop = loopChoices[0] || null;
+  }
+  chainHover = null; syncLoopFocus(); hint(); dirty = true;
+}
 const pairName = () => { const p = selectedKempePair(), name = ui.kempe === 'cells' ? colorName : k => TAIT_NAMES[k]; return p ? `${name(p[0])} and ${name(p[1])}` : ''; };
 function kempeHint() {
   if (!m) return '';
@@ -1897,6 +2006,7 @@ function kempeHint() {
     const n = kempeComponentCount(m, 'cells', ...ui.pair);
     return `The ${pairName()} cells form ${plural(n, 'chain')}. Click one to swap its colors.`;
   }
+  if (focusedLoop) return `Loop ${loopChoices.indexOf(focusedLoop) + 1} of ${loopChoices.length}, ${focusedLoop.length} edges. Tap an edge or use the list to focus another loop; colors do not change.`;
   if (chainHover) return `A loop of ${chainHover.length} edges${chainHover.length === m.V.length ? ', through every vertex' : ''}. Click to swap ${pairName()} along it.`;
   const n = kempeComponentCount(m, 'edges', ...ui.pairE); return n === 1 ? `The ${pairName()} edges form a single loop: a Hamiltonian cycle.` : `The ${pairName()} edges form ${n} loops. Click one to swap its colors.`;
 }
@@ -1921,12 +2031,12 @@ function syncKempe() {
     b.onclick = () => {
       const next = sel && sel.join() === p.join() ? null : p;
       if (cells) ui.pair = next; else ui.pairE = next;
-      chainHover = null; saveLook(); syncKempe(); hint(); dirty = true;
+      resetLoopFocus(); chainHover = null; saveLook(); syncKempe(); hint(); dirty = true;
     };
     return b;
-  })); back();
+  })); back(); syncLoopFocus();
 }
-function setTool(t) { ui.tool = t; letGo(); hover = chainHover = null; closeCard(); radio($('tools'), t, 'tool'); syncKempe(); cursor(); clearTimeout(sayTimer); hint(); dirty = true; }
+function setTool(t) { resetLoopFocus(); ui.tool = t; letGo(); hover = chainHover = null; closeCard(); radio($('tools'), t, 'tool'); syncKempe(); cursor(); clearTimeout(sayTimer); hint(); dirty = true; }
 function radio(box, v, key = 'v') { for (const b of box.querySelectorAll('[role=radio]')) { const on = b.dataset[key] === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
 for (const box of document.querySelectorAll('[role=radiogroup]')) box.addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !e.target.matches('[role=radio]')) return;
@@ -2020,14 +2130,16 @@ for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('in
 const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
 $('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; ui.glass = false; showTait(); legend(); } });
-$('clearKempe').addEventListener('click', () => { ui.pair = ui.pairE = null; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; });
-$('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.kempe = b.dataset.v; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; } });
+$('clearKempe').addEventListener('click', () => { resetLoopFocus(); ui.pair = ui.pairE = null; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; });
+$('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { resetLoopFocus(); ui.kempe = b.dataset.v; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; } });
+$('focusLoop').addEventListener('click', toggleLoopFocus); $('loopChoice').addEventListener('change', e => chooseLoop(+e.target.value));
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
 press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLook(); });
 press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('fit', () => { view.fit = true; dirty = true; }); press('help', () => $('about').showModal()); press('closeAbout', () => $('about').close()); press('wide', () => togglePanel()); press('sheet', () => togglePanel(false));
 press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
 $('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
-press('grow', () => setGrowing(!growing)); press('growBtn', () => setGrowing(!growing)); press('one', () => growOne());
+const toggleGrowth = () => { const was = growing; setGrowing(!was); if (was) say(`Stopped at ${m.F.length} cells.`); };
+press('grow', toggleGrowth); press('growBtn', toggleGrowth); press('stopGrow', () => { setGrowing(false); say(`Stopped at ${m.F.length} cells.`); }); press('one', () => growOne());
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
@@ -2085,7 +2197,7 @@ function svg() {
   if (ui.ham && hamWalk) s += `<path d="${[...hamWalk].map(line).join('')}" stroke="${th.core}" stroke-width="${(6 * base).toFixed(2)}"/>\n`; s += '</g>\n';
   if (look.dots) s += `<g fill="${th.core}" stroke="${th.wall}" stroke-width="2">` + m.V.map(u => `<circle cx="${(m.x[u] * v.k + v.x).toFixed(2)}" cy="${(m.y[u] * v.k + v.y).toFixed(2)}" r="${(3.5 * look.dot * clamp(v.k / 90, .55, 1.6)).toFixed(2)}"/>`).join('') + '</g>\n';
   const word = (t, x, y, z) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(z * look.text).toFixed(1)}">${t}</text>`, words = [];
-  if (look.fnum) for (const f of m.F) if (f !== m.outer) { const l = labelSpot(m.outline(f)); words.push(word(m.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, clamp(v.k * .2, 10, 24))); }
+  if (look.fnum) for (const f of m.F) if (f !== m.outer) { const l = labelSpot(labelOutline(m, f)); words.push(word(m.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, clamp(v.k * .2, 10, 24))); }
   if (look.enum) for (const e of m.E) { const q = m.pointAt(e, .5); words.push(word(e, q[0] * v.k + v.x, q[1] * v.k + v.y, 13)); } if (look.vnum) for (const u of m.V) words.push(word(u, m.x[u] * v.k + v.x, m.y[u] * v.k + v.y - 13, 13));
   if (words.length) s += `<g font-family="Avenir Next, Segoe UI, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${th.text}" stroke="${th.halo}" stroke-width="3.4" paint-order="stroke">${words.join('')}</g>\n`; return s + '</svg>\n';
 }
@@ -2093,7 +2205,7 @@ function pngCanvas(S, clear) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), th = THEMES[ui.theme], pad = S * .05;
   if (!clear) { const g = x.createRadialGradient(S / 2, S * .42, 0, S / 2, S * .42, S * .75); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const b = bounds(m), k = (S - 2 * pad) / Math.max(b.x1 - b.x0, b.y1 - b.y0), v = { k, x: S / 2 - (b.x0 + b.x1) / 2 * k, y: S / 2 - (b.y0 + b.y1) / 2 * k };
-  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
+  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
 }
 press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
 press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });

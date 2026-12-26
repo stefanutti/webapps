@@ -66,7 +66,14 @@ p{text-wrap:pretty} em,time,.it{font-style:italic}
 .ground{fill:var(--w);fill-rule:evenodd;pointer-events:none;transition:fill var(--wash)}
 .ring{fill:none;stroke:var(--ink);stroke-width:6.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 /* While a chain swaps, and while the mouse points at it, everything else steps back. */
-#map:is(.busy,.lit) .r:not(.sea){opacity:.26} #map:is(.busy,.lit) .r.in{opacity:1}
+#map .r:not(.in):not(.sea){fill:#f2f2f2;stroke:#e6e6e6;opacity:1}
+#map .r.in{opacity:1}
+#hero.sea-muted{background:#f2f2f2}
+#hero.sea-muted #map{--w:#f2f2f2;--v:#e6e6e6}
+#hero.sea-muted #tell{color:#1b2935;--ink:#1b2935}
+#hero.sea-muted #tell .btn:hover{color:#fff}
+#hero.sea-muted #tell #with{background:#fff;color:#1b2935;border-color:#1b2935}
+#hero.name-muted #name{color:#1b2935}
 #name{position:absolute;left:max(clamp(30px,7vw,116px),50% - 718px);top:calc(50% - 44px);transform:translateY(-54%);width:min(calc(100% - 60px),max(44vw,300px),660px);container-type:inline-size;pointer-events:none}
 h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 #name p{margin-top:clamp(5px,.7vw,11px);font-size:clamp(17px,1.5vw,22px);line-height:1.45;text-wrap:balance} #name span{display:inline-block} /* breaks after the comma first */
@@ -118,7 +125,6 @@ footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{
   #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px} .blog .soil{row-gap:0} .half::after{display:none} .half .pic img{--r:14px} .half .tx{padding-right:var(--tx)} .posts{padding:0 var(--tx) 36px}
   #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto}
-  #map .r:not(.in,.sea){fill:color-mix(in srgb,var(--t) 66%,var(--w));stroke:color-mix(in srgb,var(--b) 66%,var(--w))} /* small regions: the chain keeps its full colors */
 }
 /* the snowflake alone, where its name does not fit beside the rest */
 @media(max-width:580px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
@@ -408,6 +414,8 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
   function mark({steps} = chain) {
     const on = i => steps.has(i);
     tiles.forEach((t, i) => t.classList.toggle("in", on(i)));
+    hero.classList.toggle("sea-muted", !on(map.water));
+    hero.classList.toggle("name-muted", map.home >= 0 ? !on(map.home) : !on(map.water));
     const around = map.borders.filter(l => on(l.a) !== on(l.b)).map(l => "M" + trace(l.line)).join("");
     hero.querySelectorAll(".ring").forEach(p => p.setAttribute("d", around));
   }
