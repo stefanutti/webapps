@@ -153,7 +153,19 @@
   dialog h2{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
   dialog p{color:var(--ink-2);margin-bottom:12px;text-wrap:pretty} dialog p b{color:var(--ink);font-weight:600}
   dialog table{width:100%;border-collapse:collapse;margin:2px 0 18px} dialog td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top} dialog td:first-child{width:104px}
-  kbd{font:inherit;font-size:12px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
+  #about{width:min(640px,calc(100vw - 32px))}
+  #about .help-section{margin:0 0 8px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+  #about .help-section summary{padding:10px 0;font-weight:600;cursor:pointer;line-height:1.45}
+  #about .help-section[open] summary{margin-bottom:8px;border-bottom:1px solid var(--line)}
+  #about .help-section ol{margin:0 0 12px;padding-left:22px;color:var(--ink-2)}
+  #about .help-section li{padding-left:2px;margin:0 0 8px;line-height:1.5}
+  #about .help-section li b{color:var(--ink);font-weight:600}
+  #about .help-xor{margin:0 0 12px;table-layout:fixed;font-variant-numeric:tabular-nums}
+  #about .help-xor caption{text-align:left;color:var(--ink-2);margin-bottom:6px}
+  #about .help-xor th{text-align:left;font-weight:600;padding:5px 0;border-bottom:1px solid var(--line)}
+  #about .help-xor td:first-child{width:auto}
+  #about .help-actions{position:sticky;bottom:-24px;background:var(--panel);padding:10px 0 0;display:flex;justify-content:flex-end}
+    kbd{font:inherit;font-size:12px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
 
   #sheet{display:none}
   @media (max-width:820px),(max-height:500px){
@@ -301,6 +313,43 @@
   <h2 id="aboutTitle">How it works</h2>
   <p><b>Split and bridge.</b> Pick two edges of the same cell. Each is split by a new vertex, and a new edge bridges the two. The map gains two vertices, three edges and one cell, and still has exactly three edges at every vertex.</p>
   <p><b>Nothing ever crosses.</b> A bridge stays inside one cell, so the map stays plane. Every map of this kind, as long as no edge has the same cell on both sides, can be built like this from two vertices joined by three edges.</p>
+
+  <details class="help-section" id="helpFaceColoring" open>
+    <summary>Face coloring: the algorithm</summary>
+    <p>The program begins with the double bubble (the graph &Theta;), whose three faces have colors 0, 1 and 2. A fourth color, 3, is available. When a bridge creates a face, the program tries to extend the existing four-coloring.</p>
+    <ol>
+      <li><b>Use a free color.</b> Inspect the adjacent colored faces. If one or more colors are missing, use the least frequent available color in the entire map, breaking ties randomly.</li>
+      <li><b>Search for Kempe switches.</b> If all four colors occur around the new face, use a breadth-first search over alternative colorings. A Kempe switch exchanges two colors on a connected component of faces of those colors. The search tries to free a color using few switches, but stops at a size-dependent queue threshold (roughly 200 to 2,500 states).</li>
+      <li><b>Try further switches.</b> If necessary, choose a swap, preferably one that clears a neighbor color while changing as few faces as possible. If no such swap is available, choose a random Kempe component and swap it. The local search is limited to 4,000 iterations.</li>
+      <li><b>Recolor the whole map.</b> If the local search cannot finish, repeatedly peel off the face with the fewest remaining neighbors in the face-adjacency graph (without changing the original map), then color the faces in reverse order using the same local procedure. Ties in the ordering are randomized.</li>
+    </ol>
+    <p>These are bounded search heuristics, not a guaranteed deterministic extension algorithm or a new proof of the four color theorem. The program can also recolor a merged face after removing an edge, color an imported map that has no valid coloring, or try up to 12 full recolorings when you select <b>Find another coloring</b>.</p>
+  </details>
+
+  <details class="help-section" id="helpTaitColoring">
+    <summary>Edge coloring: Tait's XOR rule</summary>
+    <p>The edge colors are not searched for independently. Encode the four face colors as two-bit numbers 0 (00), 1 (01), 2 (10) and 3 (11). The Tait color of an edge separating faces with colors <i>a</i> and <i>b</i> is <b>a &oplus; b</b> (bitwise XOR).</p>
+    <table class="help-xor">
+      <caption>All six different pairs of face colors</caption>
+      <thead><tr><th scope="col">Face pair</th><th scope="col">XOR</th><th scope="col">Edge color</th></tr></thead>
+      <tbody>
+        <tr><td>0–1 or 2–3</td><td>1</td><td>Red</td></tr>
+        <tr><td>0–2 or 1–3</td><td>2</td><td>Yellow</td></tr>
+        <tr><td>0–3 or 1–2</td><td>3</td><td>Blue</td></tr>
+      </tbody>
+    </table>
+    <p>For example, if the faces meeting at a vertex are 0, 1 and 2, their pairwise XORs are 1, 2 and 3. In a correctly face-colored cubic plane map, the three distinct face colors at every vertex always yield three distinct nonzero edge colors.</p>
+    <p>With the <b>Kempe</b> tool, you can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+  </details>
+
+  <details class="help-section" id="helpColorFailure">
+    <summary>What happens if coloring fails?</summary>
+    <p>Before saving a new working map, the coloring is checked: each live face has a color from 0 to 3, and adjacent faces differ. If all search attempts fail, the program stops growth, restores the last valid map and displays an attention dialog. An exhausted search is not evidence that the map is uncolorable.</p>
+    <p>Download the diagnostic JSON from the dialog or the <b>File</b> panel. It records the previous and failed maps, the attempted operation, initial colors and the random seed for each attempt, so the case can be investigated. The most recent diagnostic is kept in your browser when local storage is available; nothing is uploaded.</p>
+  </details>
+
+  <details class="help-section" id="helpControls">
+    <summary>Controls and keyboard shortcuts</summary>
   <table>
     <tr><td>Drag</td><td>From one edge to another edge of the same cell, to bridge them. Clicking one and then the other works too.</td></tr>
     <tr><td>Click a cell</td><td>See its sides, halve it, or turn the map so that it is outside.</td></tr>
@@ -312,7 +361,8 @@
     <tr><td><kbd>F</kbd> <kbd>L</kbd> <kbd>P</kbd></td><td>Fit in view, edge numbers, panel</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Let go of the first edge</td></tr>
   </table>
-  <button class="btn main" id="closeAbout">Start building</button>
+  </details>
+  <div class="help-actions"><button class="btn main" id="closeAbout">Start building</button></div>
 </dialog>
 
 <dialog id="colorWarning" role="alertdialog" aria-labelledby="colorWarningTitle" aria-describedby="colorWarningMessage colorWarningNote">
