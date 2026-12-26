@@ -146,3 +146,64 @@ test('the switch for transparent cells goes with the colored edges, and a color 
   assert.match(html, /\$\('glass'\)\.parentElement\.hidden = !ui\.tait/);
   assert.match(html, /\$\('fillMode'\)\.addEventListener\('click', .*ui\.glass = false; showTait\(\)/);
 });
+
+test('color attempts are reproducible and validate every live face and edge', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { drawSeed, colorAttempt, validColors } = new Function(`${source}; return { drawSeed, colorAttempt, validColors };`)();
+  const map = drawSeed();
+  map.F.forEach((f, i) => map.color[f] = i);
+  assert.ok(validColors(map));
+  for (const bad of [-1, 4, NaN, 0.5, 1]) {
+    const copy = map.clone(); copy.color[0] = bad;
+    assert.equal(validColors(copy), false, String(bad));
+  }
+  const [a, b] = map.darts(map.F[0]);
+  const r = map.bridge(a, .5, b, .5);
+  const first = map.clone(), second = map.clone();
+  const x = colorAttempt(first, r.face, 987), y = colorAttempt(second, r.face, 987);
+  assert.ok(x.ok && y.ok);
+  assert.ok(validColors(first) && validColors(second));
+  assert.deepEqual(first.color, second.color);
+  assert.deepEqual(x, y);
+});
+
+test('exhausted coloring records the input colors and exact failed map without mutating the diagnostic snapshot', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { drawSeed, colorAttempt, diagnosticMap, validColors, fail } = new Function(`${source}; return {
+    drawSeed, colorAttempt, diagnosticMap, validColors,
+    fail: () => { colorCell = (m, f) => { m.color[f] = -1; return null; }; colorAll = m => { m.F.forEach(f => m.color[f] = -1); return null; }; }
+  };`)();
+  const map = drawSeed(); map.F.forEach((f, i) => map.color[f] = i);
+  const before = diagnosticMap(map);
+  const [a, b] = map.darts(map.F[0]), r = map.bridge(a, .5, b, .5);
+  const initialColors = map.color.slice();
+  fail();
+  const result = colorAttempt(map, r.face, 123);
+  assert.equal(result.ok, false);
+  assert.equal(result.seed, 123);
+  assert.deepEqual(result.initialColors, initialColors);
+  assert.equal(validColors(map), false);
+  const failed = diagnosticMap(map);
+  assert.equal(failed.color[r.face], -1);
+  assert.equal(failed.fd.length, before.fd.length + 1);
+  map.color[0] = 3;
+  assert.equal(failed.color[0], -1, 'diagnostic stays independent of the working map');
+  assert.equal(before.color[0], 0);
+});
+
+test('a failed bridge is rejected before rendering or committing the new map', () => {
+  const [source] = html.match(/function build\(dA, sA, dB, sB, quiet\) \{[\s\S]*?\n\}/);
+  const attempt = { ok: false, initialColors: [0, 1, 2, -1], seed: 10 };
+  const failed = { edge: 5, face: 3, parent: 0, sizes: [3, 3] };
+  const map = { F: [0, 1, 2], face: [0, 1, 0], sides: [2, 2, 2], bridge: () => failed };
+  let diagnostic;
+  const unexpected = () => { throw new Error('an invalid coloring was rendered or committed'); };
+  const build = new Function('m', 'paintNew', 'rejectColoring', 'reload', 'commit', 'say', `
+    const ROOM = 1200, SMALL = 300; let morph = null; const keep = () => {};
+    ${source}; return build;
+  `)(map, () => attempt, (m, attempts, operation) => { diagnostic = { m, attempts, operation }; }, unexpected, unexpected, unexpected);
+  assert.equal(build(0, .5, 2, .5, false), null);
+  assert.equal(diagnostic.m, map);
+  assert.deepEqual(diagnostic.attempts, [attempt]);
+  assert.deepEqual(diagnostic.operation, { kind: 'bridge', dA: 0, sA: .5, dB: 2, sB: .5, edge: 5, face: 3, parent: 0 });
+});
