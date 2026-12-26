@@ -105,12 +105,14 @@ function painter(look = {}) {
   return new Function('PlaneMap', `
     const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
-    class Path2D { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } }
+    class Path2D { moveTo() { this.moves = (this.moves || 0) + 1; } lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } }
     ${cells}
     ${drawing}
     return (map, options) => {
-      const seen = { cells: 0, halo: false, edges: [] }, noted = {
-        fill(p) { if (p && p.cell) seen.cells++; }, fillRect() { seen.halo = true; }, stroke() { seen.edges.push(this.strokeStyle); },
+      const seen = { cells: 0, halo: false, edges: [], neutralFaces: [], neutralEdges: [] }, noted = {
+        fill(p) { if (p && p.cell) { seen.cells++; if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
+        fillRect() { seen.halo = true; },
+        stroke(p) { seen.edges.push(this.strokeStyle); if (this.strokeStyle === '#e6e6e6') seen.neutralEdges.push({ count: p.moves || 0, alpha: this.globalAlpha }); },
         createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
       };
       paint(noted, map, { x: 0, y: 0, k: 90 }, { all: true, ...options });
@@ -241,4 +243,28 @@ test('counts scale to a 2,000-vertex, 1,002-face map with hundreds of Kempe loop
   assert.ok(validColors(map));
   assert.deepEqual([[1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'edges', ...p)), [2, 500, 500]);
   assert.deepEqual([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'cells', ...p)), [1, 1, 2, 1, 500, 500]);
+});
+
+test('Kempe exclusions paint opaque achromatic faces and edges without changing numeric colors', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, validColors, edgeColor } = new Function(
+    `${source}; return { PlaneMap, prism, validColors, edgeColor };`
+  )();
+  const map = PlaneMap.fromFaces(prism(4));
+  map.color = [0, 0, 1, 2, 1, 2];
+  map.V.forEach((v, i) => { map.x[v] = Math.cos(i); map.y[v] = Math.sin(i); });
+  map.line = (d) => [map.x[map.org[d]], map.y[map.org[d]], map.x[map.org[d ^ 1]], map.y[map.org[d ^ 1]]];
+  assert.ok(validColors(map));
+  const saved = map.color.slice();
+  const neutralFace = f => ![1, 2].includes(map.color[f]);
+  const excludedFaces = map.F.filter(f => f !== map.outer && neutralFace(f)).length;
+  const neutralEdge = e => edgeColor(map, e) === 3;
+  const draw = painter();
+  const cells = draw(map, { neutralFace });
+  assert.equal(cells.neutralFaces.length, excludedFaces);
+  assert.ok(cells.neutralFaces.every(alpha => alpha === 1));
+  assert.deepEqual(draw(map, { tait: true, neutralEdge }).neutralEdges, [{ count: 4, alpha: 1 }]);
+  assert.deepEqual(draw(map, { tait: true }).neutralEdges, []);
+  assert.deepEqual(draw(map, {}).neutralFaces, []);
+  assert.deepEqual(map.color, saved);
 });
