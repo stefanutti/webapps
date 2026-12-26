@@ -326,7 +326,7 @@
       <div class="slide"><label for="wall">Edge width</label><output></output><input type="range" id="wall" data-look="wall" min=".5" max="3" step=".1" autocomplete="off"></div>
       <div class="slide"><label for="dot">Vertex size</label><output></output><input type="range" id="dot" data-look="dot" min=".5" max="3" step=".1" autocomplete="off"></div>
       <div class="slide"><label for="text">Label size</label><output></output><input type="range" id="text" data-look="text" min=".7" max="2" step=".1" autocomplete="off"></div></section>
-    <section><h2>Foam</h2><p>Edges pull like soap films and cells push back like bubbles. That is what draws the map.</p>
+    <section><h2>Foam</h2><p>Edges pull like soap films and cells push back like bubbles. After a change, the foam settles briefly and comes to rest in about 4–5 seconds.</p>
       <label class="between">Let it settle<input type="checkbox" class="sw" data-look="settle" autocomplete="off"></label>
       <div class="slide"><label for="pressure">Pressure in the cells</label><output></output><input type="range" id="pressure" data-look="pressure" min="1" max="12" step=".5" autocomplete="off"></div>
       <div class="slide"><label for="bySides">Cells with more sides are bigger</label><output></output><input type="range" id="bySides" data-look="bySides" min="0" max="1.6" step=".1" autocomplete="off"></div>
@@ -1008,10 +1008,23 @@ function* drawing(target, tries = 4) {   // the same in small steps, for those w
    Edges are films under tension, cells are bubbles that want a certain area. A cubic plane map is exactly the
    shape of a flat soap foam, so letting it settle draws it.
    ===================================================================== */
-const SWAY = { pull: 105, drag: 3.6 };      // a swing takes about 0.6 seconds, and each one is about a third as wide as the one before
+const SWAY = { pull: 105, drag: 14 };       // damp the visible springs rapidly, with only a small overshoot
+const SETTLE_FULL = 1900, SETTLE_LIMIT = 4500; // milliseconds, independent of frame rate or map size
 class Foam {
-  constructor() { this.opt = { tension: 1, pressure: 5, bySides: 1 }; this.heat = 1; this.cap = 1; this.age = 0; this.pins = new Map(); }
-  stir(age = 0) { this.age = Math.min(this.age, age); this.heat = 1; }
+  constructor() { this.opt = { tension: 1, pressure: 5, bySides: 1 }; this.heat = 1; this.cap = 1; this.age = 0; this.pins = new Map(); this.restartSettle(); }
+  restartSettle(now = performance.now()) { this.settleStarted = now; this.motion = 1; this.resting = false; }
+  stir(age = 0) { this.age = Math.min(this.age, age); this.heat = 1; this.restartSettle(); }
+  settleScale(now, ongoing = false) {
+    if (ongoing) return 1;
+    if (this.resting) return 0;
+    const t = clamp((now - this.settleStarted - SETTLE_FULL) / (SETTLE_LIMIT - SETTLE_FULL), 0, 1);
+    return 1 - t * t * (3 - 2 * t);
+  }
+  freeze() {                            // keep the last *displayed* crossing-checked geometry; no snap to a hidden target
+    if (this.resting) return false;
+    this.pull(); this.sway = null; this.VX.fill(0); this.VY.fill(0);
+    this.motion = 0; this.heat = 0; this.resting = true; return true;
+  }
   load(m, keep) {
     const old = keep && this.vel, sway = keep && this.sway && { ...this.sway, X0: this.X, Y0: this.Y, vi: this.vi, ei: this.ei, rows: new Map(this.m.E.map((e, i) => [e, this.rows[i]])) };
     this.m = m; const idx = this.vi = []; let n = 0;
@@ -1033,7 +1046,7 @@ class Foam {
         return k ? this.ei[e] + (d & 1 ? k - 1 : 0) : idx[m.org[d ^ 1]];
       })
     }));
-    this.pins.clear(); if (!old) { this.heat = 1; this.age = 0; this.cap = 1; }
+    this.pins.clear(); if (!old) { this.heat = 1; this.age = 0; this.cap = 1; this.restartSettle(); }
     return this;
   }
   pull() { const m = this.m; for (const v of m.V) { this.X[this.vi[v]] = m.x[v]; this.Y[this.vi[v]] = m.y[v]; } for (const e of m.E) { const s = this.ei[e], p = m.pts[e]; for (let i = 0; i < p.length; i += 2) { this.X[s + i / 2] = p[i]; this.Y[s + i / 2] = p[i + 1]; } } }
@@ -1106,8 +1119,8 @@ class Foam {
     }
     W.fill(1e9);
     for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k, d = Math.hypot(X[j] - X[i], Y[j] - Y[i]); if (d < W[i]) W[i] = d; if (d < W[j]) W[j] = d; i = j; } }
-    const cool = 1 / (1 + Math.max(0, this.age++ - 200) ** 2 / 9e4); let heat = 0, cx = 0, cy = 0;
-    for (let i = 0; i < nv; i++) { cx += X[i]; cy += Y[i]; } cx *= .02 / nv; cy *= .02 / nv;
+    const cool = this.motion / (1 + Math.max(0, this.age++ - 200) ** 2 / 9e4); let heat = 0, cx = 0, cy = 0;
+    for (let i = 0; i < nv; i++) { cx += X[i]; cy += Y[i]; } cx *= .02 * this.motion / nv; cy *= .02 * this.motion / nv;
     if (this.pins.size) cx = cy = 0;
     for (let i = 0; i < n; i++) {
       const s = Math.hypot(VX[i], VY[i]) * dt, cap = .3 * W[i] * this.cap * cool;
@@ -1490,6 +1503,7 @@ function goTo(i, quiet) {
   if (!quiet) say(i ? hist[i].label : 'The start of this map.');
 }
 let factsTimer = 0, saveTimer = 0, lastFactsRefresh = -Infinity;
+let settleWake = 0, settleWakeStart = -Infinity;
 const FACTS_INTERVAL = 1000;
 function cancelFactsRefresh() { clearTimeout(factsTimer); factsTimer = 0; }
 function scheduleFactsRefresh() {
@@ -1509,6 +1523,7 @@ function changed() {
   $('where').textContent = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
   scheduleFactsRefresh();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!builder) store.set('map', exportMap()); }, 900);
+  armSettleFinish();
 }
 let sayTimer = 0;
 function say(text, hold = 5200) { $('say').textContent = text; $('say').classList.remove('quiet'); clearTimeout(sayTimer); sayTimer = setTimeout(hint, hold); }
@@ -1534,6 +1549,25 @@ function reload(loose) {                 // hand the map to the foam after its w
 }
 function loosen() { if (look.settle && !still.matches) foam.loosen(); }      // from here on it settles with a swing
 function steady() { if (foam.sway) { foam.sway = null; foam.pull(); } }      // a hand takes hold of what is on screen
+function armSettleFinish() {
+  clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
+  if (!m || growing || builder || morph || !look.settle || foam.resting || drag?.kind === 'handle') return;
+  const stamp = settleWakeStart = foam.settleStarted;
+  // A backgrounded tab may stop receiving animation frames. Its deadline is
+  // still measured in real time; no simulation iterations are performed here.
+  settleWake = setTimeout(() => {
+    settleWake = 0;
+    if (foam.settleStarted === stamp && !growing && !builder && !morph && look.settle && drag?.kind !== 'handle') finishSettling();
+  }, Math.max(0, stamp + SETTLE_LIMIT - performance.now()));
+}
+function finishSettling() {
+  if (!m || builder || morph || !foam.freeze()) return;
+  clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
+  stuck = 0; dirty = true;
+  // Save the final, visible positions instead of the earlier in-progress debounce snapshot.
+  if (cur >= 0 && hist[cur]) hist[cur].snap = pack(m);
+  clearTimeout(saveTimer); store.set('map', exportMap());
+}
 function redraw() {                      // draw the whole map again from its recipe and glide there
   const r = redrawn(m); if (!r) return false;
   startMorph(r); return true;
@@ -1651,7 +1685,7 @@ function setGrowing(on) {
   g.setAttribute('aria-pressed', on); g.title = on ? 'Stop automatic growth (G)' : 'Grow by itself (G)';
   g.querySelector('span').textContent = on ? 'Stop' : 'Grow'; g.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-grow');
   $('growBtn').textContent = on ? 'Stop growth' : 'Grow'; $('stopGrow').hidden = !on;
-  growAt = 0; if (on) { resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); } else if (was) changed();
+  growAt = 0; if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); } else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
 }
 const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
 function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay').innerHTML = `<svg class="i"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; $('replay').setAttribute('aria-label', on ? 'Pause the replay' : 'Replay the steps'); }
@@ -1889,12 +1923,23 @@ function frame(now) {
   if (morph) stepMorph(now);
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
   else if (look.settle && now - turnedAt > 300 || builder) {      // a map being turned is about to be replaced: settling it would only slow the turning
-    if (foam.heat > .004) {
-      const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(foam.n > 7000 ? 2 : 4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
-      if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
-      stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; if (m.F.length <= SMALL) redraw(); }
+    const ongoing = growing || !!builder;
+    if (!ongoing && !foam.resting && settleWakeStart !== foam.settleStarted) armSettleFinish();
+    foam.motion = foam.settleScale(now, ongoing);
+    if (!ongoing && (foam.motion <= 0 || foam.heat <= .004 && !foam.sway)) finishSettling();
+    else {
+      if (foam.heat > .004) {
+        const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(foam.n > 7000 ? 2 : 4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
+        if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
+        // A stalled automatic build may need a new drawing. Do not restart an
+        // otherwise valid stationary map's settling clock just to chase equilibrium.
+        stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; if (growing && m.F.length <= SMALL) redraw(); }
+      }
+      if (foam.sway) { foam.swing(clamp((now - lastFrame) / 1000, .001, .05)); dirty = true; }
+      // A slow frame can overrun the deadline; stop at the crossing-checked shape
+      // actually displayed after this frame, without jumping or recomputing it.
+      if (!ongoing && foam.settleScale(performance.now()) <= 0) finishSettling();
     }
-    if (foam.sway) { foam.swing(clamp((now - lastFrame) / 1000, .001, .05)); dirty = true; }
   }
   if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); if (!$("colorWarning").open) say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
@@ -2197,7 +2242,7 @@ function syncLook() {
   for (const i of document.querySelectorAll('[data-look]')) { const k = i.dataset.look; if (i.type === 'checkbox') i.checked = look[k]; else { i.value = look[k]; i.previousElementSibling.textContent = SHOWN[k](look[k]); } }
   Object.assign(foam.opt, { pressure: look.pressure, bySides: look.bySides }); document.body.dataset.theme = ui.theme; radio($('theme'), ui.theme); saveLook(); dirty = true; drawTicks();
 }
-for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') { if (look.settle) loosen(); else steady(); hint(); } });
+for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') { if (look.settle) loosen(); else finishSettling(); hint(); } if (['settle', 'pressure', 'bySides'].includes(k)) armSettleFinish(); });
 const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
 $('fillMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fill = b.dataset.v; ui.glass = false; showTait(); legend(); } });
@@ -2205,7 +2250,7 @@ $('clearKempe').addEventListener('click', () => { resetLoopFocus(); ui.pair = ui
 $('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { resetLoopFocus(); ui.kempe = b.dataset.v; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; } });
 $('focusLoop').addEventListener('click', toggleLoopFocus); $('loopChoice').addEventListener('change', e => chooseLoop(+e.target.value));
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
-press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLook(); });
+press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLook(); armSettleFinish(); });
 press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('fit', () => { view.fit = true; dirty = true; }); press('help', () => $('about').showModal()); press('closeAbout', () => $('about').close()); press('wide', () => togglePanel()); press('sheet', () => togglePanel(false));
 press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
 $('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
