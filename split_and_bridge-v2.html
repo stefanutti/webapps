@@ -1025,6 +1025,14 @@ class Foam {
     this.fi = []; m.F.forEach((f, i) => this.fi[f] = i);
     this.P = new Float64Array(m.F.length); this.A = new Float64Array(m.F.length);
     this.rows = m.E.map(e => ({ a: idx[m.org[2 * e]], b: idx[m.org[2 * e + 1]], s: this.ei[e], k: m.pts[e].length / 2, l: this.fi[m.face[2 * e]], r: this.fi[m.face[2 * e + 1]], T: 0 }));
+    // Only the three tangent directions at vertices on the outside boundary.
+    // Interior junctions keep their existing physical model.
+    this.rimJunctions = [...new Set(m.darts(m.outer).map(d => m.org[d]))].map(v => ({
+      center: idx[v], rays: m.around(v).map(d => {
+        const e = d >> 1, k = m.pts[e].length / 2;
+        return k ? this.ei[e] + (d & 1 ? k - 1 : 0) : idx[m.org[d ^ 1]];
+      })
+    }));
     this.pins.clear(); if (!old) { this.heat = 1; this.age = 0; this.cap = 1; }
     return this;
   }
@@ -1082,6 +1090,7 @@ class Foam {
       }
     }
     this.contacts();
+    this.openRimAngles();
     // Springs this short are stiff, so take the step implicitly: solve (1 + dt²K) v = v + dt F with a few
     // Jacobi sweeps. A vertex then carries its edges along instead of running over them.
     const { GX, GY, W, BX, BY } = this, nv = m.V.length, h = dt * dt;
@@ -1147,6 +1156,23 @@ class Foam {
       }
     }
     return !!list && list.length > 0;
+  }
+  openRimAngles() {                      // gently open nearly tangent films at the outer boundary
+    if (this.m.F.length < 300) return;     // keep the established geometry of small maps
+    const { X, Y, FX, FY, opt } = this, min = 75 * Math.PI / 180;
+    for (const { center: i, rays } of this.rimJunctions) {
+      if (rays.length !== 3) continue;
+      const unit = rays.map(j => { const x = X[j] - X[i], y = Y[j] - Y[i], d = Math.hypot(x, y); return d > 1e-8 ? [x / d, y / d] : null; });
+      for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) {
+        const u = unit[a], v = unit[b]; if (!u || !v) continue;
+        const cross = u[0] * v[1] - u[1] * v[0], dot = u[0] * v[0] + u[1] * v[1], angle = Math.atan2(Math.abs(cross), dot);
+        if (angle >= min || Math.abs(cross) < 1e-9) continue;
+        const f = Math.sign(cross) * Math.min(22, 22 * (min - angle)) * opt.tension;
+        const ax = f * u[1], ay = -f * u[0], bx = -f * v[1], by = f * v[0];
+        FX[rays[a]] += ax; FY[rays[a]] += ay; FX[rays[b]] += bx; FY[rays[b]] += by;
+        FX[i] -= ax + bx; FY[i] -= ay + by;
+      }
+    }
   }
   contacts() {                           // films of the same bubble must not pass through each other
     const { X, Y, FX, FY, CX, CY, n, rows, head, link, own, pos, slots } = this, R = .46, k = 9, nv = this.m.V.length;
