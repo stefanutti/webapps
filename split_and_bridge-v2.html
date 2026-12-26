@@ -147,6 +147,9 @@
   #drop{position:absolute;inset:12px;border:2px dashed var(--ink);border-radius:18px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--bg) 82%,transparent);pointer-events:none}
   dialog{margin:auto;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:16px;padding:22px 24px 24px;overflow-y:auto}
   dialog::backdrop{background:rgba(8,7,12,.55)}
+  #colorWarning .warning-mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid currentColor;font-size:21px;font-weight:600;margin-bottom:12px}
+  #colorWarning .warning-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+  #colorWarning .warning-actions button{white-space:normal}
   dialog h2{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
   dialog p{color:var(--ink-2);margin-bottom:12px;text-wrap:pretty} dialog p b{color:var(--ink);font-weight:600}
   dialog table{width:100%;border-collapse:collapse;margin:2px 0 18px} dialog td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top} dialog td:first-child{width:104px}
@@ -290,6 +293,7 @@
       <div class="row"><button class="btn" id="json">Save JSON</button><button class="btn" id="cells">Save cell list</button><button class="btn" id="dotfile">Save DOT</button></div>
       <div class="row" style="margin-top:8px"><button class="btn main" id="open">Open a map</button><input type="file" id="file" accept=".json,.jsonl,.txt" hidden></div>
       <p class="note">You can also drop a file on the map. JSON and cell lists can be opened.</p></section>
+    <section id="colorFailureFile" hidden><h2>Coloring diagnostic</h2><p>The most recent failed search, including the previous map and the attempted coloring.</p><button class="btn" id="downloadLastColorFailure">Download diagnostic JSON</button></section>
   </div>
 </aside>
 
@@ -309,6 +313,14 @@
     <tr><td><kbd>Esc</kbd></td><td>Let go of the first edge</td></tr>
   </table>
   <button class="btn main" id="closeAbout">Start building</button>
+</dialog>
+
+<dialog id="colorWarning" role="alertdialog" aria-labelledby="colorWarningTitle" aria-describedby="colorWarningMessage colorWarningNote">
+  <span class="warning-mark" aria-hidden="true">!</span>
+  <h2 id="colorWarningTitle">Attention: coloring not completed</h2>
+  <p id="colorWarningMessage">The coloring search exhausted its attempts. The last valid map has been restored.</p>
+  <p id="colorWarningNote">This is a limit of the algorithm, not a counterexample to the four color theorem. No incomplete coloring has been saved as your working map. Download the diagnostic JSON to investigate the failed attempt.</p>
+  <div class="warning-actions"><button class="btn" id="downloadColorFailure">Download diagnostic JSON</button><button class="btn main" id="closeColorWarning" autofocus>Continue</button></div>
 </dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1109,7 +1121,24 @@ function colorAll(m, random = Math.random) {   // peel cells with the fewest nei
   let switches = 0; for (const f of order.reverse()) { const r = colorCell(m, f, random); if (!r) return null; switches += r.switches; }
   return { switches };
 }
-const validColors = m => m.E.every(e => m.color[m.face[2 * e]] >= 0 && edgeColor(m, e) > 0);
+const validColors = m => m.F.every(f => Number.isInteger(m.color[f]) && m.color[f] >= 0 && m.color[f] < 4)
+  && m.E.every(e => edgeColor(m, e) > 0);
+/* Keep the random stream reproducible for a failed operation without changing the coloring heuristics. */
+function colorAttempt(m, f = null, seed = Math.floor(Math.random() * 4294967296)) {
+  const initialColors = m.color.slice(); let state = seed >>> 0;
+  const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
+  let log = f === null ? null : colorCell(m, f, random);
+  if (!log || !validColors(m)) log = colorAll(m, random);
+  return { ok: !!log && validColors(m), log, seed: seed >>> 0, face: f, initialColors };
+}
+/* Preserve IDs as shown in the app, including the darts used by a recorded operation. */
+function diagnosticMap(m) {
+  if (!m) return null;
+  const out = { outer: m.outer, steps: m.steps };
+  for (const k of ['org', 'next', 'prev', 'face', 'vd', 'fd', 'color', 'born', 'x', 'y']) out[k] = m[k].slice();
+  out.pts = m.pts.map(p => p && p.slice());
+  return out;
+}
 function edgeCycle(m, e, other) {        // the closed walk through edge e that alternates its color with `other`
   const mine = edgeColor(m, e), out = []; let d = 2 * e, want = other;
   do { out.push(d >> 1); d = m.around(m.org[d ^ 1]).find(q => edgeColor(m, q >> 1) === want); want = want === mine ? other : mine; } while (d >> 1 !== e && out.length < 1e5);
@@ -1353,10 +1382,38 @@ function stepMorph(now) {
   m.outer = to.outer; dirty = true;
   if (t >= 1) keep();
 }
+let colorFailure = store.get('colorFailure');
+if (colorFailure?.type !== 'coloring-search-exhausted') colorFailure = null;
+$('colorFailureFile').hidden = !colorFailure;
+function rejectColoring(failed, attempts, operation) {
+  const snapshot = hist[cur]?.snap, previous = snapshot ? unpack(snapshot) : null;
+  // Save the failed topology and both color states before restoring the valid history entry.
+  colorFailure = { app: 'split-and-bridge', version: 2, type: 'coloring-search-exhausted',
+    timestamp: new Date().toISOString(), operation, attempts,
+    previousMap: diagnosticMap(previous), failedMap: diagnosticMap(failed),
+    random: 'LCG 1664525,1013904223 mod 2^32; seed per attempt' };
+  store.set('colorFailure', colorFailure); $('colorFailureFile').hidden = false;
+  const restored = previous && validColors(previous);
+  builder = morph = null; flash = null; rgb = []; letGo(); drag = null;
+  m = restored ? previous : drawSeed();
+  if (!restored) { m.F.forEach((f, i) => m.color[f] = i); hist = []; cur = -1; before = after = null; view.fit = true; commit('start', 'The double bubble'); }
+  setGrowing(false); setReplay(false); foam.load(m); foam.remesh(true); foam.age = 120; changed();
+  $('colorWarningMessage').textContent = restored
+    ? 'The coloring search exhausted its attempts. Growth has stopped and the last valid map has been restored.'
+    : 'The coloring search exhausted its attempts. A valid starting map has been restored.';
+  say('Coloring search exhausted; the last valid map is safe.', 9000);
+  if (!$('colorWarning').open) $('colorWarning').showModal();
+}
+$('closeColorWarning').addEventListener('click', () => $('colorWarning').close());
+function downloadColorFailure() {
+  if (colorFailure) save(text(JSON.stringify(colorFailure, null, 2), 'application/json'), 'split-and-bridge-coloring-failure.json');
+}
+$('downloadColorFailure').addEventListener('click', downloadColorFailure);
+$('downloadLastColorFailure').addEventListener('click', downloadColorFailure);
 function paintNew(r) {                   // give the new cell a color and say what that took
   const was = rgb[r.parent]; rgb[r.face] = was ? was.slice() : undefined;
-  const log = colorCell(m, r.face) || colorAll(m); flash = { e: r.edge, t: performance.now() };
-  return log;
+  const attempt = colorAttempt(m, r.face); flash = { e: r.edge, t: performance.now() };
+  return attempt;
 }
 function kempeNote(log) {
   if (!log || !log.switches) return '';
@@ -1369,15 +1426,21 @@ function build(dA, sA, dB, sB, quiet) {
   if (m.F.length >= ROOM) { say(`${ROOM} cells is as far as this page goes.`); return null; }
   if (m.F.length > SMALL && !fits([dA, sA, dB, sB])) { say('There is no room to draw this wall. Try two other edges.'); return null; }
   keep(); morph = null;
-  const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), log = paintNew(r), [p, q] = r.sizes;
+  const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), attempt = paintNew(r), [p, q] = r.sizes;
+  if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'bridge', dA, sA, dB, sB, edge: r.edge, face: r.face, parent: r.parent }); return null; }
+  const log = attempt.log;
   reload(!growing); commit('bridge', same ? `Doubled edge ${dA >> 1}` : `Bridged edges ${dA >> 1} and ${dB >> 1}`);
   if (!quiet) say((same ? `Edge ${dA >> 1} is now double, with a two-sided cell inside.` : `The ${old}-sided cell is now ${p} and ${q}.`) + kempeNote(log));
   return r;
 }
 function removeEdge(e) {
   const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
-  keep(); morph = null; const r = m.remove(e), nb = m.neighbors(r.kept); let log = null;
-  if (nb.some(g => m.color[g] === m.color[r.kept])) log = colorCell(m, r.kept) || colorAll(m);
+  keep(); morph = null; const r = m.remove(e); let log = null;
+  if (!validColors(m)) {
+    const attempt = colorAttempt(m, r.kept);
+    if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'remove', edge: e, face: r.kept }); return false; }
+    log = attempt.log;
+  }
   reload(true); commit('remove', `Removed edge ${e}`); say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
   return true;
 }
@@ -1425,7 +1488,9 @@ function openMap(target, name, colors) {
 function stepBuilder(now) {
   const t0 = performance.now(), { recipe } = builder;
   while (!recipe.done && now >= builder.at && performance.now() - t0 < 14) {
-    keep(); const r = recipe.next(m); paintNew(r); foam.load(m); foam.remesh(true); builder.at += builder.wait;
+    keep(); const r = recipe.next(m), attempt = paintNew(r);
+    if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'rebuild', name: builder.name, step: recipe.i, recipeStep: recipe.steps[recipe.i - 1], edge: r.edge, face: r.face, parent: r.parent }); return; }
+    foam.load(m); foam.remesh(true); builder.at += builder.wait;
     if (foam.tangled()) { const q = redrawn(m); if (q) { m = q; foam.load(m); } }
     commit('bridge', 'Wall ' + (cur + 1)); for (let i = 0; i < 3; i++) foam.advance(4); foam.push();
   }
@@ -1433,7 +1498,14 @@ function stepBuilder(now) {
 }
 function finishBuilder() {
   const { recipe, target, colors, name, note } = builder; builder = null; foam.stir();
-  if (colors) { for (let d = 0; d < recipe.to.length; d++) if (recipe.to[d] !== undefined && target.org[d] >= 0) m.color[m.face[recipe.to[d]]] = colors[target.face[d]]; if (!validColors(m)) colorAll(m); }
+  if (colors) {
+    keep();
+    for (let d = 0; d < recipe.to.length; d++) if (recipe.to[d] !== undefined && target.org[d] >= 0) m.color[m.face[recipe.to[d]]] = colors[target.face[d]];
+    if (!validColors(m)) {
+      const attempt = colorAttempt(m);
+      if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'restore-imported-colors', name }); return; }
+    }
+  }
   keep(); changed(); say(note || (recipe.steps.length ? `${name}: ${m.V.length} vertices, ${m.F.length} cells.` : 'Two vertices, three edges, three cells: where every map begins.'), note ? 9000 : undefined);
 }
 function turnOut(f) {                    // the same map on the sphere, seen from inside another cell
@@ -1581,7 +1653,7 @@ function frame(now) {
     }
     if (foam.sway) { foam.swing(clamp((now - lastFrame) / 1000, .001, .05)); dirty = true; }
   }
-  if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
+  if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); if (!$("colorWarning").open) say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
   for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches ? 1 : .16); } if (d > 0) dirty = true; }
   if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
@@ -1695,7 +1767,7 @@ function moveHandle() {
   foam.push();
 }
 addEventListener('keydown', e => {
-  if (e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea') || $('about').open) return;
+  if (e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea') || $('about').open || $('colorWarning').open) return;
   const k = e.key.toLowerCase(), cmd = e.metaKey || e.ctrlKey;
   if (cmd && k === 'z') { e.preventDefault(); goTo(cur + (e.shiftKey ? 1 : -1)); return; } if (cmd && k === 'y') { e.preventDefault(); goTo(cur + 1); return; } if (cmd || e.altKey) return;
   const tool = { b: 'bridge', v: 'move', x: 'remove', k: 'kempe' }[k]; if (tool) { setTool(tool); return; }
@@ -1758,7 +1830,7 @@ const MAPS = [
 ];
 function fillShapes() {
   $('shapes').replaceChildren(...MAPS.map(([name, make]) => { const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = name; b.append(c, s); b.onclick = () => { openMap(make(), name); if (compact()) togglePanel(false); }; return b; }));
-  let i = 0; const next = () => { if (i >= MAPS.length) return; const map = drawFresh(MAPS[i][1]()).map; let s = 7; colorAll(map, () => (s = s * 16807 % 2147483647) / 2147483647); MAPS[i][2] = map; thumb(i++); setTimeout(next, 30); }; setTimeout(next, 200);
+  let i = 0; const next = () => { if (i >= MAPS.length) return; const map = drawFresh(MAPS[i][1]()).map; let s = 7; if (colorAll(map, () => (s = s * 16807 % 2147483647) / 2147483647) && validColors(map)) { MAPS[i][2] = map; thumb(i); } i++; setTimeout(next, 30); }; setTimeout(next, 200);
 }
 function thumb(i) { const map = MAPS[i][2]; if (!map) return; const c = $('shapes').children[i].firstChild, d = Math.min(2, devicePixelRatio || 1); c.width = c.height = 66 * d; const x = c.getContext('2d'); x.scale(d, d); const mode = ui.fill, dots = look.dots; ui.fill = 'four'; look.dots = false; paint(x, map, fitView(map, 66, 66, { l: 3, r: 3, t: 3, b: 3 }), { bare: true, all: true, halo: false, unit: .9 }); ui.fill = mode; look.dots = dots; }
 
@@ -1769,7 +1841,20 @@ function legend() {
     n.forEach((v, c) => { const r = document.createElement('div'); r.className = 'ink'; r.innerHTML = `<input type="color" value="${paletteHex(c)}" aria-label="Change ${colorName(c)}"><i style="width:${Math.max(4, 100 * v / top)}%;background:${paletteHex(c)}"></i><span>${plural(v, 'cell')}</span>`; r.firstChild.oninput = e => { ui.custom = (ui.custom || PALETTES[ui.palette].hex).slice(); ui.custom[c] = e.target.value; saveLook(); r.children[1].style.background = e.target.value; syncKempe(); dirty = true; }; r.firstChild.onchange = legend; box.append(r); });
     const row = document.createElement('div'); row.className = 'row note'; row.innerHTML = `<select aria-label="Palette" style="width:auto">${Object.entries(PALETTES).map(([k, p]) => `<option value="${k}"${!ui.custom && k === ui.palette ? ' selected' : ''}>${p.label}</option>`).join('')}${ui.custom ? '<option value="custom" selected>Your colors</option>' : ''}</select><button class="btn">Find another coloring</button>`;
     row.firstChild.onchange = e => { ui.palette = e.target.value; ui.custom = null; saveLook(); legend(); syncKempe(); hint(); MAPS.forEach((_, i) => thumb(i)); dirty = true; };
-    row.lastChild.onclick = () => { if (builder) return; keep(); const old = m.color.slice(); for (let t = 0; t < 12; t++) { colorAll(m); if (!sameColoring(old, m.color)) break; } const same = sameColoring(old, m.color); commit('kempe', 'Another coloring'); say(same ? 'This map seems to have only one coloring, up to renaming the colors.' : 'A different coloring. No two neighbors match.'); }; box.append(row);
+    row.lastChild.onclick = () => {
+      if (builder) return; setGrowing(false); setReplay(false); keep();
+      const old = m.color.slice(), attempts = []; let found = null;
+      for (let t = 0; t < 12; t++) {
+        const attempt = colorAttempt(m); attempts.push(attempt);
+        if (!attempt.ok) continue;
+        found = m.color.slice();
+        if (!sameColoring(old, found)) break;
+      }
+      if (!found) { rejectColoring(m, attempts, { kind: 'another-coloring' }); return; }
+      m.color = found;
+      const same = sameColoring(old, m.color); commit('kempe', 'Another coloring');
+      say(same ? 'No different coloring was found in 12 attempts.' : 'A different coloring. No two neighbors match.');
+    }; box.append(row);
   } else {
     const p = document.createElement('p'); p.textContent = { sides: 'Pale and warm: fewer than six sides. Gray: six. Blue: more than six.', age: 'From the first cells, dark, to the latest, pale.', none: 'Only the graph.' }[ui.fill]; box.append(p);
   }
@@ -1836,7 +1921,12 @@ function importMap(o) {                  // back from exportMap; `drawn` tells w
 }
 function showMap({ map, drawn, colored }, name) {
   if (!drawn) { openMap(map, name, colored ? map.color.slice() : null); return; }
-  setGrowing(false); setReplay(false); letGo(); shelve(); builder = morph = null; m = map; if (!colored) colorAll(m); rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
+  setGrowing(false); setReplay(false); letGo(); keep();
+  if (!colored || !validColors(map)) {
+    const attempt = colorAttempt(map);
+    if (!attempt.ok) { rejectColoring(map, [attempt], { kind: 'import', name }); return; }
+  }
+  shelve(); builder = morph = null; m = map; rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
 }
 function openText(raw, name) {
   let data; const t = raw.trim();
@@ -1910,6 +2000,7 @@ async function start() {
   syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); fillShapes(); requestAnimationFrame(frame);
   const h = takeHash();
   const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }
+  if ($('colorWarning').open) return;
   if (h) { try { showMap(await fromLink(h[1]), 'Shared map'); return; } catch { note = 'The link is damaged, so its map could not be opened.'; } }
   if (m) { if (note) say(note, 9000); return; }
   openMap(PlaneMap.fromFaces(dual(SHAPES.icosa)), 'Dodecahedron'); builder.note = note;
