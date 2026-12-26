@@ -310,7 +310,7 @@
 
   <div class="pane" id="t-facts" role="tabpanel" hidden>
     <section><h2>Euler’s formula</h2><div id="euler"></div></section>
-    <section><h2>Cells by number of sides</h2><p>Point at a row to find those cells on the map.</p><div id="hist"></div><p class="note" id="twelve"></p></section>
+    <section><h2>Cells by number of sides</h2><p>Point at a row to find those cells on the map. Updates about once a second during growth.</p><div id="hist"></div><p class="note" id="twelve"></p></section>
     <section><h2>What kind of map this is</h2><dl class="facts" id="facts"></dl></section>
   </div>
 
@@ -1459,14 +1459,25 @@ function goTo(i, quiet) {
   keep(); letGo(); morph = null; cur = i; m = unpack(hist[i].snap); foam.load(m); foam.age = 120; changed();
   if (!quiet) say(i ? hist[i].label : 'The start of this map.');
 }
-let factsTimer = 0, saveTimer = 0;
+let factsTimer = 0, saveTimer = 0, lastFactsRefresh = -Infinity;
+const FACTS_INTERVAL = 1000;
+function cancelFactsRefresh() { clearTimeout(factsTimer); factsTimer = 0; }
+function scheduleFactsRefresh() {
+  const live = (builder || growing) && ui.tab === 'facts';
+  // Keep the first pending update during growth. Restarting a debounce for
+  // every new wall starves the Facts panel when walls arrive faster than it.
+  if (live && factsTimer) return;
+  cancelFactsRefresh();
+  const delay = live ? Math.max(0, FACTS_INTERVAL - (performance.now() - lastFactsRefresh)) : builder || growing ? 250 : 30;
+  factsTimer = setTimeout(() => { factsTimer = 0; refreshFacts(); }, delay);
+}
 function changed() {
   hamWalk = null; chainHover = null; resetLoopFocus(); hover = null; mark = null; closeCard(); dirty = true;
   $('counts').textContent = `${m.V.length} vertices, ${m.E.length} edges, ${m.F.length} cells`;
   $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
   const r = $('scrub'); r.max = hist.length - 1; r.value = cur; r.setAttribute('aria-valuetext', cur + ' of ' + (hist.length - 1) + (hist[cur] ? ', ' + hist[cur].label : ''));
   $('where').textContent = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
-  clearTimeout(factsTimer); factsTimer = setTimeout(refreshFacts, builder || growing ? 250 : 30);
+  scheduleFactsRefresh();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!builder) store.set('map', exportMap()); }, 900);
 }
 let sayTimer = 0;
@@ -2055,7 +2066,7 @@ function closeCard() { if (cardFace < 0) return; cardFace = -1; $('card').hidden
 /* =====================================================================
    14. THE PANEL
    ===================================================================== */
-function setTab(t) { ui.tab = t; for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('t-' + b.dataset.tab).hidden = !on; } saveLook(); refreshFacts(); }
+function setTab(t) { ui.tab = t; for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('t-' + b.dataset.tab).hidden = !on; } saveLook(); cancelFactsRefresh(); refreshFacts(); }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
 $('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = [...$('tabs').children], i = (l.findIndex(b => b.dataset.tab === ui.tab) + d + l.length) % l.length; setTab(l[i].dataset.tab); l[i].focus(); });
 function togglePanel(on = document.body.classList.contains('wide')) { document.body.classList.toggle('wide', !on); $('wide').setAttribute('aria-pressed', on); resize(); }
@@ -2101,10 +2112,25 @@ function refocus(box) { const all = () => [...box.querySelectorAll('input,select
 const sameColoring = (a, b) => { const to = {}; return m.F.every(f => (to[a[f]] ??= b[f]) === b[f]); };
 function refreshFacts() {
   if (!m) return; if (ui.tab === 'color') { legend(); showHam(); } else if (ui.ham) showHam(); if (ui.tab !== 'facts') return;
+  lastFactsRefresh = performance.now();
   const { V, E, F } = m, count = new Map(); for (const f of F) count.set(m.sides[f], (count.get(m.sides[f]) || 0) + 1);
   $('euler').innerHTML = `<b>${V.length}</b><span>−</span><b>${E.length}</b><span>+</span><b>${F.length}</b><span>=</span><b>2</b><small>vertices</small><i></i><small>edges</small><i></i><small>cells</small>`;
   const top = Math.max(...count.values()), keys = [...count.keys()].sort((a, b) => a - b);
-  $('hist').replaceChildren(...keys.map(n => { const b = document.createElement('button'), v = count.get(n); b.className = 'bar'; b.setAttribute('aria-label', `${plural(v, 'cell')} with ${n} sides`); b.innerHTML = `<span>${n}</span><span><i style="width:${Math.max(2, 78 * v / top)}%;background:${sidesHex(n)}"></i><em>${v}</em></span>`; const on = () => { mark = n; dirty = true; }, off = () => { mark = null; dirty = true; }; b.onpointerenter = b.onfocus = on; b.onpointerleave = b.onblur = off; return b; }));
+  const histogram = $('hist'), old = new Map([...histogram.children].map(b => [+b.dataset.sides, b]));
+  for (const [n, b] of old) if (!count.has(n)) { if (mark === n) { mark = null; dirty = true; } b.remove(); }
+  for (const [i, n] of keys.entries()) {
+    const v = count.get(n); let b = old.get(n);
+    if (!b) {
+      b = document.createElement('button'); b.className = 'bar'; b.dataset.sides = n;
+      b.innerHTML = `<span>${n}</span><span><i></i><em></em></span>`;
+      const on = () => { mark = n; dirty = true; }, off = () => { mark = null; dirty = true; };
+      b.onpointerenter = b.onfocus = on; b.onpointerleave = b.onblur = off;
+    }
+    b.setAttribute('aria-label', `${plural(v, 'cell')} with ${n} sides`);
+    b.querySelector('i').style.width = `${Math.max(2, 78 * v / top)}%`;
+    b.querySelector('i').style.background = sidesHex(n); b.querySelector('em').textContent = v;
+    if (histogram.children[i] !== b) histogram.insertBefore(b, histogram.children[i] || null);
+  }
   const less = keys.filter(n => n < 6).reduce((s, n) => s + (6 - n) * count.get(n), 0), more = keys.filter(n => n > 6).reduce((s, n) => s + (n - 6) * count.get(n), 0);
   $('twelve').textContent = `Count the sides each cell lacks to reach six, and subtract those it has beyond six: ${less} − ${more} = 12. It is 12 on every map like this, so small cells can never be avoided.`;
   const con = connectivity(m), low = keys[0], even = keys.every(n => n % 2 === 0), list = [];

@@ -294,3 +294,17 @@ test('labels on a 1000-face map no longer switch to unverified polygon centroids
   assert.match(draw, /labelSpot\(labelOutline\(map, f\)\)/);
   assert.match(draw, /if \(px < 7 \* size\) continue/);
 });
+
+test('Facts refresh is throttled, not starved by continuous fast growth; stop flushes the latest map', () => {
+  const code = html.slice(html.indexOf('let factsTimer ='), html.indexOf('function changed()'));
+  let now = 0, id = 0, runs = [], queue = new Map();
+  const tick = t => { while (true) { const next = [...queue].filter(([, job]) => job.at <= t).sort((a,b) => a[1].at-b[1].at)[0]; if (!next) break; now = next[1].at; queue.delete(next[0]); next[1].run(); } now = t; };
+  const make = new Function('performance', 'setTimeout', 'clearTimeout', 'record', `let growing = true, builder = null; const ui = {tab:'facts'}; ${code}
+    function refreshFacts() { lastFactsRefresh = performance.now(); record(lastFactsRefresh); }
+    return { scheduleFactsRefresh, stop(){growing = false; scheduleFactsRefresh()}, tab(t){ui.tab=t;cancelFactsRefresh();refreshFacts()} };`);
+  const app = make({now:()=>now}, (run,delay)=>{const k=++id;queue.set(k,{at:now+delay,run});return k}, k=>queue.delete(k), t=>runs.push(t));
+  app.tab('facts');
+  for(let t=30;t<=3150;t+=30){tick(t);app.scheduleFactsRefresh();}
+  assert.deepEqual(runs,[0,1000,2000,3000], 'three live updates despite frequent new walls');
+  app.stop();tick(3180);assert.equal(runs.at(-1),3180);tick(5000);assert.equal(runs.length,5,'no orphaned timer after stop');
+});
