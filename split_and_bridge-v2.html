@@ -67,9 +67,13 @@
   #say{max-width:min(500px,100%);text-align:center;text-wrap:balance;color:var(--ink);background:color-mix(in srgb,var(--bg) 78%,transparent);padding:4px 12px;border-radius:9px;min-height:27px;pointer-events:none}
   #say.quiet{color:var(--ink-2)}
   #kempe{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
-  .pairs{display:flex;gap:4px}
-  .pair{width:36px;height:28px;border-radius:7px;border:1px solid var(--line);padding:3px;display:flex;gap:2px;transition:border-color .15s}
-  .pair i{flex:1;border-radius:3px}
+  #kempe{max-width:100%}
+  .pairs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-width:0}
+  .pair{min-width:42px;min-height:44px;border-radius:7px;border:1px solid var(--line);padding:3px 4px;display:grid;grid-template-rows:18px auto;gap:2px;transition:border-color .15s}
+  .pair-colors{display:flex;gap:2px;min-width:32px}
+  .pair-colors i{flex:1;border-radius:3px}
+  .pair-count{font-size:12px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:center;white-space:nowrap}
+  .pair[aria-checked="true"] .pair-count{color:var(--ink)}
   .pair:hover{border-color:var(--line-2)}
   .pair[aria-checked="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
   .seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px}
@@ -229,7 +233,7 @@
     <div id="say" role="status" aria-live="polite"></div>
     <div id="kempe" hidden>
       <div class="seg" id="kempeKind" role="radiogroup" aria-label="Chains of"><button role="radio" data-v="cells">Cells</button><button role="radio" data-v="edges">Edges</button></div>
-      <div class="pairs" id="pairs" role="radiogroup" aria-label="Two colors"></div>
+      <div class="pairs" id="pairs" role="radiogroup" aria-label="Two colors and component counts"></div>
     </div>
     <div id="time">
       <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
@@ -339,7 +343,7 @@
       </tbody>
     </table>
     <p>For example, if the faces meeting at a vertex are 0, 1 and 2, their pairwise XORs are 1, 2 and 3. In a correctly face-colored cubic plane map, the three distinct face colors at every vertex always yield three distinct nonzero edge colors.</p>
-    <p>With the <b>Kempe</b> tool, you can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
   <details class="help-section" id="helpColorFailure">
@@ -1199,6 +1203,15 @@ function twoFactor(m, a, b) {            // every vertex has one a and one b edg
   for (const e of m.E) { const c = edgeColor(m, e); if ((c === a || c === b) && !seen.has(e)) { const w = edgeCycle(m, e, c === a ? b : a); w.forEach(q => seen.add(q)); out.push(w); } }
   return out;
 }
+/* The number of connected two-color components, including singleton faces or alternating edge loops. */
+function kempeComponentCount(m, kind, a, b) {
+  if (kind === 'edges') return twoFactor(m, a, b).length;
+  const seen = new Set(); let n = 0;
+  for (const f of m.F) if ((m.color[f] === a || m.color[f] === b) && !seen.has(f)) {
+    n++; for (const g of chain(m, f, a, b)) seen.add(g);
+  }
+  return n;
+}
 function swapCycle(m, walk) {            // switching a closed walk = adding the third color to every cell on one side of it
   const wall = new Set(walk), a = edgeColor(m, walk[0]), b = edgeColor(m, walk[1]), third = a ^ b;
   const flood = s => { const seen = new Set([s]), q = [s]; while (q.length) for (const d of m.darts(q.pop())) { const g = m.face[d ^ 1]; if (!wall.has(d >> 1) && !seen.has(g)) { seen.add(g); q.push(g); } } return seen; };
@@ -1584,7 +1597,8 @@ function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, d
 function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const d of map.darts(map.outer)) { const l = map.line(d); for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); } } return { x0, x1, y0, y1 }; }
 function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = clamp(Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh), 6, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
 const compact = () => innerWidth <= 820 || innerHeight <= 500;      // as in the styles
-const stagePad = () => { const bar = ui.tool === 'kempe' ? 52 : 0; if (innerHeight <= 500 && innerWidth >= 600) return { l: 170, r: 170, t: 14, b: 86 + bar }; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
+let kempeBarHeight = 0;
+const stagePad = () => { const bar = ui.tool === 'kempe' ? Math.max(52, kempeBarHeight + 10) : 0; if (innerHeight <= 500 && innerWidth >= 600) return { l: 170, r: 170, t: 14, b: 86 + bar }; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
 
 function wantedRgb(map, f) {
   if (ui.fill === 'none') return THEMES[ui.theme].none;
@@ -1833,11 +1847,11 @@ function kempeHint() {
   if (!m) return '';
   if (ui.kempe === 'cells') {
     if (chainHover) return `A chain of ${plural(chainHover.size, 'cell')}. Click to swap ${pairName()} along it.`;
-    const seen = new Set(); let n = 0; for (const f of m.F) if (ui.pair.includes(m.color[f]) && !seen.has(f)) { n++; for (const g of chain(m, f, ...ui.pair)) seen.add(g); }
+    const n = kempeComponentCount(m, 'cells', ...ui.pair);
     return `The ${pairName()} cells form ${plural(n, 'chain')}. Click one to swap its colors.`;
   }
   if (chainHover) return `A loop of ${chainHover.length} edges${chainHover.length === m.V.length ? ', through every vertex' : ''}. Click to swap ${pairName()} along it.`;
-  const n = twoFactor(m, ...ui.pairE).length; return n === 1 ? `The ${pairName()} edges form a single loop: a Hamiltonian cycle.` : `The ${pairName()} edges form ${n} loops. Click one to swap its colors.`;
+  const n = kempeComponentCount(m, 'edges', ...ui.pairE); return n === 1 ? `The ${pairName()} edges form a single loop: a Hamiltonian cycle.` : `The ${pairName()} edges form ${n} loops. Click one to swap its colors.`;
 }
 function switchChain() {
   keep(); const n = ui.kempe === 'cells' ? chainHover.size : chainHover.length, what = ui.kempe === 'cells' ? plural(n, 'cell') : n + ' edges', p = pairName();
@@ -1847,7 +1861,17 @@ function switchChain() {
 function syncKempe() {
   const on = ui.tool === 'kempe'; $('kempe').hidden = !on; if (!on) return;
   radio($('kempeKind'), ui.kempe); const cells = ui.kempe === 'cells', list = cells ? [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] : [[1, 2], [1, 3], [2, 3]], sel = cells ? ui.pair : ui.pairE, back = refocus($('pairs'));
-  $('pairs').replaceChildren(...list.map(p => { const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c]; b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', p.join() === sel.join()); b.setAttribute('aria-label', name(p[0]) + ' and ' + name(p[1])); b.title = b.getAttribute('aria-label'); b.innerHTML = p.map(c => `<i style="background:${hex(c)}"></i>`).join(''); b.onclick = () => { if (cells) ui.pair = p; else ui.pairE = p; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; }; return b; })); back();
+  const colored = m && validColors(m);
+  $('pairs').replaceChildren(...list.map(p => {
+    const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c];
+    const n = colored ? kempeComponentCount(m, ui.kempe, ...p) : null, label = name(p[0]) + ' and ' + name(p[1]);
+    b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', p.join() === sel.join());
+    b.setAttribute('aria-label', label + (n === null ? ', count unavailable' : ', ' + plural(n, cells ? 'chain' : 'loop')));
+    b.title = b.getAttribute('aria-label');
+    b.innerHTML = `<span class="pair-colors" aria-hidden="true">${p.map(c => `<i style="background:${hex(c)}"></i>`).join('')}</span><span class="pair-count">${n === null ? '—' : n}</span>`;
+    b.onclick = () => { if (cells) ui.pair = p; else ui.pairE = p; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; };
+    return b;
+  })); back();
 }
 function setTool(t) { ui.tool = t; letGo(); hover = chainHover = null; closeCard(); radio($('tools'), t, 'tool'); syncKempe(); cursor(); clearTimeout(sayTimer); hint(); dirty = true; }
 function radio(box, v, key = 'v') { for (const b of box.querySelectorAll('[role=radio]')) { const on = b.dataset[key] === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
@@ -2047,7 +2071,7 @@ press('link', async () => { let url; try { url = await toLink(); await navigator
 function takeHash() { const h = location.hash.match(/^#m=([\w-]+)/); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }
 async function start() {
   document.body.dataset.theme = ui.theme; if (compact()) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
-  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); fillShapes(); requestAnimationFrame(frame);
+  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { kempeBarHeight = $('kempe').offsetHeight; dirty = true; }).observe($('kempe')); fillShapes(); requestAnimationFrame(frame);
   const h = takeHash();
   const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }
   if ($('colorWarning').open) return;

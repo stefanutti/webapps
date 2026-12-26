@@ -207,3 +207,38 @@ test('a failed bridge is rejected before rendering or committing the new map', (
   assert.deepEqual(diagnostic.attempts, [attempt]);
   assert.deepEqual(diagnostic.operation, { kind: 'bridge', dA: 0, sA: .5, dB: 2, sB: .5, edge: 5, face: 3, parent: 0 });
 });
+
+test('Kempe counts include every loop and singleton face, and change after a swap', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, validColors, kempeComponentCount, twoFactor, swapCycle } = new Function(
+    `${source}; return { PlaneMap, prism, validColors, kempeComponentCount, twoFactor, swapCycle };`
+  )();
+  const map = PlaneMap.fromFaces(prism(4));
+  map.color = [0, 0, 1, 2, 1, 2]; // opposite faces have equal colors
+  assert.ok(validColors(map));
+  const edges = [[1, 2], [1, 3], [2, 3]];
+  const faces = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+  const edgeCounts = () => edges.map(p => kempeComponentCount(map, 'edges', ...p));
+  const faceCounts = () => faces.map(p => kempeComponentCount(map, 'cells', ...p));
+  assert.deepEqual(edgeCounts(), [2, 2, 2]);
+  assert.deepEqual(faceCounts(), [1, 1, 2, 1, 2, 2]);
+  swapCycle(map, twoFactor(map, 1, 2)[0]);
+  assert.ok(validColors(map));
+  assert.deepEqual(edgeCounts(), [2, 1, 1]);
+  assert.deepEqual(faceCounts(), [1, 1, 2, 1, 1, 1]);
+});
+
+test('counts scale to a 2,000-vertex, 1,002-face map with hundreds of Kempe loops', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, validColors, kempeComponentCount } = new Function(
+    `${source}; return { PlaneMap, prism, validColors, kempeComponentCount };`
+  )();
+  const map = PlaneMap.fromFaces(prism(1000));
+  map.color = [0, 0, ...Array.from({length: 1000}, (_, i) => 1 + i % 2)];
+  assert.equal(map.V.length, 2000);
+  assert.equal(map.E.length, 3000);
+  assert.equal(map.F.length, 1002);
+  assert.ok(validColors(map));
+  assert.deepEqual([[1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'edges', ...p)), [2, 500, 500]);
+  assert.deepEqual([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'cells', ...p)), [1, 1, 2, 1, 500, 500]);
+});
