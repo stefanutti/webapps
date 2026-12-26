@@ -366,3 +366,40 @@ test('large-map rim-angle forces gently open an acute junction without altering 
   assert.equal(findCrossing(m),null); assert.ok(validColors(m));
   assert.deepEqual({ org:m.org,next:m.next,face:m.face,color:m.color },topology);
 });
+
+test('settling has a wall-clock deadline, smooth trailing decay, and preserves the visible map on freeze', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { Foam, PlaneMap, findCrossing, validColors, drawSeed, SETTLE_FULL, SETTLE_LIMIT } = new Function(
+    `${source}; return { Foam, PlaneMap, findCrossing, validColors, drawSeed, SETTLE_FULL, SETTLE_LIMIT };`
+  )();
+  const map=drawSeed();map.color=[0,1,2];assert.ok(validColors(map));const foam=new Foam().load(map);
+  const begin=1000;foam.restartSettle(begin);
+  assert.equal(foam.settleScale(begin+SETTLE_FULL),1);
+  assert.ok(Math.abs(foam.settleScale(begin+(SETTLE_FULL+SETTLE_LIMIT)/2)-.5)<1e-8);
+  assert.equal(foam.settleScale(begin+SETTLE_LIMIT),0);
+  assert.equal(foam.settleScale(begin+SETTLE_LIMIT+3000,true),1,'ongoing Grow is not cut off');
+  foam.remesh(true); assert.equal(foam.settleStarted,begin,'remeshing does not restart the clock');
+  foam.loosen(); const visible=JSON.stringify([map.x,map.y,map.pts,map.color,map.org,map.next]);
+  // The internal target can differ from the last displayed, validated geometry.
+  foam.X[0]+=.15; foam.VX.fill(1);
+  assert.ok(foam.freeze());assert.equal(foam.heat,0);assert.equal(foam.sway,null);
+  assert.equal(foam.motion,0);assert.ok(foam.VX.every(v=>v===0));assert.equal(foam.X[0],map.x[0]);
+  assert.equal(JSON.stringify([map.x,map.y,map.pts,map.color,map.org,map.next]),visible);
+  assert.equal(findCrossing(map),null);assert.ok(validColors(map));assert.equal(foam.freeze(),false);
+  foam.stir();assert.equal(foam.resting,false);assert.equal(foam.motion,1);assert.equal(foam.heat,1);
+});
+
+test('settling deadline also fires without animation frames and never freezes newer growth or edits', () => {
+  const code = html.slice(html.indexOf('function armSettleFinish()'), html.indexOf('function finishSettling()'));
+  let now=0,id=0,stops=0,queue=new Map();
+  const tick=t=>{while(true){const next=[...queue].filter(([,j])=>j.at<=t).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;queue.delete(next[0]);next[1].run();}now=t;};
+  const make=new Function('performance','setTimeout','clearTimeout','record',`let settleWake=0,settleWakeStart=-Infinity,m={},growing=false,builder=null,morph=null,drag=null; const look={settle:true},foam={resting:false,settleStarted:0},SETTLE_LIMIT=4500;
+    function finishSettling(){foam.resting=true;record();}
+    ${code}
+    return {armSettleFinish,newEdit(stamp){foam.resting=false;foam.settleStarted=stamp;armSettleFinish()},grow(){growing=true;armSettleFinish()},stop(stamp){growing=false;foam.settleStarted=stamp;armSettleFinish()}};`);
+  const app=make({now:()=>now},(run,delay)=>{const k=++id;queue.set(k,{at:now+delay,run});return k},k=>queue.delete(k),()=>stops++);
+  app.armSettleFinish();tick(4499);assert.equal(stops,0);app.newEdit(4499);tick(4500);assert.equal(stops,0,'old edit deadline cancelled');
+  tick(8999);assert.equal(stops,1,'even without animation frames');
+  app.newEdit(9000);app.grow();tick(20000);assert.equal(stops,1,'continuous growth has no stationary deadline');
+  app.stop(20000);tick(24500);assert.equal(stops,2);
+});
