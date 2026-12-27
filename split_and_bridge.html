@@ -70,6 +70,9 @@
   #counts{color:var(--ink-2);margin-top:5px;font-variant-numeric:tabular-nums}
   #stopGrow{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:8px;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-weight:600;box-shadow:0 2px 9px #0005}
   #stopGrow svg{width:16px;height:16px}
+  #grow,#growBtn,#stopGrow,#panelStopGrow{touch-action:manipulation}
+  #panelActions{display:flex;align-items:center;gap:6px;flex:none}
+  #panelStopGrow{min-height:36px;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-weight:600;white-space:nowrap}
   /* once the map is zoomed it can run under the words, so they get a ground of their own */
   #head,#top,#time{z-index:0}
   #time{position:relative}
@@ -399,7 +402,7 @@
     <button id="nav-view" role="tab" data-tab="view" aria-controls="t-view"><svg class="i" aria-hidden="true"><use href="#i-view"/></svg><span>View</span></button>
     <button id="nav-file" role="tab" data-tab="file" aria-controls="t-file"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span>File</span></button>
   </div>
-  <div id="panelHeader"><div><p class="panel-eyebrow">Workspace</p><h2 id="panelTitle">Build &amp; reduce</h2></div><button class="ib" id="sheet" aria-label="Close the panel" aria-controls="panel"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="panelHeader"><div><p class="panel-eyebrow">Workspace</p><h2 id="panelTitle">Build &amp; reduce</h2></div><div id="panelActions"><button id="panelStopGrow" hidden type="button" aria-label="Stop growth"><span>Stop</span></button><button class="ib" id="sheet" aria-label="Close the panel" aria-controls="panel"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div></div>
 
   <div class="pane" id="t-build" role="tabpanel" aria-labelledby="nav-build">
     <section class="task-card action-card"><div class="card-heading"><h2>Grow</h2><button class="btn quiet-btn" id="newMapShortcut"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New map</button></div>
@@ -1720,7 +1723,7 @@ const view = { x: 0, y: 0, k: 100, fit: true };
 let hist = [], cur = -1;                 // {snap, kind, label}
 let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
-let builder = null, morph = null, turnedAt = -1e9, growing = false, growAt = 0, replayAt = 0;
+let builder = null, morph = null, turnedAt = -1e9, growing = false, growTimer = 0, growGeneration = 0, replayAt = 0;
 let zoomed = false, lastFrame = 0;
 let reducing = null, reduceAt = 0, reduceNote = '';
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
@@ -1971,9 +1974,32 @@ function setGrowing(on) {
   g.setAttribute('aria-pressed', on); g.title = on ? 'Stop automatic growth (G)' : 'Grow by itself (G)';
   g.querySelector('span').textContent = on ? 'Stop' : 'Grow'; g.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-grow');
   $('growBtn').textContent = on ? 'Stop growth' : 'Grow'; syncReduction();
-  growAt = 0; if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); } else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
+  $('growBtn').setAttribute('aria-pressed',String(on));
+  // Do not run growth from the rendering loop. A long wall calculation can
+  // otherwise make the very next frame immediately due, starving touch input.
+  clearTimeout(growTimer);growTimer=0;const generation=++growGeneration;
+  if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); scheduleGrow(generation,30); }
+  else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
 }
 const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
+function scheduleGrow(generation,delay=growPause()){
+  if(!growing||generation!==growGeneration)return;
+  growTimer=setTimeout(()=>{
+    if(!growing||generation!==growGeneration)return;
+    growTimer=0;
+    if(document.hidden||morph){scheduleGrow(generation,Math.max(100,growPause()));return;}
+    if(m.F.length>=ui.stop||!growOne(true)){
+      if(growing){setGrowing(false);if(!$('colorWarning').open)say(`Stopped at ${m.F.length} cells.`);}
+      return;
+    }
+    if(!growing||generation!==growGeneration)return;
+    say(`${m.F.length} cells.`,1500);
+    // Delay is measured from the end of the completed wall, not its start.
+    // The browser gets a chance to process input even on a large graph.
+    scheduleGrow(generation,Math.max(30,growPause()));
+  },delay);
+}
+
 function syncReduction(){
   if(!m)return;
   const counts=[2,3,4].map(n=>countSmallFaces(m,n));
@@ -1985,8 +2011,9 @@ function syncReduction(){
   }
   const tally=counts.map((c,i)=>'F'+(i+2)+': '+c).join(' · ');
   $('reduceStatus').textContent=reducing?tally+' — removing F'+reducing.n+' ('+reducing.removed+' steps)':tally+(m.V.length<=2?' — smallest map (Θ).':reduceNote?' — '+reduceNote:'');
-  $('stopGrow').hidden=!growing&&!reducing;
+  $('stopGrow').hidden=$('panelStopGrow').hidden=!growing&&!reducing;
   $('stopRunText').textContent=reducing?'Stop reduction':'Stop growth';
+  $('panelStopGrow').setAttribute('aria-label',$('stopRunText').textContent);
   $('stopGrow').title=reducing?'Stop automatic reduction':'Stop automatic growth (G)';
 }
 function cancelReduction(){
@@ -2288,7 +2315,6 @@ function frame(now) {
     }
   }
   if (reducing && now >= reduceAt && !morph) reduceTick(now);
-  if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); if (!$("colorWarning").open) say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
   for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches ? 1 : .16); } if (d > 0) dirty = true; }
   if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
@@ -2632,8 +2658,28 @@ press('defaults', () => { Object.assign(look, DEFAULT_LOOK); foam.stir(); syncLo
 press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('fit', () => { view.fit = true; dirty = true; }); press('help', () => $('about').showModal()); press('closeAbout', () => $('about').close()); press('wide', () => togglePanel()); press('sheet', () => togglePanel(false));
 press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
 $('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
-const toggleGrowth = () => { const was = growing; setGrowing(!was); if (was) say(`Stopped at ${m.F.length} cells.`); };
-press('grow', toggleGrowth); press('growBtn', toggleGrowth); press('stopGrow', () => { if(reducing){finishReduction('Reduction stopped.');return;}setGrowing(false); say(`Stopped at ${m.F.length} cells.`); }); press('one', () => growOne());
+const stopAutomatic = () => { if(reducing){finishReduction('Reduction stopped.');return;}setGrowing(false);say(`Growth stopped at ${m.F.length} cells.`); };
+const toggleGrowth = () => { if(growing)stopAutomatic();else setGrowing(true); };
+// On touch, stop at pointer-down rather than waiting for a click after release.
+// Suppress the matching pointer click so the toggle cannot immediately restart.
+// Keyboard/screen-reader clicks (detail=0) still use the ordinary click action.
+function wireGrowControl(id,toggle){
+  const b=$(id);let stoppedOnPress=false;
+  b.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    stoppedOnPress=false;
+    if(growing||(!toggle&&reducing)){
+      stoppedOnPress=true;e.preventDefault();stopAutomatic();
+    }
+  });
+  b.addEventListener('pointercancel',()=>{stoppedOnPress=false;});
+  b.addEventListener('click',e=>{
+    if(stoppedOnPress&&e.detail!==0){stoppedOnPress=false;return;}
+    stoppedOnPress=false;
+    if(toggle)toggleGrowth();else stopAutomatic();
+  });
+}
+wireGrowControl('grow',true);wireGrowControl('growBtn',true);wireGrowControl('stopGrow',false);wireGrowControl('panelStopGrow',false);press('one',()=>growOne());
 for(const n of [2,3,4])press('removeF'+n,()=>startReduction(n));
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); syncGrowthSummary(); }); }
