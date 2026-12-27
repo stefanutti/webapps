@@ -143,6 +143,10 @@
   .btn.main{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
   .btn.main:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 86%,var(--bg))}
   .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #reduceButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+  #reduceButtons .btn{padding:9px 3px;white-space:normal;line-height:1.2;font-size:12px;min-height:44px}
+  #reduceButtons .btn[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+  #reduceStatus{min-height:2.4em;margin-top:9px;font-size:12px;font-variant-numeric:tabular-nums}
   .between{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;min-height:34px}
   #shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #shapes button{border:1px solid var(--line);border-radius:11px;padding:7px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.2;transition:border-color .15s,background .15s}
@@ -244,7 +248,7 @@
 <body data-theme="film">
 <main id="stage">
   <canvas id="cv" tabindex="0" aria-label="The map. Press A to add a wall, G to let it grow."></canvas>
-  <header id="head"><div class="homes"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><button class="snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div><h1>Split &amp; Bridge</h1><div id="counts"></div><button id="stopGrow" hidden title="Stop automatic growth (G)"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>Stop growth</button></header>
+  <header id="head"><div class="homes"><a class="home" href="/" title="Back to the homepage"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a><button class="snow" data-snow="Stop the snow|Let it snow" hidden><span></span></button></div><h1>Split &amp; Bridge</h1><div id="counts"></div><button id="stopGrow" hidden title="Stop automatic growth (G)"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span id="stopRunText">Stop growth</span></button></header>
   <div id="top">
     <button class="ib" id="undo" aria-label="Undo" title="Undo (Cmd or Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ib" id="redo" aria-label="Redo" title="Redo (Shift Cmd or Ctrl Z)"><svg class="i"><use href="#i-redo"/></svg></button>
@@ -296,6 +300,14 @@
       <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1" autocomplete="off"></div>
       <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10" autocomplete="off"></div>
       <div class="row"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div></section>
+    <section><h2>Remove small faces</h2><p>Remove one incident wall at a time until no face of the selected size remains, or no safe reduction is available. Each step can be undone.</p>
+      <div id="reduceButtons" role="group" aria-label="Remove faces by number of sides">
+        <button class="btn" id="removeF2" data-reduce="2" aria-pressed="false" aria-label="Remove all two-sided faces">Remove F2</button>
+        <button class="btn" id="removeF3" data-reduce="3" aria-pressed="false" aria-label="Remove all three-sided faces">Remove F3</button>
+        <button class="btn" id="removeF4" data-reduce="4" aria-pressed="false" aria-label="Remove all four-sided faces">Remove F4</button>
+      </div>
+      <p class="note" id="reduceStatus" role="status" aria-live="polite"></p>
+    </section>
   </div>
 
   <div class="pane" id="t-color" role="tabpanel" hidden>
@@ -377,6 +389,7 @@
       </tbody>
     </table>
     <p>For example, if the faces meeting at a vertex are 0, 1 and 2, their pairwise XORs are 1, 2 and 3. In a correctly face-colored cubic plane map, the three distinct face colors at every vertex always yield three distinct nonzero edge colors.</p>
+    <p>In the <b>Build</b> panel, <b>Remove F2</b>, <b>Remove F3</b> and <b>Remove F4</b> repeatedly remove a wall incident to a face of the chosen size, preserving cubic planar topology and proper coloring. The outside face is included. Each removal eliminates two vertices and one face, and can create new small faces of any size. The command keeps processing the chosen size until none remain or no safe move is available. The double bubble (Θ) is the smallest map and is never reduced further. Use <b>Stop reduction</b> at any time and Undo/Redo for individual steps.</p>
     <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
     <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
     <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. Other cells or edges become pale gray and the selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
@@ -661,6 +674,33 @@ class PlaneMap {
   }
 }
 
+function countSmallFaces(map,n){
+  return map.F.reduce((count,f)=>count+Number(map.sides[f]===n),0);
+}
+function smallFaceEdges(map,n){
+  if(![2,3,4].includes(n)||map.V.length<=2)return [];
+  const es=new Set();
+  for(const f of map.F)if(map.sides[f]===n)for(const d of map.darts(f))es.add(d>>1);
+  // Prefer an edge joining two target faces and then a larger neighboring face.
+  // Stable IDs break ties; this is a reduction heuristic, not a four-color proof.
+  const rank=e=>{const a=map.sides[map.face[2*e]],b=map.sides[map.face[2*e+1]];
+    return 100000*(Number(a===n)+Number(b===n))+Math.max(a,b);};
+  return [...es].filter(e=>map.canRemove(e).ok).sort((a,b)=>rank(b)-rank(a)||a-b);
+}
+function planSmallRemoval(map,n){
+  const repairs=[];
+  for(const e of smallFaceEdges(map,n)){
+    const q=map.clone();let result;
+    try{result=q.remove(e);}catch{continue;}
+    if(q.V.length!==map.V.length-2||q.E.length!==map.E.length-3||q.F.length!==map.F.length-1||q.check()||
+      q.E.some(k=>q.org[2*k]===q.org[2*k+1])||q.F.some(f=>q.sides[f]<2))continue;
+    if(!findCrossing(q)&&q.area(q.outer)<0)return {edge:e,map:q,result};
+    // A removal makes no new wall; a difficult drawing can sometimes be repaired locally.
+    if(repairs.length<3)repairs.push({edge:e,map:q,result});
+  }
+  for(const p of repairs){const safe=repairDrawing(p.map);if(safe)return {...p,map:safe};}
+  return null;
+}
 function orientCells(faces) {       // flip cells where needed so that every wall is walked once each way
   const at = new Map(), out = faces.map(f => f.slice()), done = new Array(faces.length).fill(false);
   const key = (u, v) => u < v ? u + '|' + v : v + '|' + u, simple = new Map();
@@ -751,6 +791,33 @@ function crosses(ax, ay, bx, by, cx, cy, dx, dy) {     // a proper crossing: poi
   const o = (px, py, qx, qy, rx, ry) => (qx - px) * (ry - py) - (qy - py) * (rx - px), E = 1e-12;
   const a = o(ax, ay, bx, by, cx, cy), b = o(ax, ay, bx, by, dx, dy); if (!(a > E && b < -E || a < -E && b > E)) return false;
   const c = o(cx, cy, dx, dy, ax, ay), d = o(cx, cy, dx, dy, bx, by); return c > E && d < -E || c < -E && d > E;
+}
+// A wall is not allowed to touch a nonincident wall, even tangentially. Shared endpoints are legal
+// only when the two outgoing segments do not overlap. The IDs are geometric point IDs, not edge IDs.
+function segmentConflict(ax, ay, bx, by, cx, cy, dx, dy, a, b, c, d) {
+  const eps = 1e-10;
+  if (Math.max(ax,bx)+eps < Math.min(cx,dx) || Math.max(cx,dx)+eps < Math.min(ax,bx)
+      || Math.max(ay,by)+eps < Math.min(cy,dy) || Math.max(cy,dy)+eps < Math.min(ay,by)) return false;
+  if (a === c || a === d || b === c || b === d) {
+    const u = a === c || a === d, v = a === c || b === c;
+    const px=u?ax:bx, py=u?ay:by;
+    const ex=(u?bx:ax)-px, ey=(u?by:ay)-py, fx=(v?dx:cx)-px, fy=(v?dy:cy)-py;
+    const scale=Math.hypot(ex,ey)*Math.hypot(fx,fy);
+    return scale <= 1e-20 || (Math.abs(ex*fy-ey*fx) <= eps*scale && ex*fx+ey*fy > 0);
+  }
+  if (crosses(ax,ay,bx,by,cx,cy,dx,dy)) return true;
+  const on=(px,py,ux,uy,vx,vy)=>px>=Math.min(ux,vx)-eps && px<=Math.max(ux,vx)+eps
+    && py>=Math.min(uy,vy)-eps && py<=Math.max(uy,vy)+eps
+    && Math.abs((vx-ux)*(py-uy)-(vy-uy)*(px-ux)) <= eps*Math.max(Math.hypot(vx-ux,vy-uy),eps);
+  return on(ax,ay,cx,cy,dx,dy)||on(bx,by,cx,cy,dx,dy)||on(cx,cy,ax,ay,bx,by)||on(dx,dy,ax,ay,bx,by);
+}
+// The dart order at a cubic vertex is clockwise. An inverted junction is illegal even if a large
+// time step jumps over a wall without leaving a proper crossing in its final sample.
+function badJunction(x,y,ax,ay,bx,by,cx,cy) {
+  const a=Math.hypot(ax-x,ay-y), b=Math.hypot(bx-x,by-y), c=Math.hypot(cx-x,cy-y);
+  if (Math.min(a,b,c)<1e-10) return true;
+  const u=(ax-x)/a,v=(ay-y)/a,p=(bx-x)/b,q=(by-y)/b,r=(cx-x)/c,t=(cy-y)/c;
+  return (p-u)*(t-v)-(q-v)*(r-u) >= -1e-12;
 }
 function cutLine(l, s) {            // cut a polyline a fraction s of the way along
   const target = polyLength(l) * s; let run = 0, i = 2;
@@ -901,20 +968,27 @@ function hug(path, a, b, poly, c) {      // same way round as the detour, but cl
   }
   return null;
 }
-function findCrossing(m) {          // any two walls crossing? returns the pair of edges, or null
-  const S = []; let size = 0;
-  for (const e of m.E) { const l = m.line(2 * e); for (let i = 2; i < l.length; i += 2) { S.push([l[i - 2], l[i - 1], l[i], l[i + 1], e, i]); size += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]); } }
-  const g = Math.max(1e-6, 1.5 * size / S.length), grid = new Map();
+function findCrossing(m) {          // invalid wall geometry: crossing, contact or inverted junction
+  const S = []; let size = 0, id = -1;
+  for (const e of m.E) {
+    const l=m.line(2*e); let a=m.org[2*e];
+    for (let i=2;i<l.length;i+=2) {
+      const b=i===l.length-2?m.org[2*e+1]:id--;
+      const len=Math.hypot(l[i]-l[i-2],l[i+1]-l[i-1]); if (!(len>1e-10)) return [e,e];
+      S.push([l[i-2],l[i-1],l[i],l[i+1],e,a,b]); size+=len; a=b;
+    }
+  }
+  for (const v of m.V) {
+    const ds=m.around(v), p=ds.map(d=>{const a=m.pts[d>>1],u=m.org[d^1];return a.length?(d&1?a.slice(-2):a.slice(0,2)):[m.x[u],m.y[u]];});
+    if (p.length!==3 || badJunction(m.x[v],m.y[v],...p.flat())) return ds.slice(0,2).map(d=>d>>1);
+  }
+  const g=Math.max(1e-6,1.5*size/S.length), grid=new Map();
   for (const s of S) {
-    const x0 = Math.floor(Math.min(s[0], s[2]) / g), x1 = Math.floor(Math.max(s[0], s[2]) / g), y0 = Math.floor(Math.min(s[1], s[3]) / g), y1 = Math.floor(Math.max(s[1], s[3]) / g);
-    if (!(x1 - x0 < 400 && y1 - y0 < 400)) return [s[4], s[4]];
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-      const k = x * 73856093 ^ y * 19349663, c = grid.get(k); if (!c) { grid.set(k, [s]); continue; }
-      for (const t of c) {
-        if (t[4] === s[4] && Math.abs(t[5] - s[5]) <= 2) continue;
-        if ((s[0] === t[0] && s[1] === t[1]) || (s[0] === t[2] && s[1] === t[3]) || (s[2] === t[0] && s[3] === t[1]) || (s[2] === t[2] && s[3] === t[3])) continue;
-        if (crosses(s[0], s[1], s[2], s[3], t[0], t[1], t[2], t[3])) return [s[4], t[4]];
-      }
+    const x0=Math.floor(Math.min(s[0],s[2])/g),x1=Math.floor(Math.max(s[0],s[2])/g),y0=Math.floor(Math.min(s[1],s[3])/g),y1=Math.floor(Math.max(s[1],s[3])/g);
+    if (!(x1-x0<400&&y1-y0<400)) return [s[4],s[4]];
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+      const k=x*73856093^y*19349663,c=grid.get(k); if(!c){grid.set(k,[s]);continue;}
+      for(const t of c) if(segmentConflict(s[0],s[1],s[2],s[3],t[0],t[1],t[2],t[3],s[5],s[6],t[5],t[6])) return [s[4],t[4]];
       c.push(s);
     }
   }
@@ -1022,7 +1096,13 @@ class Foam {
   }
   freeze() {                            // keep the last *displayed* crossing-checked geometry; no snap to a hidden target
     if (this.resting) return false;
-    this.pull(); this.sway = null; this.VX.fill(0); this.VY.fill(0);
+    const X=this.X.slice(),Y=this.Y.slice();this.pull();
+    if(this.tangled()){
+      const repaired=repairDrawing(this.m);
+      if(repaired){this.m.x=repaired.x;this.m.y=repaired.y;this.m.pts=repaired.pts;this.pull();}
+      else {this.X.set(X);this.Y.set(Y);if(this.tangled())return false;this.push();}
+    }
+    this.sway = null; this.VX.fill(0); this.VY.fill(0);
     this.motion = 0; this.heat = 0; this.resting = true; return true;
   }
   load(m, keep) {
@@ -1040,12 +1120,14 @@ class Foam {
     this.rows = m.E.map(e => ({ a: idx[m.org[2 * e]], b: idx[m.org[2 * e + 1]], s: this.ei[e], k: m.pts[e].length / 2, l: this.fi[m.face[2 * e]], r: this.fi[m.face[2 * e + 1]], T: 0 }));
     // Only the three tangent directions at vertices on the outside boundary.
     // Interior junctions keep their existing physical model.
-    this.rimJunctions = [...new Set(m.darts(m.outer).map(d => m.org[d]))].map(v => ({
+    this.junctions = m.V.map(v => ({
       center: idx[v], rays: m.around(v).map(d => {
         const e = d >> 1, k = m.pts[e].length / 2;
         return k ? this.ei[e] + (d & 1 ? k - 1 : 0) : idx[m.org[d ^ 1]];
       })
     }));
+    const rim = new Set(m.darts(m.outer).map(d => idx[m.org[d]]));
+    this.rimJunctions = this.junctions.filter(j => rim.has(j.center));
     this.pins.clear(); if (!old) { this.heat = 1; this.age = 0; this.cap = 1; this.restartSettle(); }
     return this;
   }
@@ -1156,14 +1238,20 @@ class Foam {
     for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; I[s] = i; J[s++] = j; size += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; } }
     const g = 1.3 * size / ns, head = this.head.fill(-1), cs = [], cl = [];
     if (!(g > 0)) return true;
+    for (const {center:i,rays} of this.junctions) {
+      if (rays.length!==3 || badJunction(X[i],Y[i],...rays.flatMap(j=>[X[j],Y[j]]))) {
+        if (!list) return true; list.push(i,...rays);
+      }
+    }
     for (s = 0; s < ns; s++) {
       const ax = X[I[s]], ay = Y[I[s]], bx = X[J[s]], by = Y[J[s]];
+      if (Math.hypot(bx-ax,by-ay)<1e-10) { if(!list)return true;list.push(I[s],J[s]);continue; }
       const x0 = Math.floor(Math.min(ax, bx) / g), x1 = Math.floor(Math.max(ax, bx) / g), y0 = Math.floor(Math.min(ay, by) / g), y1 = Math.floor(Math.max(ay, by) / g);
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
         const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & this.slots;
         for (let c = head[h]; c >= 0; c = cl[c]) {
-          const t = cs[c]; if (I[t] === I[s] || I[t] === J[s] || J[t] === I[s] || J[t] === J[s]) continue;
-          if (crosses(ax, ay, bx, by, X[I[t]], Y[I[t]], X[J[t]], Y[J[t]])) { if (!list) return true; list.push(I[s], J[s], I[t], J[t]); }
+          const t = cs[c];
+          if (segmentConflict(ax,ay,bx,by,X[I[t]],Y[I[t]],X[J[t]],Y[J[t]],I[s],J[s],I[t],J[t])) { if (!list) return true; list.push(I[s], J[s], I[t], J[t]); }
         }
         cs.push(s); cl.push(head[h]); head[h] = cs.length - 1;
       }
@@ -1229,6 +1317,50 @@ class Foam {
     if (changed) { const h = this.heat, age = this.age; const pins = [...this.pins]; this.load(m, true); this.heat = h; if (pins.length) this.pins.clear(); if (this.tangled()) { m.pts = was; this.load(m, true); this.heat = h; return false; } }
     return changed;
   }
+}
+
+// Recover damaged drawing coordinates without changing a single dart or color. Only neighborhoods
+// of the bad segments move, off-screen; a candidate is accepted ONLY when the full geometry passes.
+function repairDrawing(map, maxSteps=120) {
+  if (!findCrossing(map) && map.area(map.outer)<0) return map;
+  const q=map.clone(), foam=new Foam().load(q), bad=()=>{const l=[];foam.tangled(l);return [...new Set(l)];};
+  let trouble=bad(); if(!trouble.length)return null;
+  const adj=Array.from({length:foam.n},()=>[]);
+  for(const r of foam.rows)for(let k=0,i=r.a;k<=r.k;k++){const j=k===r.k?r.b:r.s+k;adj[i].push(j);adj[j].push(i);i=j;}
+  const active=new Set(trouble);
+  for(let ring=0;ring<3;ring++)for(const i of [...active])for(const j of adj[i])active.add(j);
+  const x0=foam.X.slice(),y0=foam.Y.slice();let score=trouble.length,bx=x0.slice(),by=y0.slice();
+  for(let k=0;k<maxSteps;k++){
+    foam.step(.12);
+    for(let i=0;i<foam.n;i++)if(!active.has(i)){foam.X[i]=x0[i];foam.Y[i]=y0[i];foam.VX[i]=foam.VY[i]=0;}
+    trouble=bad();
+    if(!trouble.length){foam.push();if(!findCrossing(q)&&q.area(q.outer)<0)return q;break;}
+    if(trouble.length<score){score=trouble.length;bx=foam.X.slice();by=foam.Y.slice();}
+    if(k%30===29){foam.X.set(bx);foam.Y.set(by);foam.VX.fill(0);foam.VY.fill(0);for(const i of trouble){active.add(i);for(const j of adj[i])active.add(j);}}
+  }
+  return null;
+}
+
+// A rounded display is itself a checked polyline, not a second unchecked Bézier shape.
+ // Round only interior corners, keeping the tangent at every junction. Tight films fall back individually.
+function roundedDrawing(map) {
+  const q=map.clone();
+  for(const e of map.E){
+    const l=map.line(2*e),p=[];
+    for(let i=2;i<l.length-2;i+=2){
+      const x=l[i],y=l[i+1],a=x+.28*(l[i-2]-x),b=y+.28*(l[i-1]-y),c=x+.28*(l[i+2]-x),d=y+.28*(l[i+3]-y);
+      p.push(a,b);for(let n=1;n<=3;n++){const t=n/3,r=1-t;p.push(r*r*a+2*r*t*x+t*t*c,r*r*b+2*r*t*y+t*t*d);}
+    }
+    q.pts[e]=p;
+  }
+  const reverted=new Set();
+  for(let k=0;k<12;k++){
+    const bad=findCrossing(q);if(!bad&&q.area(q.outer)<0)return q;
+    if(!bad)break;
+    let progress=false;for(const e of bad)if(!reverted.has(e)&&map.hasEdge(e)){q.pts[e]=map.pts[e].slice();reverted.add(e);progress=true;}
+    if(!progress)break;
+  }
+  return map; // exact original validated geometry if a safe rounded version could not be found
 }
 
 /* =====================================================================
@@ -1467,13 +1599,19 @@ let before = null, after = null;         // the map that was open before this on
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
 let builder = null, morph = null, turnedAt = -1e9, growing = false, growAt = 0, replayAt = 0;
 let zoomed = false, lastFrame = 0;
+let reducing = null, reduceAt = 0, reduceNote = '';
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
 let loopChoices = [], focusedLoop = null; // visual-only selection of one edge loop or cell chain
 
 /* ---- snapshots: compact, because the history can hold hundreds ---- */
 function pack(map) {
-  const len = map.pts.map(p => p ? p.length : 0), flat = new Float32Array(len.reduce((a, b) => a + b, 0)); let k = 0;
-  for (const p of map.pts) if (p) { flat.set(p, k); k += p.length; }
+  const len=map.pts.map(p=>p?p.length:0);let flat=new Float32Array(len.reduce((a,b)=>a+b,0)),k=0;
+  for(const p of map.pts)if(p){flat.set(p,k);k+=p.length;}
+  const rounded=map.clone();k=0;
+  for(let e=0;e<len.length;e++){if(map.hasEdge(e))rounded.pts[e]=Array.from(flat.subarray(k,k+len[e]));k+=len[e];}
+  if(findCrossing(rounded)||rounded.area(rounded.outer)>=0){
+    flat=new Float64Array(flat.length);k=0;for(const p of map.pts)if(p){flat.set(p,k);k+=p.length;}
+  }
   const I = a => Int32Array.from(a);
   return { org: I(map.org), next: I(map.next), prev: I(map.prev), face: I(map.face), vd: I(map.vd), fd: I(map.fd), color: Int8Array.from(map.color), born: I(map.born), x: Float64Array.from(map.x), y: Float64Array.from(map.y), len: Uint16Array.from(len), flat, outer: map.outer, steps: map.steps };
 }
@@ -1492,7 +1630,7 @@ function commit(kind, label) {           // the map has changed: remember it
 const keep = () => { land(); if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
 function land() { if (!morph) return; m = morph.to; morph = null; foam.load(m); foam.remesh(); foam.age = 60; dirty = true; }      // no map is left halfway to its new drawing
 function goTo(i, quiet) {
-  if (!hist.length || builder) return; setGrowing(false);
+  reduceNote='';if (!hist.length || builder) return; setGrowing(false);
   if ((i < 0 && before) || (i >= hist.length && after)) {
     keep(); letGo(); setGrowing(false); setReplay(false); morph = null; const here = { hist, cur }, back = i < 0;
     ({ hist, cur } = back ? before : after); if (back) { before = null; after = here; } else { after = null; before = here; }
@@ -1507,12 +1645,12 @@ let settleWake = 0, settleWakeStart = -Infinity;
 const FACTS_INTERVAL = 1000;
 function cancelFactsRefresh() { clearTimeout(factsTimer); factsTimer = 0; }
 function scheduleFactsRefresh() {
-  const live = (builder || growing) && ui.tab === 'facts';
+  const live = (builder || growing || reducing) && ui.tab === 'facts';
   // Keep the first pending update during growth. Restarting a debounce for
   // every new wall starves the Facts panel when walls arrive faster than it.
   if (live && factsTimer) return;
   cancelFactsRefresh();
-  const delay = live ? Math.max(0, FACTS_INTERVAL - (performance.now() - lastFactsRefresh)) : builder || growing ? 250 : 30;
+  const delay = live ? Math.max(0, FACTS_INTERVAL - (performance.now() - lastFactsRefresh)) : builder || growing || reducing ? 250 : 30;
   factsTimer = setTimeout(() => { factsTimer = 0; refreshFacts(); }, delay);
 }
 function changed() {
@@ -1521,7 +1659,7 @@ function changed() {
   $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
   const r = $('scrub'); r.max = hist.length - 1; r.value = cur; r.setAttribute('aria-valuetext', cur + ' of ' + (hist.length - 1) + (hist[cur] ? ', ' + hist[cur].label : ''));
   $('where').textContent = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
-  scheduleFactsRefresh();
+  syncReduction(); scheduleFactsRefresh();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!builder) store.set('map', exportMap()); }, 900);
   armSettleFinish();
 }
@@ -1551,17 +1689,22 @@ function loosen() { if (look.settle && !still.matches) foam.loosen(); }      // 
 function steady() { if (foam.sway) { foam.sway = null; foam.pull(); } }      // a hand takes hold of what is on screen
 function armSettleFinish() {
   clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
-  if (!m || growing || builder || morph || !look.settle || foam.resting || drag?.kind === 'handle') return;
+  if (!m || growing || reducing || builder || morph || !look.settle || foam.resting || drag?.kind === 'handle') return;
   const stamp = settleWakeStart = foam.settleStarted;
   // A backgrounded tab may stop receiving animation frames. Its deadline is
   // still measured in real time; no simulation iterations are performed here.
   settleWake = setTimeout(() => {
     settleWake = 0;
-    if (foam.settleStarted === stamp && !growing && !builder && !morph && look.settle && drag?.kind !== 'handle') finishSettling();
+    if (foam.settleStarted === stamp && !growing && !reducing && !builder && !morph && look.settle && drag?.kind !== 'handle') finishSettling();
   }, Math.max(0, stamp + SETTLE_LIMIT - performance.now()));
 }
 function finishSettling() {
-  if (!m || builder || morph || !foam.freeze()) return;
+  if (!m || builder || reducing || morph || foam.resting) return;
+  if (!foam.freeze()) {
+    const saved=hist[cur]&&unpack(hist[cur].snap),safe=saved&&repairDrawing(saved);
+    if(!safe){setGrowing(false);say('The drawing could not settle safely. Save its topology and reopen it.',9000);foam.resting=true;return;}
+    m=safe;foam.load(m);foam.freeze();say('Last valid drawing restored.',9000);
+  }
   clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
   stuck = 0; dirty = true;
   // Save the final, visible positions instead of the earlier in-progress debounce snapshot.
@@ -1573,7 +1716,7 @@ function redraw() {                      // draw the whole map again from its re
   startMorph(r); return true;
 }
 function redrawn(target, r = drawFresh(target)) {      // same map, same numbers, fresh positions
-  if (!r) return null;
+  if (!r || findCrossing(r.map) || r.map.area(r.map.outer)>=0) return null;
   const q = target.clone(), s = r.map;
   for (const v of q.V) { const w = s.org[r.to[q.vd[v]]]; q.x[v] = s.x[w]; q.y[v] = s.y[w]; }
   for (const e of q.E) q.pts[e] = s.line(r.to[2 * e]).slice(2, -2);
@@ -1590,7 +1733,7 @@ function stepMorph(now) {
   for (const v of m.V) { m.x[v] = x0[v] + (to.x[v] - x0[v]) * s; m.y[v] = y0[v] + (to.y[v] - y0[v]) * s; }
   for (const l of lines) m.pts[l.e] = l.a.map((v, i) => v + (l.b[i] - v) * s);
   m.outer = to.outer; dirty = true;
-  if (t >= 1) keep();
+  if (t >= 1 || findCrossing(m) || m.area(m.outer)>=0) keep(); // snap to the validated destination, never display crossed tween
 }
 let colorFailure = store.get('colorFailure');
 if (colorFailure?.type !== 'coloring-search-exhausted') colorFailure = null;
@@ -1632,11 +1775,23 @@ function kempeNote(log) {
 }
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 function fits(wall) { const c = m.clone(); c.bridge(...wall); return !findCrossing(c); }      // could this wall be drawn as things stand?
+function acceptDrawing(previous) {
+  if (!findCrossing(m)&&m.area(m.outer)<0) return true;
+  const repaired=repairDrawing(m); if(repaired){m=repaired;return true;}
+  m=previous; foam.load(m); stoppedDrawing(); return false;
+}
+function stoppedDrawing() {
+  setGrowing(false); flash=null; dirty=true;
+  say('This move would cross a wall. The last valid map was kept. Try another edge.',9000);
+}
 function build(dA, sA, dB, sB, quiet) {
+  if(reducing)finishReduction('Reduction stopped.');
   if (m.F.length >= ROOM) { say(`${ROOM} cells is as far as this page goes.`); return null; }
   if (m.F.length > SMALL && !fits([dA, sA, dB, sB])) { say('There is no room to draw this wall. Try two other edges.'); return null; }
-  keep(); morph = null;
-  const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), attempt = paintNew(r), [p, q] = r.sizes;
+  reduceNote='';keep(); morph = null; const previous=m.clone();
+  const old = m.sides[m.face[dA]], same = dA === dB, r = m.bridge(dA, sA, dB, sB), [p,q]=r.sizes;
+  if (!acceptDrawing(previous)) return null;
+  const attempt = paintNew(r);
   if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'bridge', dA, sA, dB, sB, edge: r.edge, face: r.face, parent: r.parent }); return null; }
   const log = attempt.log;
   reload(!growing); commit('bridge', same ? `Doubled edge ${dA >> 1}` : `Bridged edges ${dA >> 1} and ${dB >> 1}`);
@@ -1644,14 +1799,20 @@ function build(dA, sA, dB, sB, quiet) {
   return r;
 }
 function removeEdge(e) {
-  const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
-  keep(); morph = null; const r = m.remove(e); let log = null;
+  if(reducing)finishReduction('Reduction stopped.');
+  reduceNote='';const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
+  keep(); morph = null; const previous=m.clone(), r = m.remove(e);
+  if (!acceptDrawing(previous)) return false;
+  return finishRemoval(e,r);
+}
+function finishRemoval(e,r,automatic=false){
+  let log=null;
   if (!validColors(m)) {
     const attempt = colorAttempt(m, r.kept);
     if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'remove', edge: e, face: r.kept }); return false; }
     log = attempt.log;
   }
-  reload(true); commit('remove', `Removed edge ${e}`); say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
+  reload(!automatic); commit('remove', `Removed edge ${e}`); if(!automatic)say(`Edge ${e} is gone and its two cells are one, with ${m.sides[r.kept]} sides.` + (log && log.switches ? ` Coloring it took ${plural(log.switches, 'Kempe switch').replace('switchs', 'switches')}.` : ''));
   return true;
 }
 function commonCell(a, b, prefer) {      // darts of edges a and b that look into the same cell
@@ -1675,24 +1836,71 @@ function chooseWall() {
   return best;
 }
 function growOne(quiet) {
+  if(reducing)finishReduction('Reduction stopped.');
   if (builder) return false; if (m.F.length >= MOST) { if (!quiet) say(MOST + ' cells is as far as this page grows a map.'); return false; }
   letGo(); land(); let wall = chooseWall(); for (let i = 0; i < 12 && !fits(wall); i++) wall = chooseWall();
   return !!build(...wall, quiet);
 }
 function setGrowing(on) {
+  if(reducing)cancelReduction();
   if (on && builder) return; if (on && m.F.length >= ui.stop) { say(`This map already has ${m.F.length} cells. Raise “Stop at” to go on.`); on = false; }
   const was = growing; growing = on; const g = $('grow');
   g.setAttribute('aria-pressed', on); g.title = on ? 'Stop automatic growth (G)' : 'Grow by itself (G)';
   g.querySelector('span').textContent = on ? 'Stop' : 'Grow'; g.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-grow');
-  $('growBtn').textContent = on ? 'Stop growth' : 'Grow'; $('stopGrow').hidden = !on;
+  $('growBtn').textContent = on ? 'Stop growth' : 'Grow'; syncReduction();
   growAt = 0; if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); } else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
 }
 const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
+function syncReduction(){
+  if(!m)return;
+  const counts=[2,3,4].map(n=>countSmallFaces(m,n));
+  for(let i=0;i<3;i++){
+    const n=i+2,b=$('removeF'+n),active=reducing?.n===n;
+    b.disabled=!!builder||(!active&&(counts[i]===0||m.V.length<=2||!!reducing));
+    b.setAttribute('aria-pressed',String(active));b.textContent=active?'Stop F'+n:'Remove F'+n;
+    b.setAttribute('aria-label',active?'Stop removing '+n+'-sided faces':'Remove all '+n+'-sided faces');
+  }
+  const tally=counts.map((c,i)=>'F'+(i+2)+': '+c).join(' · ');
+  $('reduceStatus').textContent=reducing?tally+' — removing F'+reducing.n+' ('+reducing.removed+' steps)':tally+(m.V.length<=2?' — smallest map (Θ).':reduceNote?' — '+reduceNote:'');
+  $('stopGrow').hidden=!growing&&!reducing;
+  $('stopRunText').textContent=reducing?'Stop reduction':'Stop growth';
+  $('stopGrow').title=reducing?'Stop automatic reduction':'Stop automatic growth (G)';
+}
+function cancelReduction(){
+  if(!reducing)return;
+  reducing=null;reduceAt=0;reduceNote='Stopped.';syncReduction();
+}
+function finishReduction(message){
+  cancelReduction();reduceNote=message||'Stopped.';
+  if(look.settle&&m)foam.stir(foam.age);
+  if(m)changed();if(message)say(message,9000);
+}
+function startReduction(n){
+  if(builder||!m||![2,3,4].includes(n))return;
+  if(reducing){finishReduction('Reduction stopped.');return;}
+  if(m.V.length<=2){say('Theta is the smallest map; its three F2 cannot be removed.');return;}
+  if(!countSmallFaces(m,n)){say('No F'+n+' faces remain.');return;}
+  setGrowing(false);setReplay(false);letGo();land();resetLoopFocus();syncKempe();
+  reducing={n,removed:0};reduceNote='';reduceAt=0;armSettleFinish();syncReduction();
+}
+function reduceTick(now){
+  const job=reducing;if(!job)return;
+  const remaining=countSmallFaces(m,job.n);
+  if(!remaining){finishReduction('No F'+job.n+' faces remain. '+job.removed+' wall removals.');return;}
+  if(m.V.length<=2){finishReduction('Reached Θ; its three F2 cannot be removed.');return;}
+  keep();const p=planSmallRemoval(m,job.n);
+  if(!p){finishReduction('No safe F'+job.n+' removal found; '+remaining+' remain.');return;}
+  m=p.map;job.removed++;
+  if(!finishRemoval(p.edge,p.result,true))return; // existing coloring diagnostic and rollback stop the job
+  reduceAt=now+Math.max(45,growPause());
+  if(!countSmallFaces(m,job.n))finishReduction('No F'+job.n+' faces remain. '+job.removed+' wall removals.');
+  else if(m.V.length<=2)finishReduction('Reached Θ; its three F2 cannot be removed.');
+}
 function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay').innerHTML = `<svg class="i"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; $('replay').setAttribute('aria-label', on ? 'Pause the replay' : 'Replay the steps'); }
 
 /* ---- opening a map: play its recipe ---- */
 function openMap(target, name, colors) {
-  setGrowing(false); setReplay(false); letGo(); land();
+  reduceNote='';setGrowing(false); setReplay(false); letGo(); land();
   let recipe; try { recipe = new Recipe(target); } catch (e) { say(e.message); return; }
   shelve(); hist = []; cur = -1; m = recipe.start(); rgb = []; [0, 1, 2].forEach(f => m.color[f] = f); view.fit = true;
   foam.load(m); foam.remesh(true); commit('start', 'The double bubble');
@@ -1702,10 +1910,15 @@ function openMap(target, name, colors) {
 function stepBuilder(now) {
   const t0 = performance.now(), { recipe } = builder;
   while (!recipe.done && now >= builder.at && performance.now() - t0 < 14) {
-    keep(); const r = recipe.next(m), attempt = paintNew(r);
+    keep(); const previous=m.clone(), r=recipe.next(m);
+    if (!acceptDrawing(previous)) {
+      builder=null; if(before){({hist,cur}=before);before=null;m=unpack(hist[cur].snap);foam.load(m);rgb=[];changed();}
+      say('The drawing could not be rebuilt safely. Your previous map was kept.',9000);return;
+    }
+    const attempt = paintNew(r);
     if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'rebuild', name: builder.name, step: recipe.i, recipeStep: recipe.steps[recipe.i - 1], edge: r.edge, face: r.face, parent: r.parent }); return; }
     foam.load(m); foam.remesh(true); builder.at += builder.wait;
-    if (foam.tangled()) { const q = redrawn(m); if (q) { m = q; foam.load(m); } }
+    if (foam.tangled()) { const q=repairDrawing(m); if(q){m=q;foam.load(m);} else {builder=null;m=previous;foam.load(m);changed();stoppedDrawing();return;} }
     commit('bridge', 'Wall ' + (cur + 1)); for (let i = 0; i < 3; i++) foam.advance(4); foam.push();
   }
   if (recipe.done) finishBuilder();
@@ -1758,28 +1971,27 @@ function wantedRgb(map, f) {
   return map.color[f] >= 0 ? hexRgb(paletteHex(map.color[f])) : THEMES[ui.theme].none;
 }
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v, 0, 255))).join(',')},${a})`;
-/* A smooth curve through a film's points. The same calls feed the canvas and the SVG file. */
-function trace(p, l, move) {
-  const n = l.length; if (move) p.moveTo(l[0], l[1]);
-  if (n <= 4) { p.lineTo(l[2], l[3]); return; }
-  for (let i = 2; i < n - 4; i += 2) p.quadraticCurveTo(l[i], l[i + 1], (l[i] + l[i + 2]) / 2, (l[i + 1] + l[i + 3]) / 2);
-  p.quadraticCurveTo(l[n - 4], l[n - 3], l[n - 2], l[n - 1]);
+/* Draw exactly the walls checked by the geometry solver. A quadratic through control points
+   can cut across a neighboring wall even when its control polygon is valid. Rounded stroke
+   joins keep the films visually soft; the actual centerline is the validated polyline. */
+function trace(p,l,move) {
+  if(move)p.moveTo(l[0],l[1]);
+  for(let i=2;i<l.length;i+=2)p.lineTo(l[i],l[i+1]);
 }
-// Approximate the same quadratic boundaries that trace() draws, rather than the control polygon.
-function labelOutline(map, f) {
-  const polygon = [];
-  const pen = { x: 0, y: 0, moveTo(x, y) { this.x = x; this.y = y; polygon.push(x, y); },
-    lineTo(x, y) { this.x = x; this.y = y; polygon.push(x, y); },
-    quadraticCurveTo(a, b, x, y) {
-      const u = this.x, v = this.y;
-      for (let i = 1; i <= 4; i++) { const t = i / 4, q = 1 - t; polygon.push(q*q*u + 2*q*t*a + t*t*x, q*q*v + 2*q*t*b + t*t*y); }
-      this.x = x; this.y = y;
-    }
-  };
-  map.darts(f).forEach((d, i) => trace(pen, map.line(d), !i));
-  return polygon;
+function labelOutline(map,f) { return map.outline(f); }
+let renderedSource=null,renderedMap=null;
+function safeRenderMap(map) {
+  // While solving, use exactly the checked films, keeping Grow and dragging responsive.
+  // Round once after settling; repeated pan/zoom, labels and exports reuse the same drawing.
+  if(map===m&&(!foam.resting||growing||reducing||builder||morph||drag?.kind==='handle')){
+    renderedSource=null;renderedMap=null;return map;
+  }
+  if(map!==m)return roundedDrawing(map);
+  if(renderedSource!==map){renderedSource=map;renderedMap=roundedDrawing(map);}
+  return renderedMap;
 }
 function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: what to show
+  map=safeRenderMap(map);
   const th = THEMES[ui.theme], X = l => { const q = new Array(l.length); for (let i = 0; i < l.length; i += 2) { q[i] = l[i] * v.k + v.x; q[i + 1] = l[i + 1] * v.k + v.y; } return q; };
   const lines = []; for (const e of map.E) lines[e] = X(map.line(2 * e));
   const back = l => { const q = new Array(l.length); for (let i = 0, j = l.length - 2; j >= 0; i += 2, j -= 2) { q[i] = l[j]; q[i + 1] = l[j + 1]; } return q; };
@@ -1923,7 +2135,7 @@ function frame(now) {
   if (morph) stepMorph(now);
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
   else if (look.settle && now - turnedAt > 300 || builder) {      // a map being turned is about to be replaced: settling it would only slow the turning
-    const ongoing = growing || !!builder;
+    const ongoing = growing || !!reducing || !!builder;
     if (!ongoing && !foam.resting && settleWakeStart !== foam.settleStarted) armSettleFinish();
     foam.motion = foam.settleScale(now, ongoing);
     if (!ongoing && (foam.motion <= 0 || foam.heat <= .004 && !foam.sway)) finishSettling();
@@ -1941,6 +2153,7 @@ function frame(now) {
       if (!ongoing && foam.settleScale(performance.now()) <= 0) finishSettling();
     }
   }
+  if (reducing && now >= reduceAt && !morph) reduceTick(now);
   if (growing && now >= growAt && !morph) { growAt = now + growPause(); if (m.F.length >= ui.stop || !growOne(true)) { setGrowing(false); if (!$("colorWarning").open) say(`Stopped at ${m.F.length} cells.`); } else say(`${m.F.length} cells.`, 1500); }
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
   for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches ? 1 : .16); } if (d > 0) dirty = true; }
@@ -1987,7 +2200,7 @@ const touches = new Map(); let pinch = null, downAt = null;
 const span = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
 const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => {
-  if (!m || builder) return; const [px, py] = at(e), [x, y] = world(px, py), reach = e.pointerType === 'mouse' ? 13 : 26; touches.set(e.pointerId, [px, py]); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
+  if (!m || builder) return; if(reducing)finishReduction('Reduction stopped.');const [px, py] = at(e), [x, y] = world(px, py), reach = e.pointerType === 'mouse' ? 13 : 26; touches.set(e.pointerId, [px, py]); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
   if (touches.size > 2) return;          // a third finger changes nothing
   if (touches.size === 2) { pinch = span(); drag = null; if (pick) { letGo(); hint(); } return; }
   setReplay(false); downAt = { px, py, moved: false, reach };
@@ -2255,7 +2468,8 @@ press('undo', () => goTo(cur - 1)); press('redo', () => goTo(cur + 1)); press('f
 press('replay', () => { if (builder) return; if (replayAt) { setReplay(false); return; } setGrowing(false); if (cur >= hist.length - 1) goTo(0, true); view.fit = true; setReplay(true); });
 $('scrub').addEventListener('input', e => { setReplay(false); setGrowing(false); goTo(+e.target.value); });
 const toggleGrowth = () => { const was = growing; setGrowing(!was); if (was) say(`Stopped at ${m.F.length} cells.`); };
-press('grow', toggleGrowth); press('growBtn', toggleGrowth); press('stopGrow', () => { setGrowing(false); say(`Stopped at ${m.F.length} cells.`); }); press('one', () => growOne());
+press('grow', toggleGrowth); press('growBtn', toggleGrowth); press('stopGrow', () => { if(reducing){finishReduction('Reduction stopped.');return;}setGrowing(false); say(`Stopped at ${m.F.length} cells.`); }); press('one', () => growOne());
+for(const n of [2,3,4])press('removeF'+n,()=>startReduction(n));
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
@@ -2266,23 +2480,31 @@ for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm'
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 const fileName = ext => `split-and-bridge-${m.F.length}-cells.${ext}`, text = (s, type) => new Blob([s], { type });
 function exportMap() {                   // the map with its drawing; renumbered from zero
-  const { next, outer, re } = m.compact(), q = PlaneMap.fromNext(next, outer), old = []; for (const e of m.E) for (const d of [2 * e, 2 * e + 1]) old[re(d)] = d; const r = v => +v.toFixed(5);
-  return { app: 'split-and-bridge', version: 2, next, outer, colors: q.F.map(f => m.color[m.face[old[q.fd[f]]]]), x: q.V.map(v => r(m.x[m.org[old[q.vd[v]]]])), y: q.V.map(v => r(m.y[m.org[old[q.vd[v]]]])), points: q.E.map(e => m.line(old[2 * e]).slice(2, -2).map(r)) };
+  const { next, outer, re } = m.compact(), q = PlaneMap.fromNext(next, outer), old = []; for (const e of m.E) for (const d of [2 * e, 2 * e + 1]) old[re(d)] = d;
+  const out={app:'split-and-bridge',version:2,next,outer,colors:q.F.map(f=>m.color[m.face[old[q.fd[f]]]])};
+  const source=repairDrawing(m); // never persist an illegal drawing; topology and colors remain recoverable
+  if (source) Object.assign(out,{x:q.V.map(v=>source.x[source.org[old[q.vd[v]]]]),y:q.V.map(v=>source.y[source.org[old[q.vd[v]]]]),points:q.E.map(e=>source.line(old[2*e]).slice(2,-2))});
+  return out;
 }
 function importMap(o) {                  // back from exportMap; `drawn` tells whether it can be shown as it is
-  const q = PlaneMap.fromNext(o.next, o.outer); let drawn = false;
+  const q = PlaneMap.fromNext(o.next, o.outer); let drawn = false, supplied = false;
   if (Array.isArray(o.colors) && o.colors.length === q.F.length && o.colors.every(c => [0, 1, 2, 3].includes(c))) q.color = o.colors.slice();
-  if (o.x && o.y && o.points && o.x.length === q.V.length && o.y.length === q.V.length && o.points.length === q.E.length && [o.x, o.y, ...o.points].every(l => Array.isArray(l) && l.every(Number.isFinite)) && o.points.every(l => l.length % 2 === 0)) { q.x = o.x.slice(); q.y = o.y.slice(); q.pts = o.points.map(l => l.slice()); drawn = !findCrossing(q) && q.area(q.outer) < 0; }
+  if (o.x && o.y && o.points && o.x.length === q.V.length && o.y.length === q.V.length && o.points.length === q.E.length && [o.x, o.y, ...o.points].every(l => Array.isArray(l) && l.every(Number.isFinite)) && o.points.every(l => l.length % 2 === 0)) { q.x = o.x.slice(); q.y = o.y.slice(); q.pts = o.points.map(l => l.slice()); supplied = true; drawn = !findCrossing(q) && q.area(q.outer) < 0; }
+  if (!drawn && supplied && q.area(q.outer)<0) {
+    const repaired=repairDrawing(q);
+    if(repaired) return {map:repaired,drawn:true,colored:validColors(repaired),repaired:true};
+  }
   return { map: q, drawn, colored: validColors(q) };
 }
-function showMap({ map, drawn, colored }, name) {
+function showMap({ map, drawn, colored, repaired }, name) {
+  reduceNote='';
   if (!drawn) { openMap(map, name, colored ? map.color.slice() : null); return; }
   setGrowing(false); setReplay(false); letGo(); keep();
   if (!colored || !validColors(map)) {
     const attempt = colorAttempt(map);
     if (!attempt.ok) { rejectColoring(map, [attempt], { kind: 'import', name }); return; }
   }
-  shelve(); builder = morph = null; m = map; rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(`${name}: ${m.V.length} vertices, ${m.F.length} cells.`);
+  shelve(); builder = morph = null; m = map; rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(repaired ? 'Drawing repaired. All cells, edges and colors preserved.' : `${name}: ${m.V.length} vertices, ${m.F.length} cells.`, repaired ? 9000 : undefined);
 }
 function openText(raw, name) {
   let data; const t = raw.trim();
@@ -2302,19 +2524,20 @@ function dot() {
   for (const v of m.V) s += `  "${v}" [pos="${r(m.x[v])},${r(-m.y[v])}!"];\n`;
   for (const e of m.E) s += `  "${m.org[2 * e]}" -- "${m.org[2 * e + 1]}" [label="${e}", color="${TAIT[edgeColor(m, e)]}"];\n`; return s + '}\n';
 }
-class SvgPath { constructor() { this.d = ''; } n(...a) { return a.map(v => +v.toFixed(2)).join(' '); } moveTo(x, y) { this.d += 'M' + this.n(x, y); } lineTo(x, y) { this.d += 'L' + this.n(x, y); } quadraticCurveTo(a, b, x, y) { this.d += 'Q' + this.n(a, b, x, y); } }
+class SvgPath { constructor() { this.d = ''; } n(...a) { return a.map(v => String(v)).join(' '); } moveTo(x, y) { this.d += 'M' + this.n(x, y); } lineTo(x, y) { this.d += 'L' + this.n(x, y); } quadraticCurveTo(a, b, x, y) { this.d += 'Q' + this.n(a, b, x, y); } }
 function svg() {
-  const S = 1200, v = fitView(m, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(m.line(2 * e)), true)), clear = $('clear').checked;
+  const map=safeRenderMap(m);
+  const S = 1200, v = fitView(map, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(map.line(2 * e)), true)), clear = $('clear').checked;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">\n`; if (!clear) s += `<rect width="${S}" height="${S}" fill="${th.bg[0]}"/>\n`;
   const cells = ui.tait && ui.glass ? [] : m.F, tints = [...new Set(cells.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
-  for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => m.darts(f).forEach((d, i) => trace(p, X(m.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+  for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => map.darts(f).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
   s += `</g>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n<path d="${m.E.map(line).join('')}" stroke="${th.wall}" stroke-width="${(5.6 * base).toFixed(2)}"/>\n`;
   if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${TAIT[k]}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
   if (ui.ham && hamWalk) s += `<path d="${[...hamWalk].map(line).join('')}" stroke="${th.core}" stroke-width="${(6 * base).toFixed(2)}"/>\n`; s += '</g>\n';
   if (look.dots) s += `<g fill="${th.core}" stroke="${th.wall}" stroke-width="2">` + m.V.map(u => `<circle cx="${(m.x[u] * v.k + v.x).toFixed(2)}" cy="${(m.y[u] * v.k + v.y).toFixed(2)}" r="${(3.5 * look.dot * clamp(v.k / 90, .55, 1.6)).toFixed(2)}"/>`).join('') + '</g>\n';
   const word = (t, x, y, z) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(z * look.text).toFixed(1)}">${t}</text>`, words = [];
-  if (look.fnum) for (const f of m.F) if (f !== m.outer) { const l = labelSpot(labelOutline(m, f)); words.push(word(m.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, clamp(v.k * .2, 10, 24))); }
-  if (look.enum) for (const e of m.E) { const q = m.pointAt(e, .5); words.push(word(e, q[0] * v.k + v.x, q[1] * v.k + v.y, 13)); } if (look.vnum) for (const u of m.V) words.push(word(u, m.x[u] * v.k + v.x, m.y[u] * v.k + v.y - 13, 13));
+  if (look.fnum) for (const f of m.F) if (f !== m.outer) { const l = labelSpot(labelOutline(map, f)); words.push(word(m.sides[f], l[0] * v.k + v.x, l[1] * v.k + v.y, clamp(v.k * .2, 10, 24))); }
+  if (look.enum) for (const e of m.E) { const q = map.pointAt(e, .5); words.push(word(e, q[0] * v.k + v.x, q[1] * v.k + v.y, 13)); } if (look.vnum) for (const u of m.V) words.push(word(u, m.x[u] * v.k + v.x, m.y[u] * v.k + v.y - 13, 13));
   if (words.length) s += `<g font-family="Avenir Next, Segoe UI, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${th.text}" stroke="${th.halo}" stroke-width="3.4" paint-order="stroke">${words.join('')}</g>\n`; return s + '</svg>\n';
 }
 function pngCanvas(S, clear) {
@@ -2325,7 +2548,7 @@ function pngCanvas(S, clear) {
 }
 press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
 press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });
-press('json', () => { save(text(JSON.stringify(exportMap()), 'application/json'), fileName('json')); say('Saved the map with its drawing.'); });
+press('json', () => { const data=exportMap();save(text(JSON.stringify(data),'application/json'),fileName('json'));say(data.points?'Saved the map with its drawing.':'Saved the topology and colors. The drawing will be rebuilt when opened.',9000); });
 press('cells', () => { save(text(JSON.stringify(cellList()), 'application/json'), `split-and-bridge-${m.F.length}-cells-list.json`); say('Saved the cell list. The outside cell is the last one.'); });
 press('dotfile', () => { save(text(dot(), 'text/vnd.graphviz'), fileName('dot')); say('Saved a DOT file. Draw it with neato to keep the positions.'); });
 press('open', () => $('file').click()); $('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) openText(await f.text(), f.name.replace(/\.\w+$/, '')); e.target.value = ''; });

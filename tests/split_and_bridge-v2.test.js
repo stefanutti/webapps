@@ -103,6 +103,7 @@ function painter(look = {}) {
   assert.ok(drawing.includes('function paint('), 'the page has a function that paints the map');
   const cells = html.match(/const edgeColor = .*/)[0];
   return new Function('PlaneMap', `
+    const m=null, roundedDrawing=map=>map; // painter tests use intentionally synthetic, nonembedded geometry
     const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
     class Path2D { moveTo() { this.moves = (this.moves || 0) + 1; } lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } }
@@ -197,11 +198,11 @@ test('a failed bridge is rejected before rendering or committing the new map', (
   const [source] = html.match(/function build\(dA, sA, dB, sB, quiet\) \{[\s\S]*?\n\}/);
   const attempt = { ok: false, initialColors: [0, 1, 2, -1], seed: 10 };
   const failed = { edge: 5, face: 3, parent: 0, sizes: [3, 3] };
-  const map = { F: [0, 1, 2], face: [0, 1, 0], sides: [2, 2, 2], bridge: () => failed };
+  const map = { F: [0, 1, 2], face: [0, 1, 0], sides: [2, 2, 2], bridge: () => failed, clone: () => ({}) };
   let diagnostic;
   const unexpected = () => { throw new Error('an invalid coloring was rendered or committed'); };
   const build = new Function('m', 'paintNew', 'rejectColoring', 'reload', 'commit', 'say', `
-    const ROOM = 1200, SMALL = 300; let morph = null; const keep = () => {};
+    const ROOM = 1200, SMALL = 300; let morph = null, reducing = null, reduceNote = ''; const keep = () => {}; const acceptDrawing = () => true;
     ${source}; return build;
   `)(map, () => attempt, (m, attempts, operation) => { diagnostic = { m, attempts, operation }; }, unexpected, unexpected, unexpected);
   assert.equal(build(0, .5, 2, .5, false), null);
@@ -324,7 +325,7 @@ test('Facts refresh is throttled, not starved by continuous fast growth; stop fl
   const code = html.slice(html.indexOf('let factsTimer ='), html.indexOf('function changed()'));
   let now = 0, id = 0, runs = [], queue = new Map();
   const tick = t => { while (true) { const next = [...queue].filter(([, job]) => job.at <= t).sort((a,b) => a[1].at-b[1].at)[0]; if (!next) break; now = next[1].at; queue.delete(next[0]); next[1].run(); } now = t; };
-  const make = new Function('performance', 'setTimeout', 'clearTimeout', 'record', `let growing = true, builder = null; const ui = {tab:'facts'}; ${code}
+  const make = new Function('performance', 'setTimeout', 'clearTimeout', 'record', `let growing = true, reducing = null, builder = null; const ui = {tab:'facts'}; ${code}
     function refreshFacts() { lastFactsRefresh = performance.now(); record(lastFactsRefresh); }
     return { scheduleFactsRefresh, stop(){growing = false; scheduleFactsRefresh()}, tab(t){ui.tab=t;cancelFactsRefresh();refreshFacts()} };`);
   const app = make({now:()=>now}, (run,delay)=>{const k=++id;queue.set(k,{at:now+delay,run});return k}, k=>queue.delete(k), t=>runs.push(t));
@@ -393,7 +394,7 @@ test('settling deadline also fires without animation frames and never freezes ne
   const code = html.slice(html.indexOf('function armSettleFinish()'), html.indexOf('function finishSettling()'));
   let now=0,id=0,stops=0,queue=new Map();
   const tick=t=>{while(true){const next=[...queue].filter(([,j])=>j.at<=t).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;queue.delete(next[0]);next[1].run();}now=t;};
-  const make=new Function('performance','setTimeout','clearTimeout','record',`let settleWake=0,settleWakeStart=-Infinity,m={},growing=false,builder=null,morph=null,drag=null; const look={settle:true},foam={resting:false,settleStarted:0},SETTLE_LIMIT=4500;
+  const make=new Function('performance','setTimeout','clearTimeout','record',`let settleWake=0,settleWakeStart=-Infinity,m={},growing=false,reducing=null,builder=null,morph=null,drag=null; const look={settle:true},foam={resting:false,settleStarted:0},SETTLE_LIMIT=4500;
     function finishSettling(){foam.resting=true;record();}
     ${code}
     return {armSettleFinish,newEdit(stamp){foam.resting=false;foam.settleStarted=stamp;armSettleFinish()},grow(){growing=true;armSettleFinish()},stop(stamp){growing=false;foam.settleStarted=stamp;armSettleFinish()}};`);
@@ -402,4 +403,44 @@ test('settling deadline also fires without animation frames and never freezes ne
   tick(8999);assert.equal(stops,1,'even without animation frames');
   app.newEdit(9000);app.grow();tick(20000);assert.equal(stops,1,'continuous growth has no stationary deadline');
   app.stop(20000);tick(24500);assert.equal(stops,2);
+});
+
+test('geometry rejects tangential contact, shared-ray overlaps and flipped junctions', () => {
+  const [,source]=html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const {segmentConflict,badJunction,drawSeed,findCrossing,Foam}=new Function(source+';return {segmentConflict,badJunction,drawSeed,findCrossing,Foam}')();
+  assert.ok(segmentConflict(0,0,2,0,1,1,1,0,0,1,2,3),'nonincident vertex on a wall');
+  assert.ok(segmentConflict(0,0,2,0,0,0,1,0,0,1,0,2),'shared overlapping ray');
+  assert.equal(segmentConflict(0,0,2,0,0,0,0,1,0,1,0,2),false,'legal shared endpoint');
+  assert.ok(badJunction(0,0,1,0,0,1,-1,0),'reversed cyclic order');
+  assert.equal(badJunction(0,0,1,0,-1,0,0,1),false);
+  const m=drawSeed();assert.equal(findCrossing(m),null);
+  const foam=new Foam().load(m);assert.equal(foam.tangled(),false);
+  const rays=foam.junctions[0].rays, i=rays[0],j=rays[1];[foam.X[i],foam.X[j]]=[foam.X[j],foam.X[i]];[foam.Y[i],foam.Y[j]]=[foam.Y[j],foam.Y[i]];
+  assert.ok(foam.tangled(),'illegal cyclic order blocked even if the vertex leaps');
+});
+test('a damaged drawing is repaired without changing graph or coloring, or left untouched', () => {
+  const [,source]=html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const {drawSeed,findCrossing,repairDrawing,validColors}=new Function(source+';return {drawSeed,findCrossing,repairDrawing,validColors}')();
+  const m=drawSeed();m.color=[0,1,2];
+  // Pull the middle of one film through its neighbour. The topology has not changed.
+  const e=m.E[0],p=m.pts[e];p[4]=1.25;p[5]=.02;
+  assert.ok(findCrossing(m),'damaged original');
+  const before=JSON.stringify(m),r=repairDrawing(m);
+  assert.equal(JSON.stringify(m),before,'repair always works on an isolated candidate');
+  assert.ok(r,'small drawing recovered');
+  assert.equal(findCrossing(r),null);assert.ok(validColors(r));assert.deepEqual(r.next,m.next);assert.deepEqual(r.color,m.color);
+});
+test('renderer traces the exact checked polyline, including the end point',()=>{
+  const [src]=html.match(/function trace\(p,l,move\) \{[\s\S]*?\n\}/);
+  const trace=new Function(src+';return trace;')(),got=[];
+  trace({moveTo:(...a)=>got.push(a),lineTo:(...a)=>got.push(a)},[0,0,1,2,3,4],true);
+  assert.deepEqual(got,[[0,0],[1,2],[3,4]]);
+});
+
+test('rounded rendering is also validated and leaves the original geometry and topology untouched',()=>{
+  const [,source]=html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const {drawSeed,roundedDrawing,findCrossing}=new Function(source+';return {drawSeed,roundedDrawing,findCrossing}')();
+  const map=drawSeed(),before=JSON.stringify(map),r=roundedDrawing(map);
+  assert.equal(findCrossing(r),null);assert.equal(JSON.stringify(map),before);assert.deepEqual(map.next,r.next);
+  assert.ok(r.pts.some((p,e)=>p.length>map.pts[e].length),'rounding actually used');
 });
