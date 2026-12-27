@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Waterworld Color Studio | Four Color Theorem on a Sphere</title>
-<meta name="description" content="Grow and color a map on a sphere, explore cubic planar graphs and Kempe chains, experiment with face sizes, and export your map in this interactive four-color-theorem visualizer.">
-<link rel="canonical" href="https://stefanutti.vercel.app/waterworld-colonization-v2.html">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<title>Waterworld Color Studio | Four Color Theorem on a Sphere | Archive v2</title>
+<meta name="description" content="Grow and color a map on a sphere, explore cubic planar graphs and Kempe chains, experiment with face sizes, and export your map in this interactive four-color-theorem visualizer. Archived version 2.">
+<link rel="canonical" href="https://stefanutti.vercel.app/waterworld-colonization-v-2.html">
+<meta name="robots" content="noindex, follow">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/favicon.svg">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mario Stefanutti">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Waterworld Color Studio | Four Color Theorem on a Sphere">
 <meta property="og:description" content="Grow and color a map on a sphere, explore cubic planar graphs and Kempe chains, experiment with face sizes, and export your map in this interactive four-color-theorem visualizer.">
-<meta property="og:url" content="https://stefanutti.vercel.app/waterworld-colonization-v2.html">
+<meta property="og:url" content="https://stefanutti.vercel.app/waterworld-colonization-v-2.html">
 <meta property="og:image" content="https://stefanutti.vercel.app/assets/home-waterworld-far.webp">
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://stefanutti.vercel.app/assets/home-waterworld-far.webp">
 <meta name="twitter:image:alt" content="A globe covered by a growing four-colored map">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","@id":"https://stefanutti.vercel.app/waterworld-colonization-v2.html#app","name":"Waterworld Color Studio","description":"Grow and color a map on a sphere, explore cubic planar graphs and Kempe chains, experiment with face sizes, and export your map in this interactive four-color-theorem visualizer.","url":"https://stefanutti.vercel.app/waterworld-colonization-v2.html","image":"https://stefanutti.vercel.app/assets/home-waterworld-far.webp","inLanguage":"en","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and a modern web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0"},"author":{"@type":"Person","@id":"https://stefanutti.vercel.app/#person","name":"Mario Stefanutti"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://stefanutti.vercel.app/waterworld-colonization-v2.html"}}
+{"@context":"https://schema.org","@type":"WebApplication","@id":"https://stefanutti.vercel.app/waterworld-colonization-v-2.html#app","name":"Waterworld Color Studio","description":"Grow and color a map on a sphere, explore cubic planar graphs and Kempe chains, experiment with face sizes, and export your map in this interactive four-color-theorem visualizer.","url":"https://stefanutti.vercel.app/waterworld-colonization-v-2.html","image":"https://stefanutti.vercel.app/assets/home-waterworld-far.webp","inLanguage":"en","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and a modern web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0"},"author":{"@type":"Person","@id":"https://stefanutti.vercel.app/#person","name":"Mario Stefanutti"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://stefanutti.vercel.app/waterworld-colonization-v-2.html"}}
 </script>
 
 <style>
@@ -400,14 +400,14 @@
 <div id="region" class="card" role="dialog" aria-label="Region" hidden></div>
 <div id="tip" hidden></div>
 <div id="nogl" hidden><p>This version draws with WebGL 2, which this browser has turned off or does not have.<br>
-<a href="waterworld-colonization-v1.html" style="color:var(--mark)">Open the original version</a></p></div>
+<a href="waterworld-colonization-v-1.html" style="color:var(--mark)">Open the original version</a></p></div>
 
 <script>
 "use strict";
 /* ============================================================
    WATERWORLD COLONIZATION, v2: the colour studio
 
-   The construction is the one in waterworld-colonization-v1.html, move for move: a cubic planar map
+   The construction is the one in waterworld-colonization-v-1.html, move for move: a cubic planar map
    grown on a fixed sphere by coastal moves that never bury a face with fewer than five sides, with
    the ocean counted as a face of degree C. The long notes on why each rule is what it is live in
    that file. What is new here is everything that happens after a region exists:

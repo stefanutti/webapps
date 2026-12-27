@@ -1,9 +1,15 @@
 # webapps
 
+## URL e versioni
+
+La homepage e la sitemap puntano sempre ai sei moduli senza suffisso di versione, ad esempio `split_and_bridge.html`. Le copie numerate `-v-1.html`, `-v-2.html` ecc. sono archivi o versioni sperimentali, raggiungibili direttamente ma non indicizzati. I vecchi URL (senza il trattino dopo v) hanno redirect permanenti in `vercel.json`: quelli della release precedentemente stabile portano all’URL stabile, quelli di release classiche al relativo archivio.
+
+Quando si promuove una nuova release, aggiornare il file stabile e conservare l’archivio numerato. Non cambiare le chiavi localStorage/IndexedDB durante un semplice cambio di URL; prima di una futura migrazione di formato prevedere un import non distruttivo e testare i salvataggi e i link condivisi. La v3 di Split & Bridge resta sperimentale, indipendente dalla v2 stabile.
+
 ## Generatore batch di mappe F5+
 
 `tools/generate_f5_plus.py` porta in Python l'algoritmo di
-`waterworld-colonization-v1.html`. Richiede Python 3.9 o successivo, senza
+`waterworld-colonization-v-1.html`. Richiede Python 3.9 o successivo, senza
 dipendenze esterne.
 
 ```sh

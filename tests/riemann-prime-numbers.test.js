@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'riemann-prime-numbers-v2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'riemann-prime-numbers.html'), 'utf8');
 
 /** The page hands its heavy sums to a worker, whose code it keeps in one text. */
 function workerFunctions() {

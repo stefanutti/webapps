@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'big-o-simulator-v1.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'big-o-simulator.html'), 'utf8');
 const SCRIPT = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 
 /** The whole page script, on a page and an audio clock that only take notes. */

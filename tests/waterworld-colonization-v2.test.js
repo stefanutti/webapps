@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'waterworld-colonization-v2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'waterworld-colonization.html'), 'utf8');
 const SEVEN = ['555', '556', '557', '558', '559', '566', '567'];
 
 function cut(from, to) {
