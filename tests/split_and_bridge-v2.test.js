@@ -202,7 +202,7 @@ test('a failed bridge is rejected before rendering or committing the new map', (
   let diagnostic;
   const unexpected = () => { throw new Error('an invalid coloring was rendered or committed'); };
   const build = new Function('m', 'paintNew', 'rejectColoring', 'reload', 'commit', 'say', `
-    const ROOM = 1200, SMALL = 300; let morph = null, reducing = null, reduceNote = ''; const keep = () => {}; const acceptDrawing = () => true;
+    const ROOM = 1200, SMALL = 300; let morph = null, reducing = null, reduceNote = '', growPending = false; const keep = () => {}; const acceptDrawing = () => true;
     ${source}; return build;
   `)(map, () => attempt, (m, attempts, operation) => { diagnostic = { m, attempts, operation }; }, unexpected, unexpected, unexpected);
   assert.equal(build(0, .5, 2, .5, false), null);

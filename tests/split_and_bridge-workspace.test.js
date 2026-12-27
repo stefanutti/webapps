@@ -38,7 +38,8 @@ test('topology, wall selection, reduction, coloring, geometry, snapshots and sto
   const normalize=s=>region(s,'class PlaneMap {','const THEMES = {')
     .replace(/let builder = null, morph = null, turnedAt = -1e9, growing = false,[^;]*;/,'GROW_STATE')
     .replace(/function setGrowing\(on\) \{[\s\S]*?(?=function syncReduction\(\))/,'GROW_DRIVER')
-    .replace(/function syncReduction\(\)\{[\s\S]*?(?=function cancelReduction\(\))/,'RUN_UI');
+    .replace(/function syncReduction\(\)\{[\s\S]*?(?=function cancelReduction\(\))/,'RUN_UI')
+    .replace(/  if\(growPending\)setGrowing\(false\);\n/g,'');
   assert.equal(normalize(current),normalize(previous));
   assert.equal(region(current,'function exportMap()','/* =====================================================================\n   16. START'),region(previous,'function exportMap()','/* =====================================================================\n   16. START'));
   assert.match(current, /split-and-bridge-v2:/);

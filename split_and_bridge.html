@@ -1723,7 +1723,7 @@ const view = { x: 0, y: 0, k: 100, fit: true };
 let hist = [], cur = -1;                 // {snap, kind, label}
 let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
-let builder = null, morph = null, turnedAt = -1e9, growing = false, growTimer = 0, growGeneration = 0, replayAt = 0;
+let builder = null, morph = null, turnedAt = -1e9, growing = false, growTimer = 0, growGeneration = 0, growWorker = null, growPending = false, replayAt = 0;
 let zoomed = false, lastFrame = 0;
 let reducing = null, reduceAt = 0, reduceNote = '';
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
@@ -1911,6 +1911,7 @@ function stoppedDrawing() {
   say('This move would cross a wall. The last valid map was kept. Try another edge.',9000);
 }
 function build(dA, sA, dB, sB, quiet) {
+  if(growPending)setGrowing(false);
   if(reducing)finishReduction('Reduction stopped.');
   if (m.F.length >= ROOM) { say(`${ROOM} cells is as far as this page goes.`); return null; }
   if (m.F.length > SMALL && !fits([dA, sA, dB, sB])) { say('There is no room to draw this wall. Try two other edges.'); return null; }
@@ -1925,6 +1926,7 @@ function build(dA, sA, dB, sB, quiet) {
   return r;
 }
 function removeEdge(e) {
+  if(growPending)setGrowing(false);
   if(reducing)finishReduction('Reduction stopped.');
   reduceNote='';const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
   keep(); morph = null; const previous=m.clone(), r = m.remove(e);
@@ -1978,6 +1980,7 @@ function setGrowing(on) {
   // Do not run growth from the rendering loop. A long wall calculation can
   // otherwise make the very next frame immediately due, starving touch input.
   clearTimeout(growTimer);growTimer=0;const generation=++growGeneration;
+  if(growWorker){growWorker.terminate();growWorker=null;}growPending=false;
   if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); scheduleGrow(generation,30); }
   else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
 }
@@ -1988,6 +1991,7 @@ function scheduleGrow(generation,delay=growPause()){
     if(!growing||generation!==growGeneration)return;
     growTimer=0;
     if(document.hidden||morph){scheduleGrow(generation,Math.max(100,growPause()));return;}
+    if(m.F.length<ui.stop&&m.F.length>SMALL&&typeof Worker!=='undefined'){growLarge(generation);return;}
     if(m.F.length>=ui.stop||!growOne(true)){
       if(growing){setGrowing(false);if(!$('colorWarning').open)say(`Stopped at ${m.F.length} cells.`);}
       return;
@@ -1998,6 +2002,55 @@ function scheduleGrow(generation,delay=growPause()){
     // The browser gets a chance to process input even on a large graph.
     scheduleGrow(generation,Math.max(30,growPause()));
   },delay);
+}
+
+// Large faces can make routing/geometry repair or coloring a single wall expensive.
+// Compute on an isolated copy in a worker; Stop can terminate it WITHOUT touching
+// the last valid map, its colors, or its history. The same engine and heuristics
+// are used, not a second implementation of graph construction.
+function createGrowthWorker(){
+  const source=$('engine').textContent+'\nlet m,ui; const SMALL=300;\n'+chooseWall.toString()+'\n'+fits.toString()+'\n'+
+    `self.onmessage=({data})=>{
+      try{
+        m=Object.assign(new PlaneMap(),data.map).refresh();ui={rule:data.rule};
+        let wall=chooseWall();for(let i=0;i<12&&!fits(wall);i++)wall=chooseWall();
+        if(!fits(wall)){postMessage({kind:'no-room'});return;}
+        const r=m.bridge(...wall);
+        if(findCrossing(m)||m.area(m.outer)>=0){m=repairDrawing(m);if(!m){postMessage({kind:'no-room'});return;}}
+        const attempt=colorAttempt(m,r.face);
+        postMessage({kind:attempt.ok?'wall':'color-failure',map:diagnosticMap(m),r,wall,attempt});
+      }catch(e){postMessage({kind:'error',message:String(e)});}
+    };`;
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+}
+function growLarge(generation){
+  letGo();land();const previous=m,step=cur,rule=ui.rule;
+  try{if(!growWorker)growWorker=createGrowthWorker();}
+  catch(e){setGrowing(false);say('Background growth is unavailable. Use Add one wall.',9000);return;}
+  const worker=growWorker;growPending=true;
+  const active=()=>growing&&generation===growGeneration&&growWorker===worker;
+  worker.onerror=()=>{if(active()){setGrowing(false);say('Background growth stopped. The last valid map was kept.',9000);}};
+  worker.onmessage=({data})=>{
+    if(!active())return;
+    growPending=false;
+    // Ignore work based on an earlier graph, color state, rule or a lowered limit.
+    if(m!==previous||cur!==step||ui.rule!==rule){scheduleGrow(generation,30);return;}
+    if(m.F.length>=ui.stop){setGrowing(false);say(`Growth stopped at ${m.F.length} cells.`);return;}
+    if(data.kind==='no-room'){setGrowing(false);say('No safe wall found. The last valid map was kept.',9000);return;}
+    if(data.kind==='error'){setGrowing(false);say('Background growth stopped. The last valid map was kept.',9000);return;}
+    const q=Object.assign(new PlaneMap(),data.map).refresh(),r=data.r,[dA,sA,dB,sB]=data.wall;
+    if(data.kind==='color-failure'){
+      rejectColoring(q,[data.attempt],{kind:'bridge',dA,sA,dB,sB,edge:r.edge,face:r.face,parent:r.parent});return;
+    }
+    if(!validColors(q)||findCrossing(q)||q.area(q.outer)>=0){setGrowing(false);say('No safe wall found. The last valid map was kept.',9000);return;}
+    reduceNote='';keep();m=q;const was=rgb[r.parent];rgb[r.face]=was?was.slice():undefined;flash={e:r.edge,t:performance.now()};
+    reload(false);commit('bridge',dA===dB?`Doubled edge ${dA>>1}`:`Bridged edges ${dA>>1} and ${dB>>1}`);
+    if(!active())return;
+    say(`${m.F.length} cells.`,1500);scheduleGrow(generation,Math.max(30,growPause()));
+  };
+  try{worker.postMessage({map:diagnosticMap(m),rule});}
+  catch(e){setGrowing(false);say('Background growth stopped. The last valid map was kept.',9000);}
 }
 
 function syncReduction(){
@@ -2295,7 +2348,7 @@ function frame(now) {
   if (builder) { stepBuilder(now); dirty = true; }
   if (morph) stepMorph(now);
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
-  else if (look.settle && now - turnedAt > 300 || builder) {      // a map being turned is about to be replaced: settling it would only slow the turning
+  else if (!growPending && (look.settle && now - turnedAt > 300 || builder)) {      // a map being turned is about to be replaced: settling it would only slow the turning
     const ongoing = growing || !!reducing || !!builder;
     if (!ongoing && !foam.resting && settleWakeStart !== foam.settleStarted) armSettleFinish();
     foam.motion = foam.settleScale(now, ongoing);
@@ -2415,6 +2468,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = at(e); 
 /* Dragging a vertex or a film. Neighboring points follow part of the way; a move that would push one film through
    another is cut down until it does not. */
 function moveHandle() {
+  if(growPending)setGrowing(false);
   const pts = []; let hx, hy, main;
   const spread = (e, w) => { const k = m.pts[e].length / 2; for (let i = 0; i < k; i++) { const q = w((i + 1) / (k + 1)); if (q > 0) pts.push([foam.ei[e] + i, q]); } };
   if (drag.v !== undefined) { main = foam.vi[drag.v]; pts.push([main, 1]); for (const d of m.around(drag.v)) spread(d >> 1, t => d & 1 ? t : 1 - t); }
