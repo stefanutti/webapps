@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'split_and_bridge-v1.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'split_and_bridge-v-1.html'), 'utf8');
 
 test('Split & Bridge exposes two separate edge fields', () => {
   assert.match(html, /id="edgeSplitInputA"/);
@@ -167,7 +167,7 @@ test('graph gestures are unified for mouse and touch', () => {
 function loadPage(elements = {}) {
   const vm = require('node:vm');
   const document = { getElementById: (id) => elements[id] ?? null, querySelectorAll: () => [] };
-  const window = { addEventListener() {}, location: { href: 'https://example.org/split_and_bridge-v1.html#top' } };
+  const window = { addEventListener() {}, location: { href: 'https://example.org/split_and_bridge-v-1.html#top' } };
   const context = vm.createContext({ document, window, console, setTimeout, requestAnimationFrame() {} });
   for (const [, source] of html.matchAll(/<script id="[a-z-]+">([\s\S]*?)<\/script>/g)) vm.runInContext(source, context);
   return (expression) => vm.runInContext(expression, context);
@@ -219,7 +219,7 @@ test('the settings accept the steps their fields offer', () => {
 
 test('only a fault of the page itself stops the graph', () => {
   const isPageFault = loadPage()('isPageFault');
-  const own = 'https://example.org/split_and_bridge-v1.html';
+  const own = 'https://example.org/split_and_bridge-v-1.html';
   const error = new Error('x');
   assert.equal(isPageFault({ message: 'x', error, filename: own }), true);
   assert.equal(isPageFault({ message: 'x', error, filename: 'https://unpkg.com/cytoscape@3.27.0/dist/cytoscape.min.js' }), true);

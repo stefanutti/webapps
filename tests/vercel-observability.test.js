@@ -3,21 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const pages = [
-  'index.html',
-  'index-v1.html',
-  'index-v2.html',
-  'aikido-v1.html',
-  'split_and_bridge-v1.html',
-  'waterworld-colonization-v1.html',
-  'aikido-v2.html',
-  'split_and_bridge-v2.html',
-  'waterworld-colonization-v2.html',
-  'fisioterapia-v2.html',
-  'riemann-prime-numbers-v2.html',
-  'big-o-simulator-v1.html',
-];
-
+const pages = fs.readdirSync(path.join(__dirname, '..')).filter(p=>p.endsWith('.html') && !['fisioterapia-v-1.html','riemann-prime-numbers-v-1.html'].includes(p)).sort();
 const integrations = [
   {
     name: 'Web Analytics',

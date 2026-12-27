@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'..','split_and_bridge-v2.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'..','split_and_bridge.html'),'utf8');
 const src=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const E=new Function(src+';return {drawSeed,drawFresh,PlaneMap,SHAPES,prism,findCrossing,planSmallRemoval,countSmallFaces,validColors,colorAttempt,smallFaceEdges,roundedDrawing};')();
 function seed(){const m=E.drawSeed();m.F.forEach((f,i)=>m.color[f]=i);return m;}

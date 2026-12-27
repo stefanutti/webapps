@@ -15,7 +15,7 @@ function cut(html, from, to) {
 
 /* ---------- Physiotherapy: what the page accepts from its storage, where a copy written by others can end up ---------- */
 
-const physio = read('fisioterapia-v2.html');
+const physio = read('fisioterapia.html');
 
 function loadPhysio(stored, figure = null) {
   const code = cut(physio, 'const clamp = ', '\n') + '\n' + cut(physio, 'const DEF = {', 'function save()');
@@ -89,7 +89,7 @@ test('physiotherapy survives a damaged copy and keeps the good sessions', () => 
 /* ---------- Aikido: two copies of the page open at once ---------- */
 
 test('aikido adds to what another tab has saved in the meantime', () => {
-  const html = read('aikido-v2.html');
+  const html = read('aikido.html');
   const code = cut(html, 'function cleanProgress(o){', '\n}\n') + '\n}\n' + cut(html, 'function edit(i, patch){', '\n');
   let stored = {};
   const store = { get: () => structuredClone(stored), set: (key, value) => { stored = structuredClone(value); } };

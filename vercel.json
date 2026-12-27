@@ -25,5 +25,72 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/aikido-v1.html",
+      "destination": "/aikido-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/aikido-v2.html",
+      "destination": "/aikido.html",
+      "permanent": true
+    },
+    {
+      "source": "/big-o-simulator-v1.html",
+      "destination": "/big-o-simulator.html",
+      "permanent": true
+    },
+    {
+      "source": "/fisioterapia-v1.html",
+      "destination": "/fisioterapia-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/fisioterapia-v2.html",
+      "destination": "/fisioterapia.html",
+      "permanent": true
+    },
+    {
+      "source": "/index-v1.html",
+      "destination": "/index-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/index-v2.html",
+      "destination": "/index-v-2.html",
+      "permanent": true
+    },
+    {
+      "source": "/riemann-prime-numbers-v1.html",
+      "destination": "/riemann-prime-numbers-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/riemann-prime-numbers-v2.html",
+      "destination": "/riemann-prime-numbers.html",
+      "permanent": true
+    },
+    {
+      "source": "/split_and_bridge-v1.html",
+      "destination": "/split_and_bridge-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/split_and_bridge-v2.html",
+      "destination": "/split_and_bridge.html",
+      "permanent": true
+    },
+    {
+      "source": "/waterworld-colonization-v1.html",
+      "destination": "/waterworld-colonization-v-1.html",
+      "permanent": true
+    },
+    {
+      "source": "/waterworld-colonization-v2.html",
+      "destination": "/waterworld-colonization.html",
+      "permanent": true
+    }
   ]
 }

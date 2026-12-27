@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'split_and_bridge-v2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'split_and_bridge.html'), 'utf8');
 
 /** The page keeps the map and its algorithms in a script of their own, which needs no page to run. */
 function engine() {
