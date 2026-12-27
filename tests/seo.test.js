@@ -19,7 +19,14 @@ const head = p => read(p).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1];
 const value = (h, name, key='name') => h.match(new RegExp('<meta '+key+'="'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'" content="([^"]*)"','i'))?.[1];
 
 test('every HTML release has unique descriptive metadata, a canonical URL and a local social preview', () => {
-  const pages = fs.readdirSync(root).filter(p => p.endsWith('.html')).sort();
+  const experimental = 'split_and_bridge-v-3.html';
+  const pages = fs.readdirSync(root).filter(p => p.endsWith('.html') && p !== experimental).sort();
+  const experimentalHead = head(experimental);
+  assert.match(value(experimentalHead,'robots'), /noindex/);
+  assert.match(experimentalHead, /<link rel="canonical" href="https:\/\/stefanutti\.vercel\.app\/split_and_bridge-v2\.html">/);
+  for (const p of ['index.html','index-v1.html','index-v2.html','sitemap.xml']) {
+    assert.ok(!read(p).includes(experimental), p + ' must not link the experimental version');
+  }
   assert.deepEqual(pages, [...canonical.keys()].sort(), 'update the canonical inventory when publishing another page');
   const titles = new Set(), descriptions = new Set();
   for (const p of pages) {
