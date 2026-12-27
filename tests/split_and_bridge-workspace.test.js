@@ -31,9 +31,16 @@ test('Build exposes Grow, Add, F2/F3/F4 before settings and presets; File starts
   assert.ok(current.indexOf('id="ham"')>current.indexOf('id="t-facts"'));
   assert.ok(current.indexOf('id="ham"')<current.indexOf('id="t-view"'));
 });
-test('topology, growth, reduction, coloring, geometry, snapshots and storage engine are unchanged', () => {
+test('topology, wall selection, reduction, coloring, geometry, snapshots and storage engine are unchanged', () => {
   const region = (s,a,b) => s.slice(s.indexOf(a),s.indexOf(b));
-  assert.equal(region(current,'class PlaneMap {','const THEMES = {'),region(previous,'class PlaneMap {','const THEMES = {'));
+  // Growth scheduling is now intentionally cancellable and outside the renderer.
+  // Keep the actual graph engine, wall selection and reductions identical.
+  const normalize=s=>region(s,'class PlaneMap {','const THEMES = {')
+    .replace(/let builder = null, morph = null, turnedAt = -1e9, growing = false,[^;]*;/,'GROW_STATE')
+    .replace(/function setGrowing\(on\) \{[\s\S]*?(?=function syncReduction\(\))/,'GROW_DRIVER')
+    .replace(/function syncReduction\(\)\{[\s\S]*?(?=function cancelReduction\(\))/,'RUN_UI')
+    .replace(/  if\(growPending\)setGrowing\(false\);\n/g,'');
+  assert.equal(normalize(current),normalize(previous));
   assert.equal(region(current,'function exportMap()','/* =====================================================================\n   16. START'),region(previous,'function exportMap()','/* =====================================================================\n   16. START'));
   assert.match(current, /split-and-bridge-v2:/);
 });
