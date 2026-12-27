@@ -144,7 +144,7 @@ test('with colored edges the cells can be transparent, and show only when they a
 });
 
 test('the switch for transparent cells goes with the colored edges, and a color for the cells turns it off', () => {
-  const edges = html.match(/<section><h2>Edges<\/h2>[\s\S]*?<\/section>/)[0];
+  const edges = html.match(/<section class="task-card" id="colorDisplay">[\s\S]*?<\/section>/)[0];
   assert.match(edges, /id="tait"[\s\S]*<label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off">/);
   assert.match(html, /\$\('glass'\)\.parentElement\.hidden = !ui\.tait/);
   assert.match(html, /\$\('fillMode'\)\.addEventListener\('click', .*ui\.glass = false; showTait\(\)/);
