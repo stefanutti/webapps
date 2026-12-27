@@ -93,10 +93,11 @@ test('every former versioned URL redirects in one permanent hop; archive files r
   }
 });
 
-test('current modules use the identical runtime as their corresponding archived release', () => {
+test('unversioned modules preserve existing storage identities and unchanged release runtimes', () => {
   const runtime = p => [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!m[1].includes('ld+json')).map(m=>m[2]);
   for (const [p,v] of releases) {
-    assert.deepEqual(runtime(p),runtime(p.replace('.html','-v-'+v+'.html')),p);
+    // Split & Bridge has an intentional new workspace UI; its engine is checked separately.
+    if(p !== 'split_and_bridge.html') assert.deepEqual(runtime(p),runtime(p.replace('.html','-v-'+v+'.html')),p);
   }
   assert.match(read('split_and_bridge.html'), /split-and-bridge-v2:/);
   assert.match(read(experimental), /split-and-bridge-v-3:/);

@@ -233,6 +233,114 @@
     #foot{left:calc(var(--gap) + 232px);bottom:var(--gap);gap:6px}
   }
   @media (max-width:350px){.home{gap:0;font-size:0}}
+
+  /* ---------- task-oriented workspace ---------- */
+  :root{--panel-w:340px}
+  #tabs{gap:3px;padding:8px 8px 7px;align-items:stretch}
+  #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-width:0;min-height:53px;padding:6px 2px;border-radius:9px;font-size:12px;line-height:1.15}
+  #tabs button svg{width:20px;height:20px}
+  #tabs button[aria-selected="true"]{background:var(--fill-2);color:var(--ink)}
+  #tabs button[aria-selected="true"]::after{display:none}
+  #panelHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 8px;flex:none}
+  #panelHeader h2{font-size:20px;letter-spacing:-.025em;font-weight:600;line-height:1.2}
+  .panel-eyebrow{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;color:var(--ink-2);margin-bottom:4px}
+  .pane{padding:10px 14px 28px}
+  .pane section+section{margin-top:17px;padding-top:16px}
+  .pane .task-card{border:1px solid var(--line);background:var(--fill);border-radius:12px;padding:12px;margin:0 0 10px}
+  .pane .task-card+section:not(.task-card){margin-top:16px}
+  .pane .task-card p{font-size:12.5px}
+  .card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+  .card-heading h2{margin:0}
+  .task-card .card-heading+:not(p){margin-top:0}
+  .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+  .quick-actions .btn{min-height:42px}
+  .quiet-btn{background:transparent;border-color:var(--line-2);color:var(--ink-2);min-height:36px;padding:5px 9px}
+  .share-row{margin-top:7px}.muted-text{font-size:11.5px;color:var(--ink-2)}
+  .btn svg.i{width:17px;height:17px}
+  .btn:has(svg.i){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  #reduceButtons{margin-top:8px}
+  #reduceStatus:empty{display:none}
+  #reduceStatus{min-height:0;margin-top:6px;font-size:12px}
+  .settings-group{margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  .settings-group>summary,.inline-details>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;color:var(--ink);font-weight:600}
+  .settings-group>summary::-webkit-details-marker,.inline-details>summary::-webkit-details-marker{display:none}
+  .settings-group>summary::after,.inline-details>summary::after{content:"";width:7px;height:7px;border:solid var(--ink-2);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px;flex:none}
+  .settings-group[open]>summary::after,.inline-details[open]>summary::after{transform:rotate(225deg)}
+  .settings-group>summary small{display:block;color:var(--ink-2);font-weight:400;font-size:11.5px;line-height:1.4;margin-top:2px}
+  .settings-body{padding:0 12px 12px}
+  .inline-details{margin-top:10px;border-top:1px solid var(--line)}
+  .inline-details>summary{padding-left:0;padding-right:0}
+  .inline-details .row{margin-top:8px}
+  #fillMode{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}
+  #fillMode button{min-height:32px}
+  #newMapSection{scroll-margin:8px}
+  #panelHeader #sheet{position:static;flex:none}
+  #top .ib:focus-visible,#tabs button:focus-visible{outline-offset:-2px}
+  /* In portrait the five workspaces are a persistent bottom dock, not a hidden
+     settings menu. The stage ends above the dock, so map controls stay clear. */
+  @media (max-width:820px) and (min-height:501px), (max-width:599px) and (max-height:500px){
+    :root{--dock-h:calc(58px + env(safe-area-inset-bottom,0px))}
+    html,body{height:100dvh}
+    body,body.wide{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+    #stage{height:calc(100dvh - var(--dock-h))}
+    #panel{width:100%;height:min(64dvh,560px);left:0;right:0;bottom:0;transform:none;
+      border-radius:17px 17px 0 0;box-shadow:0 -8px 30px #0003;transition:height .19s ease,border-radius .19s ease;overflow:hidden}
+    #tabs{order:10;height:var(--dock-h);padding:3px 7px calc(4px + env(safe-area-inset-bottom,0px));border-bottom:0;border-top:1px solid var(--line);background:var(--panel)}
+    #tabs button{min-height:44px;gap:3px;padding:4px 2px;font-size:11.5px}
+    #panelHeader{padding:11px 15px 6px}
+    #panelHeader h2{font-size:18px}
+    #sheet{display:grid}
+    #panelHeader .panel-eyebrow{display:none}
+    .pane{padding:8px 12px 15px;min-height:0;overscroll-behavior:contain}
+    .pane .task-card{padding:10px;margin-bottom:8px}
+    .quick-actions .btn{min-height:44px}
+    .card-heading .quiet-btn{min-height:34px}
+    body.wide #panel{height:var(--dock-h);transform:none;visibility:visible;border-radius:0;box-shadow:none}
+    body.wide #panelHeader,body.wide #panel .pane{display:none!important}
+    body.wide #tabs{border-top:0}
+    body.wide #tabs button[aria-selected="true"]{background:none;color:var(--ink-2)}
+    #head{left:var(--gap)}
+    #top{gap:0}
+    #top .ib{width:35px;height:38px}
+    #rail{max-width:calc(100% - 2*var(--gap));padding:4px;gap:2px}
+    .tool{width:54px;min-height:46px;padding:6px 2px 5px;gap:2px;font-size:11.5px}
+    #rail hr{margin:4px 2px}
+    #foot{bottom:calc(var(--gap) + 60px);gap:5px}
+    #say{padding:2px 9px;min-height:24px;font-size:12px}
+    #time{gap:6px}
+    #kempe{gap:4px;padding:4px 6px}
+    .kempe-mode{gap:4px}
+    .pair{min-width:40px;min-height:42px}
+    .seg button{padding:5px 9px}
+    #fit{touch-action:manipulation}
+  }
+  @media(max-width:350px){
+    #top .ib{width:31px}
+    .tool{width:48px;font-size:10.5px}
+    #tabs button{font-size:10.5px}
+    .pair{min-width:38px;padding:3px;gap:2px}
+    .pair-colors{min-width:30px}
+    .pane .task-card{padding:8px}
+    #panelHeader{padding:9px 13px 3px}
+    .card-heading{margin-bottom:4px}
+    #reduceButtons{margin-top:5px}
+    #reduceStatus{margin-top:4px}
+    .pane .task-card p{font-size:12px}
+  }
+  @media(max-height:500px) and (min-width:600px){
+    #tabs{padding:6px 48px 6px 6px}
+    #tabs button{font-size:11px;min-height:42px}
+    #tabs button svg{width:17px;height:17px}
+    #panelHeader{padding:10px 14px 4px}
+    #panelHeader #sheet{position:absolute;right:7px;top:7px}
+    #panelHeader .panel-eyebrow{display:none}
+  }
+
+  @media(max-height:500px) and (min-width:780px){
+    body{grid-template-columns:minmax(0,1fr) 324px}
+    body.wide{grid-template-columns:minmax(0,1fr) 0}
+  }
   @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 <script>
@@ -254,7 +362,7 @@
     <button class="ib" id="redo" aria-label="Redo" title="Redo (Shift Cmd or Ctrl Z)"><svg class="i"><use href="#i-redo"/></svg></button>
     <button class="ib" id="fit" aria-label="Fit the map in view" title="Fit the map in view (F)"><svg class="i"><use href="#i-fit"/></svg></button>
     <button class="ib" id="help" aria-label="Help" title="Help (?)"><svg class="i"><use href="#i-help"/></svg></button>
-    <button class="ib" id="wide" aria-label="Show or hide the panel" title="Show or hide the panel (P)" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
+    <button class="ib" id="wide" aria-controls="panel" aria-label="Show or hide the panel" title="Show or hide the panel (P)" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
   </div>
   <div id="rail">
     <div role="radiogroup" aria-label="Tool" id="tools" style="display:contents">
@@ -284,23 +392,20 @@
 </main>
 
 <aside id="panel" aria-label="Map settings">
-  <div id="tabs" role="tablist">
-    <button role="tab" data-tab="build">Build</button><button role="tab" data-tab="color">Color</button><button role="tab" data-tab="facts">Facts</button><button role="tab" data-tab="view">View</button><button role="tab" data-tab="file">File</button>
+  <div id="tabs" role="tablist" aria-label="Map workspaces">
+    <button id="nav-build" role="tab" data-tab="build" aria-controls="t-build"><svg class="i" aria-hidden="true"><use href="#i-bridge"/></svg><span>Build</span></button>
+    <button id="nav-color" role="tab" data-tab="color" aria-controls="t-color"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span>Color</span></button>
+    <button id="nav-facts" role="tab" data-tab="facts" aria-controls="t-facts"><svg class="i" aria-hidden="true"><use href="#i-facts"/></svg><span>Analyze</span></button>
+    <button id="nav-view" role="tab" data-tab="view" aria-controls="t-view"><svg class="i" aria-hidden="true"><use href="#i-view"/></svg><span>View</span></button>
+    <button id="nav-file" role="tab" data-tab="file" aria-controls="t-file"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span>File</span></button>
   </div>
-  <button class="ib" id="sheet" aria-label="Close the panel"><svg class="i"><use href="#i-close"/></svg></button>
+  <div id="panelHeader"><div><p class="panel-eyebrow">Workspace</p><h2 id="panelTitle">Build &amp; reduce</h2></div><button class="ib" id="sheet" aria-label="Close the panel" aria-controls="panel"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
 
-  <div class="pane" id="t-build" role="tabpanel">
-    <section><h2>Start from</h2><p>Each map is built in front of you, wall by wall, from the double bubble.</p><div id="shapes"></div></section>
-    <section><h2>Grow</h2>
-      <div class="pick" id="rule" role="radiogroup" aria-label="Where new walls go">
-        <label><input type="radio" name="rule" value="even" autocomplete="off">Even cells<small>Halve the large cells first.</small></label>
-        <label><input type="radio" name="rule" value="five" autocomplete="off">Five sides or more<small>Avoid small cells. These are the hard maps for the four color theorem.</small></label>
-        <label><input type="radio" name="rule" value="any" autocomplete="off">Anywhere<small>Any two edges of any cell.</small></label>
-      </div>
-      <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1" autocomplete="off"></div>
-      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10" autocomplete="off"></div>
-      <div class="row"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div></section>
-    <section><h2>Remove small faces</h2><p>Remove one incident wall at a time until no face of the selected size remains, or no safe reduction is available. Each step can be undone.</p>
+  <div class="pane" id="t-build" role="tabpanel" aria-labelledby="nav-build">
+    <section class="task-card action-card"><div class="card-heading"><h2>Grow</h2><button class="btn quiet-btn" id="newMapShortcut"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New map</button></div>
+      <div class="quick-actions"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button></div>
+    </section>
+    <section class="task-card"><h2>Reduce small faces</h2><p>Each step can be undone.</p>
       <div id="reduceButtons" role="group" aria-label="Remove faces by number of sides">
         <button class="btn" id="removeF2" data-reduce="2" aria-pressed="false" aria-label="Remove all two-sided faces">Remove F2</button>
         <button class="btn" id="removeF3" data-reduce="3" aria-pressed="false" aria-label="Remove all three-sided faces">Remove F3</button>
@@ -308,25 +413,37 @@
       </div>
       <p class="note" id="reduceStatus" role="status" aria-live="polite"></p>
     </section>
+    <details class="settings-group" id="growthSettings"><summary><span>Growth settings<small id="growthSummary">Rule, speed and limit</small></span></summary><div class="settings-body">
+      <div class="pick" id="rule" role="radiogroup" aria-label="Where new walls go">
+        <label><input type="radio" name="rule" value="even" autocomplete="off">Even cells<small>Halve the large cells first.</small></label>
+        <label><input type="radio" name="rule" value="five" autocomplete="off">Five sides or more<small>Avoid small cells. These are the hard maps for the four color theorem.</small></label>
+        <label><input type="radio" name="rule" value="any" autocomplete="off">Anywhere<small>Any two edges of any cell.</small></label>
+      </div>
+      <div class="slide"><label for="pace">Speed</label><output></output><input type="range" id="pace" min="1" max="10" step="1" autocomplete="off"></div>
+      <div class="slide"><label for="stop">Stop at</label><output></output><input type="range" id="stop" min="10" max="1000" step="10" autocomplete="off"></div>
+      </div></details>
+    <section id="newMapSection" class="task-card"><h2 tabindex="-1" id="newMapHeading">Start from a new map</h2><p>Each map is built in front of you, wall by wall, from the double bubble.</p><div id="shapes"></div></section>
+
   </div>
 
-  <div class="pane" id="t-color" role="tabpanel" hidden>
-    <section><h2>Cells</h2>
+  <div class="pane" id="t-color" role="tabpanel" aria-labelledby="nav-color" hidden>
+    <section class="task-card" id="colorDisplay"><div class="card-heading"><h2>Display</h2><button class="btn quiet-btn" id="kempeShortcut"><svg class="i" aria-hidden="true"><use href="#i-kempe"/></svg>Kempe</button></div>
       <div class="seg" id="fillMode" role="radiogroup" aria-label="Color cells by"><button role="radio" data-v="four">Four colors</button><button role="radio" data-v="sides">Sides</button><button role="radio" data-v="age">Age</button><button role="radio" data-v="none">None</button></div>
-      <div id="legend" class="note"></div></section>
-    <section><h2>Edges</h2><p>Four colors on the cells give three on the edges: every vertex meets all of them. Tait found this in 1880.</p>
-      <label class="between">Color the edges<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off"></label><div id="taitKey"></div></section>
-    <section><h2>Hamiltonian cycle</h2><p>One loop along the edges that visits every vertex once. Tait hoped every polyhedron had one. Open the Tutte graph to see why he was wrong.</p>
-      <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham" autocomplete="off"></label><p id="hamSay" aria-live="polite"></p></section>
+      <label class="between">Tait edge colors<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off"></label></section>
+    <section><h2>Face colors &amp; palette</h2><div id="legend" class="note"></div></section>
+    <section><h2>Tait coloring</h2><p>Four face colors give three edge colors: every vertex meets all three. Tait found this in 1880.</p><div id="taitKey"></div></section>
   </div>
 
-  <div class="pane" id="t-facts" role="tabpanel" hidden>
+  <div class="pane" id="t-facts" role="tabpanel" aria-labelledby="nav-facts" hidden>
     <section><h2>Euler’s formula</h2><div id="euler"></div></section>
     <section><h2>Cells by number of sides</h2><p>Point at a row to find those cells on the map. Updates about once a second during growth.</p><div id="hist"></div><p class="note" id="twelve"></p></section>
+    <section><h2>Hamiltonian cycle</h2><p>One loop along the edges that visits every vertex once. Tait hoped every polyhedron had one. Open the Tutte graph to see why he was wrong.</p>
+      <label class="between">Show a cycle<input type="checkbox" class="sw" id="ham" autocomplete="off"></label><p id="hamSay" aria-live="polite"></p></section>
     <section><h2>What kind of map this is</h2><dl class="facts" id="facts"></dl></section>
+
   </div>
 
-  <div class="pane" id="t-view" role="tabpanel" hidden>
+  <div class="pane" id="t-view" role="tabpanel" aria-labelledby="nav-view" hidden>
     <section><h2>Show</h2>
       <label class="between">Vertices<input type="checkbox" class="sw" data-look="dots" autocomplete="off"></label>
       <label class="between">Vertex numbers<input type="checkbox" class="sw" data-look="vnum" autocomplete="off"></label>
@@ -345,16 +462,16 @@
       <button class="btn" id="defaults">Reset the view</button></section>
   </div>
 
-  <div class="pane" id="t-file" role="tabpanel" hidden>
-    <section><h2>Picture</h2>
+  <div class="pane" id="t-file" role="tabpanel" aria-labelledby="nav-file" hidden>
+    <section class="task-card"><h2>Map files</h2><p>JSON preserves the graph, colors and drawing.</p>
+      <div class="row"><button class="btn main" id="open">Open a map</button><button class="btn" id="json">Save JSON</button><input type="file" id="file" accept=".json,.jsonl,.txt" hidden></div>
+      <div class="row share-row"><button class="btn" id="link">Copy link</button><span class="muted-text">Nothing is uploaded.</span></div>
+      <details class="inline-details"><summary>Other graph formats</summary><p>Cell list is compatible with Waterworld; DOT is for Graphviz.</p><div class="row"><button class="btn" id="cells">Save cell list</button><button class="btn" id="dotfile">Save DOT</button></div></details>
+      <p class="note">Or drop a JSON file or cell list on the map.</p></section>
+    <section class="task-card"><h2>Export picture</h2>
+      <div class="row"><button class="btn main" id="png">Save PNG</button><button class="btn" id="svg">Save SVG</button></div>
       <div class="between"><label for="scale">PNG size</label><select id="scale" style="width:auto" autocomplete="off"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option></select></div>
-      <label class="between">Transparent background<input type="checkbox" class="sw" id="clear" autocomplete="off"></label>
-      <div class="row"><button class="btn main" id="png">Save PNG</button><button class="btn" id="svg">Save SVG</button></div></section>
-    <section><h2>Share</h2><p>The whole map fits in a link. Nothing is uploaded.</p><button class="btn" id="link">Copy link</button></section>
-    <section><h2>Save and open</h2><p>JSON keeps the drawing. The cell list is the format of the Waterworld pages. DOT is for Graphviz.</p>
-      <div class="row"><button class="btn" id="json">Save JSON</button><button class="btn" id="cells">Save cell list</button><button class="btn" id="dotfile">Save DOT</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn main" id="open">Open a map</button><input type="file" id="file" accept=".json,.jsonl,.txt" hidden></div>
-      <p class="note">You can also drop a file on the map. JSON and cell lists can be opened.</p></section>
+      <label class="between">Transparent background<input type="checkbox" class="sw" id="clear" autocomplete="off"></label></section>
     <section id="colorFailureFile" hidden><h2>Coloring diagnostic</h2><p>The most recent failed search, including the previous map and the attempted coloring.</p><button class="btn" id="downloadLastColorFailure">Download diagnostic JSON</button></section>
   </div>
 </aside>
@@ -404,6 +521,7 @@
 
   <details class="help-section" id="helpControls">
     <summary>Controls and keyboard shortcuts</summary>
+  <p>Use the workspace tabs to go straight to <b>Build</b> (grow, reduce, start a new map), <b>Color</b> (palettes, Tait edges and Kempe), <b>Analyze</b> (Euler, face sizes and Hamiltonian cycle), <b>View</b> (labels and appearance), or <b>File</b> (open, save and share). On a phone held upright the tabs remain at the bottom; tap the active tab again or the close button to return to the map. The map toolbar is unchanged.</p>
   <table>
     <tr><td>Drag</td><td>From one edge to another edge of the same cell, to bridge them. Clicking one and then the other works too.</td></tr>
     <tr><td>Click a cell</td><td>See its sides, halve it, or turn the map so that it is outside.</td></tr>
@@ -441,6 +559,11 @@
   <symbol id="i-move" viewBox="0 0 20 20"><path d="M10 10L3 5.500M10 10l7-4.500M10 10v8"/><circle class="f" cx="10" cy="10" r="2.900"/></symbol>
   <symbol id="i-remove" viewBox="0 0 20 20"><path d="M4 2.500c1.600 5 1.600 10 0 15M16 2.500c-1.600 5-1.600 10 0 15M7.800 7.800l4.400 4.400M12.200 7.800l-4.400 4.400"/></symbol>
   <symbol id="i-kempe" viewBox="0 0 20 20"><circle cx="4.700" cy="13.500" r="2.700"/><circle class="f" cx="10" cy="7" r="2.900"/><circle cx="15.300" cy="13.500" r="2.700"/><path d="M6.400 11.400l1.800-2.200M13.600 11.400l-1.800-2.200"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 20 20"><circle cx="7" cy="7" r="3.3"/><circle cx="13" cy="7" r="3.3"/><circle cx="7" cy="13" r="3.3"/><circle cx="13" cy="13" r="3.3"/></symbol>
+  <symbol id="i-facts" viewBox="0 0 20 20"><path d="M3 16h14M5 13V9m5 4V4m5 9V7"/></symbol>
+  <symbol id="i-view" viewBox="0 0 20 20"><path d="M2.5 10c3-4.9 6-5.8 7.5-5.8s4.5.9 7.5 5.8c-3 4.9-6 5.8-7.5 5.8s-4.5-.9-7.5-5.8Z"/><circle cx="10" cy="10" r="2.4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 20 20"><path d="M3.3 6V4h5l1.5 2h6.9v10h-13.4z"/><path d="M3.3 8h13.4"/></symbol>
   <symbol id="i-grow" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><circle cx="10" cy="4.300" r="1.700"/><circle cx="15" cy="12.900" r="1.700"/><circle cx="5" cy="12.900" r="1.700"/></symbol>
 </defs></svg>
 
@@ -1962,7 +2085,18 @@ function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const 
 function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = clamp(Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh), 6, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
 const compact = () => innerWidth <= 820 || innerHeight <= 500;      // as in the styles
 let kempeBarHeight = 0;
-const stagePad = () => { const bar = ui.tool === 'kempe' ? Math.max(52, kempeBarHeight + 10) : 0; if (innerHeight <= 500 && innerWidth >= 600) return { l: 170, r: 170, t: 14, b: 86 + bar }; return innerWidth <= 820 ? { l: 22, r: 22, t: 96, b: 208 + bar } : { l: 108, r: 40, t: 74, b: 118 + bar }; };
+let dockHeadHeight = 96, dockFootHeight = 100;
+function measureDock() { dockHeadHeight = $('head').offsetHeight; dockFootHeight = $('foot').offsetHeight; dirty = true; }
+const stagePad = () => {
+  const bar = ui.tool === 'kempe' ? Math.max(52, kempeBarHeight + 10) : 0;
+  if (innerHeight <= 500 && innerWidth >= 600) return W < 600 ? {l:24,r:24,t:87,b:88+bar} : { l: 170, r: 170, t: 14, b: 86 + bar };
+  if (dockLayout()) {
+    const t = Math.max(93, dockHeadHeight + 24), b = Math.max(125, dockFootHeight + 82);
+    // Keep a useful canvas even at compact phone heights.
+    return { l: 14, r: 14, t, b: Math.max(70, Math.min(b, H - t - 90)) };
+  }
+  return { l: 108, r: 40, t: 74, b: 118 + bar };
+};
 
 function wantedRgb(map, f) {
   if (ui.fill === 'none') return THEMES[ui.theme].none;
@@ -2369,10 +2503,41 @@ function closeCard() { if (cardFace < 0) return; cardFace = -1; $('card').hidden
 /* =====================================================================
    14. THE PANEL
    ===================================================================== */
-function setTab(t) { ui.tab = t; for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('t-' + b.dataset.tab).hidden = !on; } saveLook(); cancelFactsRefresh(); refreshFacts(); }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
-$('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = [...$('tabs').children], i = (l.findIndex(b => b.dataset.tab === ui.tab) + d + l.length) % l.length; setTab(l[i].dataset.tab); l[i].focus(); });
-function togglePanel(on = document.body.classList.contains('wide')) { document.body.classList.toggle('wide', !on); $('wide').setAttribute('aria-pressed', on); resize(); }
+const workspaceTitles = {build:'Build & reduce', color:'Color the map', facts:'Analyze the graph', view:'Appearance', file:'Files & sharing'};
+const dockLayout = () => compact() && !(innerHeight <= 500 && innerWidth >= 600);
+function syncPanelNav() {
+  const open = !document.body.classList.contains('wide');
+  $('wide').setAttribute('aria-pressed', open); $('wide').setAttribute('aria-expanded', open);
+  for (const b of $('tabs').children) b.setAttribute('aria-expanded', open && b.dataset.tab === ui.tab);
+}
+function setTab(t) {
+  if (!Object.hasOwn(workspaceTitles, t)) return;
+  ui.tab = t;
+  for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('t-' + b.dataset.tab).hidden = !on; }
+  $('panelTitle').textContent = workspaceTitles[t]; syncPanelNav(); saveLook(); cancelFactsRefresh(); refreshFacts();
+}
+function selectWorkspace(t) {
+  const close = dockLayout() && !document.body.classList.contains('wide') && ui.tab === t;
+  setTab(t); if (dockLayout()) togglePanel(!close);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) selectWorkspace(b.dataset.tab); });
+$('tabs').addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault();
+  const l = [...$('tabs').children], i = (l.findIndex(b => b.dataset.tab === ui.tab) + d + l.length) % l.length;
+  setTab(l[i].dataset.tab); if (dockLayout()) togglePanel(true); l[i].focus();
+});
+function togglePanel(on = document.body.classList.contains('wide')) {
+  const panel = $('panel'), active = document.activeElement;
+  document.body.classList.toggle('wide', !on); syncPanelNav(); resize();
+  if (!on && panel.contains(active) && !$('tabs').contains(active)) (dockLayout() ? $('nav-' + ui.tab) : $('wide')).focus({preventScroll:true});
+}
+function syncGrowthSummary() {
+  const names = {even:'Even cells',five:'Five sides or more',any:'Anywhere'};
+  $('growthSummary').textContent = names[ui.rule] + ' · speed ' + ui.pace + '/10 · ' + ui.stop + ' cells';
+}
+$('newMapShortcut').addEventListener('click', () => { const h=$('newMapHeading'); h.focus({preventScroll:true}); $('newMapSection').scrollIntoView({block:'start',behavior:still.matches?'auto':'smooth'}); });
+$('kempeShortcut').addEventListener('click', () => { setTool('kempe'); if(compact()) togglePanel(false); });
+
 
 const MAPS = [
   ['Double bubble', () => PlaneMap.theta()], ['Tetrahedron', () => PlaneMap.fromFaces(SHAPES.tetra)], ['Prism', () => PlaneMap.fromFaces(prism(3))],
@@ -2414,7 +2579,7 @@ function legend() {
 function refocus(box) { const all = () => [...box.querySelectorAll('input,select,button')], i = all().indexOf(document.activeElement); return () => { if (i >= 0) all()[i]?.focus({ preventScroll: true }); }; }
 const sameColoring = (a, b) => { const to = {}; return m.F.every(f => (to[a[f]] ??= b[f]) === b[f]); };
 function refreshFacts() {
-  if (!m) return; if (ui.tab === 'color') { legend(); showHam(); } else if (ui.ham) showHam(); if (ui.tab !== 'facts') return;
+  if (!m) return; if (ui.tab === 'color') legend(); if (ui.ham || ui.tab === 'facts') showHam(); if (ui.tab !== 'facts') return;
   lastFactsRefresh = performance.now();
   const { V, E, F } = m, count = new Map(); for (const f of F) count.set(m.sides[f], (count.get(m.sides[f]) || 0) + 1);
   $('euler').innerHTML = `<b>${V.length}</b><span>−</span><b>${E.length}</b><span>+</span><b>${F.length}</b><span>=</span><b>2</b><small>vertices</small><i></i><small>edges</small><i></i><small>cells</small>`;
@@ -2471,8 +2636,8 @@ const toggleGrowth = () => { const was = growing; setGrowing(!was); if (was) say
 press('grow', toggleGrowth); press('growBtn', toggleGrowth); press('stopGrow', () => { if(reducing){finishReduction('Reduction stopped.');return;}setGrowing(false); say(`Stopped at ${m.F.length} cells.`); }); press('one', () => growOne());
 for(const n of [2,3,4])press('removeF'+n,()=>startReduction(n));
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
-for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); }); }
-for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
+for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); syncGrowthSummary(); }); }
+for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); syncGrowthSummary(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
 
 /* =====================================================================
    15. FILES AND LINKS
@@ -2576,7 +2741,7 @@ press('link', async () => { let url; try { url = await toLink(); await navigator
 function takeHash() { const h = location.hash.match(/^#m=([\w-]+)/); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }
 async function start() {
   document.body.dataset.theme = ui.theme; if (compact()) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
-  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { kempeBarHeight = $('kempe').offsetHeight; dirty = true; }).observe($('kempe')); fillShapes(); requestAnimationFrame(frame);
+  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); measureDock(); const dockObserver = new ResizeObserver(measureDock); dockObserver.observe($('head')); dockObserver.observe($('foot')); new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { kempeBarHeight = $('kempe').offsetHeight; dirty = true; }).observe($('kempe')); fillShapes(); requestAnimationFrame(frame);
   const h = takeHash();
   const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }
   if ($('colorWarning').open) return;
