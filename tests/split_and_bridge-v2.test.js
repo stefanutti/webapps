@@ -111,9 +111,9 @@ function painter(look = {}) {
     ${cells}
     ${drawing}
     return (map, options) => {
-      const seen = { cells: 0, halo: false, haloClipped: false, edges: [], strokes: [], dots: 0, labels: [], neutralFaces: [], neutralEdges: [] }, noted = {
+      const seen = { cells: 0, halo: false, haloClipped: false, oceanPaint: [], edges: [], strokes: [], dots: 0, labels: [], neutralFaces: [], neutralEdges: [] }, noted = {
         fill(p) { if (p && p.cell) { seen.cells++; if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
-        fillRect() { seen.halo = true; },
+        fillRect(x,y,w,h) { seen.halo = true; if(options.ocean) seen.oceanPaint.push([x,y,w,h,this.fillStyle,this.globalAlpha]); },
         save() {}, restore() {}, clip(p, rule) { seen.haloClipped = p.cell && p.rectAdded && rule === 'evenodd'; },
         beginPath() {}, arc() { seen.dots++; }, strokeText() {}, fillText(s) { seen.labels.push(s); },
         stroke(p) { seen.edges.push(this.strokeStyle); if (p) seen.strokes.push({ color: this.strokeStyle, count: p.moves || 0 }); if (this.strokeStyle === '#e6e6e6') seen.neutralEdges.push({ count: p.moves || 0, alpha: this.globalAlpha }); },
@@ -470,4 +470,29 @@ test('rounded rendering is also validated and leaves the original geometry and t
   const map=drawSeed(),before=JSON.stringify(map),r=roundedDrawing(map);
   assert.equal(findCrossing(r),null);assert.equal(JSON.stringify(map),before);assert.deepEqual(map.next,r.next);
   assert.ok(r.pts.some((p,e)=>p.length>map.pts[e].length),'rounding actually used');
+});
+
+test('four-color ocean uses its actual palette value, clipped to the exterior; excluded and glass faces stay clear', () => {
+  const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const { PlaneMap, prism, validColors } = new Function(source + '; return { PlaneMap, prism, validColors };')();
+
+  const map = PlaneMap.fromFaces(prism(4));
+  map.color = [0, 0, 1, 2, 1, 2];
+  map.V.forEach((v, i) => { map.x[v] = Math.cos(i); map.y[v] = Math.sin(i); });
+  map.line = (d) => [map.x[map.org[d]], map.y[map.org[d]], map.x[map.org[d ^ 1]], map.y[map.org[d ^ 1]]];
+  assert.ok(validColors(map));
+  const saved = map.color.slice();
+  const options = { ocean: [390, 844], rgb: f => [[24,32,40],[100,120,140],[200,100,50],[30,40,50]][map.color[f]] };
+  const expected = options.rgb(map.outer).join(',');
+  const render = painter();
+  const full = render(map, options);
+  assert.deepEqual(full.oceanPaint.map(p=>p.slice(0,5)), [[0,0,390,844,`rgba(${expected},1)`]]);
+  assert.ok(full.haloClipped);
+  assert.equal(render(map,{...options, neutralFace:f=>f===map.outer}).oceanPaint.length,0);
+  assert.equal(render(map,{...options,tait:true,glass:true}).oceanPaint.length,0);
+  const outerOnly=render(map,{...options,neutralFace:f=>f!==map.outer});
+  assert.equal(outerOnly.cells,0);
+  assert.ok(outerOnly.haloClipped);
+  assert.equal(outerOnly.oceanPaint[0][4],`rgba(${expected},1)`);
+  assert.deepEqual(map.color,saved);
 });

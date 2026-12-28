@@ -76,8 +76,9 @@
   /* once the map is zoomed it can run under the words, so they get a ground of their own */
   #head,#top,#time{z-index:0}
   #time{position:relative}
-  #stage.zoomed #head::before,#stage.zoomed #top::before,#stage.zoomed #time::before{content:"";position:absolute;inset:-7px -11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:-1}
-  #stage.zoomed #top::before{inset:-3px}
+  #stage.zoomed #head::before,#stage.zoomed #top::before,#stage.zoomed #time::before,#stage.ocean-colored #head::before,#stage.ocean-colored #top::before,#stage.ocean-colored #time::before{content:"";position:absolute;inset:-7px -11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:-1}
+  #stage.zoomed #top::before,#stage.ocean-colored #top::before{inset:-3px}
+  #stage.ocean-colored #head::before,#stage.ocean-colored #top::before,#stage.ocean-colored #time::before{background:var(--bg)}
   #top{position:absolute;top:var(--gap);right:var(--gap);display:flex;gap:2px}
   .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;transition:background .15s}
   .ib:hover:not(:disabled){background:var(--fill-2)}
@@ -513,7 +514,7 @@
     <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
     <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
     <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. In Cells mode, unselected cells and their exclusive borders are hidden. In Edges mode, other edges become pale gray. The selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
-    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill and their exclusive borders and vertices are hidden, so only the selected cells and their complete outlines remain visible. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+    <p>The outside (ocean) is also a face and has one of the four face colors. With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill and their exclusive borders and vertices are hidden, so only the selected cells and their complete outlines remain visible. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
   <details class="help-section" id="helpColorFailure">
@@ -2290,7 +2291,19 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   const shownEdgeSet = o.neutralFace ? new Set(shownEdges) : null;
   const shownVertices = o.neutralFace ? new Set(shownEdges.flatMap(e => [map.org[2*e], map.org[2*e+1]])) : null;
   const unseen = f => o.glass && !(o.dim && !o.dim(f));      // transparent cells show only while they are pointed out
-  if (o.halo !== false && ui.fill !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
+  // The unbounded face has the same palette color as every other face. Clip
+  // its paint to the exact exterior, so even an excluded interior remains clear.
+  if (o.ocean && !unseen(map.outer) && !excluded(map.outer)) {
+    const [w, h] = o.ocean, exterior = path(map.outer);
+    exterior.rect(0, 0, w, h);
+    c.save(); c.clip(exterior, 'evenodd');
+    const a = o.dim && o.dim(map.outer) ? .16 : 1;
+    if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fillRect(0, 0, w, h); }
+    c.globalAlpha = a * soft;
+    c.fillStyle = css(colorOf(map.outer)); c.fillRect(0, 0, w, h);
+    c.restore(); c.globalAlpha = 1;
+  }
+  else if (!o.ocean && o.halo !== false && ui.fill !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
     const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
     g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g;
     // In a Kempe cell selection, the outside's halo must not tint unfilled interior faces.
@@ -2386,7 +2399,9 @@ function drawStage(now) {
     const chosen = focusedLoop ? new Set(focusedLoop) : chainHover ? new Set(chainHover) : null;
     neutralEdge = chosen ? e => !chosen.has(e) : e => !activeEdges.has(edgeColor(m, e));
   }
-  paint(ctx, m, view, { rgb: live && (focusedCells || ui.fill !== 'four') ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ui.tait || ke, glass: ui.tait && ui.glass && !neutralFace, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
+  const coloredOcean = (ui.fill === 'four' || !!live) && !(ui.tait && ui.glass && !neutralFace) && !(neutralFace && neutralFace(m.outer));
+  stage.classList.toggle('ocean-colored', coloredOcean);
+  paint(ctx, m, view, { ocean: ui.fill === 'four' || live ? [W, H] : null, rgb: live && (focusedCells || ui.fill !== 'four') ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ui.tait || ke, glass: ui.tait && ui.glass && !neutralFace, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
       const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e] && (!neutralFace || !neutralFace(m.face[2*e]) || !neutralFace(m.face[2*e+1]))) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
@@ -2893,6 +2908,10 @@ function svg() {
   const S = 1200, v = fitView(map, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(map.line(2 * e)), true)), clear = $('clear').checked;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">\n`; if (!clear) s += `<rect width="${S}" height="${S}" fill="${th.bg[0]}"/>\n`;
   const cells = ui.tait && ui.glass ? [] : m.F, tints = [...new Set(cells.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
+  if (!clear && ui.fill === 'four' && cells.includes(m.outer)) {
+    const exterior = `M0 0H${S}V${S}H0Z${P(p => map.darts(m.outer).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z`;
+    s += `<path d="${exterior}" fill-rule="evenodd" fill="${css(wantedRgb(map, map.outer))}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+  }
   for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => map.darts(f).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
   s += `</g>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n<path d="${m.E.map(line).join('')}" stroke="${th.wall}" stroke-width="${(5.6 * base).toFixed(2)}"/>\n`;
   if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${TAIT[k]}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
@@ -2907,7 +2926,7 @@ function pngCanvas(S, clear) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), th = THEMES[ui.theme], pad = S * .05;
   if (!clear) { const g = x.createRadialGradient(S / 2, S * .42, 0, S / 2, S * .42, S * .75); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const b = bounds(m), k = (S - 2 * pad) / Math.max(b.x1 - b.x0, b.y1 - b.y0), v = { k, x: S / 2 - (b.x0 + b.x1) / 2 * k, y: S / 2 - (b.y0 + b.y1) / 2 * k };
-  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
+  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { ocean: !clear && ui.fill === 'four' ? [S, S] : null, tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
 }
 press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
 press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });
