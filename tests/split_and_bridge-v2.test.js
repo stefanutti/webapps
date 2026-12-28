@@ -150,7 +150,7 @@ test('the switch for transparent cells goes with the colored edges, and a color 
   const edges = html.match(/<section class="task-card" id="colorDisplay">[\s\S]*?<\/section>/)[0];
   assert.match(edges, /id="tait"[\s\S]*<label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off">/);
   assert.match(html, /\$\('glass'\)\.parentElement\.hidden = !ui\.tait/);
-  assert.match(html, /\$\('fillMode'\)\.addEventListener\('click', .*ui\.glass = false; showTait\(\)/);
+  assert.match(html, /\$\('fillMode'\)\.addEventListener\('click',[\s\S]*?ui\.glass = false; showTait\(\)/);
 });
 
 test('color attempts are reproducible and validate every live face and edge', () => {
@@ -495,4 +495,25 @@ test('four-color ocean uses its actual palette value, clipped to the exterior; e
   assert.ok(outerOnly.haloClipped);
   assert.equal(outerOnly.oceanPaint[0][4],`rgba(${expected},1)`);
   assert.deepEqual(map.color,saved);
+});
+
+test('Kempe edge view hides all face and ocean paint even when a face is marked', () => {
+  const map=PlaneMap.fromFaces(dual(SHAPES.icosa));
+  map.V.forEach((v,i)=>{map.x[v]=Math.cos(i);map.y[v]=Math.sin(i);});
+  map.F.forEach((f,i)=>{map.color[f]=i%4;});
+  map.line=d=>[map.x[map.org[d]],map.y[map.org[d]],map.x[map.org[d^1]],map.y[map.org[d^1]]];
+  const render=painter({dots:true});
+  const result=render(map,{noFaceFill:true,tait:true,ocean:[390,844],dim:()=>false});
+  assert.equal(result.cells,0);
+  assert.equal(result.halo,false);
+  assert.equal(result.oceanPaint.length,0);
+  assert.ok(result.edges.length>0);
+  assert.ok(result.dots>0);
+});
+test('Kempe overrides regular display without changing stored color preferences',()=>{
+  assert.match(html,/const noFaceFill = ke \|\| \(kc && !live\)/);
+  assert.match(html,/fourFaces = !!live \|\| \(!kc && !ke && ui\.fill === 'four'\)/);
+  assert.match(html,/tait: ke \|\| \(!kc && ui\.tait\)/);
+  assert.match(html,/radio\(\$\('fillMode'\), ui\.tool === 'kempe' \? 'none' : ui\.fill\)/);
+  assert.match(html,/if \(ui\.tool === 'kempe'\) \{ ui\.tait = false; ui\.glass = false; setTool\('bridge'\); \}/);
 });
