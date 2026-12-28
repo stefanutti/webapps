@@ -48,3 +48,38 @@ Test Python (i digest attesi del confronto con l’HTML originale sono mantenuti
 python3 -m unittest discover -s tests -p 'test_*.py'
 node --test tests/*.test.js
 ```
+
+## Split & Bridge: Like
+
+L'HTML chiama `GET /api/likes` per il totale (cache CDN 30 secondi) e
+`POST /api/likes` per impostare il proprio voto. Non richiede login:
+un UUID casuale viene salvato nel browser solo al primo clic, e il server
+conserva soltanto il suo hash SHA-256 nel Blob privato. Un voto per
+identificatore, con possibilità di togliere il like; non è una verifica
+dell'identità umana (browser, domini diversi o dati cancellati possono votare di nuovo).
+Nessun indirizzo IP o dato della mappa viene salvato dal contatore.
+
+Configurazione Vercel: creare un Blob **privato** e collegarlo al progetto
+WebApps, almeno in Production (Preview opzionale). Il nuovo deployment
+riceve `BLOB_STORE_ID` e `VERCEL_OIDC_TOKEN`; non serve un token statico.
+Production usa `split-and-bridge/likes-v1.json`, gli altri ambienti
+`split-and-bridge/preview-likes-v1.json`. Il JSON nasce al primo voto,
+non al primo accesso. L'API restituisce un errore temporaneo se lo storage
+non è disponibile; non inventa un totale zero.
+
+La logica in `server/likes.cjs` è indipendente dall'hosting: l'adattatore
+`server/likes-blob.cjs` implementa lettura e scrittura condizionale con ETag.
+Per migrare, esportare il JSON privato **senza pubblicarlo**, sostituire
+l'adattatore con uno storage che supporti compare-and-swap e mantenere il
+contratto HTTP. `api/likes.js` è il piccolo handler Node/Vercel.
+Il prefisso di hash e il formato devono rimanere invariati per conservare
+i voti. La funzione limita a 1.500 cambi di voto al mese e 10.000
+voti attivi; le quote Blob Hobby sono condivise con altri usi del progetto,
+e i tentativi concorrenti possono consumare operazioni aggiuntive.
+Per difendersi da traffico deliberatamente abusivo si può configurare
+un limite WAF sull'endpoint: il voto anonimo non è un sondaggio certificato.
+
+```sh
+npm ci
+npm test
+```
