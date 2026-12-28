@@ -1438,13 +1438,18 @@ class Foam {
       }
     }
   }
-  contacts() {                           // films of the same bubble must not pass through each other
+  contacts(onContact) {                           // films of the same bubble must not pass through each other
     const { X, Y, FX, FY, CX, CY, n, rows, head, link, own, pos, slots } = this, R = .46, k = 9, nv = this.m.V.length;
-    rows.forEach((r, q) => { for (let i = 0; i < r.k; i++) { own[r.s + i] = q; pos[r.s + i] = (i + 1) * r.len / (r.k + 1); } });
+    rows.forEach((r, q) => {
+      let run=0, u=r.a;
+      for(let j=0;j<=r.k;j++){const v=j===r.k?r.b:r.s+j;run+=Math.hypot(X[v]-X[u],Y[v]-Y[u]);if(j<r.k){own[v]=q;pos[v]=run;}u=v;}
+      r.len=run;
+    });
     head.fill(-1);
     const slot = (x, y) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & slots;
     for (let i = nv; i < n; i++) { const c = slot(CX[i] = Math.floor(X[i] / R), CY[i] = Math.floor(Y[i] / R)); link[i] = head[c]; head[c] = i; }
     const push = (i, a, p, b, u, v, q0, gap) => {        // point i of film a, piece u-v of film b
+      if(i===u||i===v)return;
       const ex = X[v] - X[u], ey = Y[v] - Y[u], L = ex * ex + ey * ey || 1e-12, t = ((X[i] - X[u]) * ex + (Y[i] - Y[u]) * ey) / L;
       if (t < 0 || t >= 1) return;
       const dx = X[i] - X[u] - t * ex, dy = Y[i] - Y[u] - t * ey, d2 = dx * dx + dy * dy; if (d2 >= R * R) return;
@@ -1456,19 +1461,54 @@ class Foam {
         if (a.b === b.a) rest = Math.min(rest, .5 * (a.len - p + q));
         if (a.b === b.b) rest = Math.min(rest, .5 * (a.len - p + b.len - q));
       }
-      const d = Math.sqrt(d2) || 1e-6; if (d >= rest) return;
+      const d = Math.sqrt(d2); if (!(d>0) || d >= rest) return;
+      if(onContact){if(a!==b)onContact(i,d,rest,dx/d,dy/d);return;}
       const f = k * (rest - d) / R / d, gx = f * dx, gy = f * dy;
       FX[i] += gx; FY[i] += gy; FX[u] -= gx * (1 - t); FY[u] -= gy * (1 - t); FX[v] -= gx * t; FY[v] -= gy * t;
     };
-    for (let i = nv; i < n; i++) {
-      const gx = CX[i], gy = CY[i], a = rows[own[i]];
-      for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let j = head[slot(gx + u, gy + v)]; j >= 0; j = link[j]) {
-        if (j === i || CX[j] !== gx + u || CY[j] !== gy + v) continue;
-        const b = rows[own[j]], gap = b.len / (b.k + 1), last = j === b.s + b.k - 1;
-        if (!(a === b && (j === i - 1))) push(i, a, pos[i], b, j, last ? b.b : j + 1, pos[j], gap);
-        if (j === b.s) push(i, a, pos[i], b, b.a, j, 0, gap);
+    // Query the entire segment, not just the grid cell of an interior sample.
+    // The sample cap on long films can leave a segment spanning several cells.
+    // Searching only next to its endpoint misses a nearly touching wall in its middle.
+    let sparseBudget=64*n;
+    for(const b of rows){
+      let u=b.a, q0=0;
+      for(let j=0;j<=b.k;j++){
+        const v=j===b.k?b.b:b.s+j, gap=Math.hypot(X[v]-X[u],Y[v]-Y[u]);
+        const x0=Math.floor((Math.min(X[u],X[v])-R)/R),x1=Math.floor((Math.max(X[u],X[v])+R)/R);
+        const y0=Math.floor((Math.min(Y[u],Y[v])-R)/R),y1=Math.floor((Math.max(Y[u],Y[v])+R)/R);
+        const probe=i=>push(i,rows[own[i]],pos[i],b,u,v,q0,gap);
+        // Pathological imported coordinates must not cause unbounded grid iteration.
+        if(![x0,x1,y0,y1].every(x=>Number.isSafeInteger(x)&&Math.abs(x)<0x7fffffff)){q0+=gap;u=v;continue;}
+        if((x1-x0+1)*(y1-y0+1)>4096){
+          // Extreme, sparse drawings: bounded fallback; the crossing guard
+          // still rejects any illegal geometry even when repulsion is skipped.
+          if(sparseBudget>=n-nv){sparseBudget-=n-nv;for(let i=nv;i<n;i++)if(CX[i]>=x0&&CX[i]<=x1&&CY[i]>=y0&&CY[i]<=y1)probe(i);}
+        }
+        else for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let i=head[slot(x,y)];i>=0;i=link[i])
+          if(CX[i]===x&&CY[i]===y)probe(i);
+        q0+=gap;u=v;
       }
     }
+  }
+  easePinches() {                       // open only almost-touching films, without changing topology
+    const {X,Y,rows,own}=this, fixes=new Map();
+    this.contacts((i,d,rest,ux,uy)=>{
+      // Leave naturally tight junctions alone; repair only sub-pixel clearances
+      // between distinct edges, and keep each point on its original side.
+      if(d>=Math.min(.015,rest*.1))return;
+      const r=rows[own[i]], a=i===r.s?r.a:i-1,b=i===r.s+r.k-1?r.b:i+1;
+      const step=Math.min(.09,rest*.4,.4*Math.hypot(X[i]-X[a],Y[i]-Y[a]),.4*Math.hypot(X[i]-X[b],Y[i]-Y[b]));
+      if(step<=d*2||fixes.has(i)&&fixes.get(i).d<=d)return;
+      fixes.set(i,{d,dx:step*ux,dy:step*uy});
+    });
+    if(!fixes.size)return false;
+    const x0=X.slice(),y0=Y.slice();
+    for(let k=0;k<6;k++){
+      const t=2**-k;
+      for(const [i,{dx,dy}] of fixes){X[i]=x0[i]+t*dx;Y[i]=y0[i]+t*dy;}
+      if(!this.tangled()){this.push();return true;}
+    }
+    X.set(x0);Y.set(y0);return false;
   }
   remesh(force) {                        // long films get more points, short ones fewer
     const m = this.m, was = m.pts.slice(); let changed = false; this.push();
@@ -1873,6 +1913,7 @@ function finishSettling() {
     if(!safe){setGrowing(false);say('The drawing could not settle safely. Save its topology and reopen it.',9000);foam.resting=true;return;}
     m=safe;foam.load(m);foam.freeze(m.F.length<SMALL);say('Last valid drawing restored.',9000);
   }
+  if(foam.resting)foam.easePinches();
   clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
   stuck = 0; dirty = true;
   // Save the final, visible positions instead of the earlier in-progress debounce snapshot.
@@ -2946,7 +2987,7 @@ function showMap({ map, drawn, colored, repaired }, name) {
     const attempt = colorAttempt(map);
     if (!attempt.ok) { rejectColoring(map, [attempt], { kind: 'import', name }); return; }
   }
-  shelve(); builder = morph = null; m = map; rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.age = 150; commit('start', name); say(repaired ? 'Drawing repaired. All cells, edges and colors preserved.' : `${name}: ${m.V.length} vertices, ${m.F.length} cells.`, repaired ? 9000 : undefined);
+  shelve(); builder = morph = null; m = map; rgb = []; hist = []; cur = -1; view.fit = true; frames = 0; foam.load(m); foam.remesh(true); foam.easePinches(); foam.age = 150; commit('start', name); say(repaired ? 'Drawing repaired. All cells, edges and colors preserved.' : `${name}: ${m.V.length} vertices, ${m.F.length} cells.`, repaired ? 9000 : undefined);
 }
 function openText(raw, name) {
   let data; const t = raw.trim();

@@ -517,3 +517,29 @@ test('Kempe overrides regular display without changing stored color preferences'
   assert.match(html,/radio\(\$\('fillMode'\), ui\.tool === 'kempe' \? 'none' : ui\.fill\)/);
   assert.match(html,/if \(ui\.tool === 'kempe'\) \{ ui\.tait = false; ui\.glass = false; setTool\('bridge'\); \}/);
 });
+
+
+test('long film repulsion finds near-contact away from every sample endpoint', () => {
+  const [,source]=html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const {drawSeed,Foam,findCrossing,validColors,segDist}=new Function(source+';return {drawSeed,Foam,findCrossing,validColors,segDist}')();
+  const map=drawSeed();map.y=[4,-4];map.color=[0,1,2];
+  // A sparse, long central film. The right-hand film approaches it at its
+  // midpoint, far from the only interior sample or either endpoint.
+  map.pts[0]=[0,-3.9];map.pts[1]=[1,3,1e-6,0,1,-3];map.pts[2]=[-1,3,-1,0,-1,-3];
+  assert.equal(findCrossing(map),null);assert.ok(validColors(map));
+  const signature=JSON.stringify([map.next,map.org,map.face,map.color,map.x,map.y]);
+  const foam=new Foam().load(map),i=foam.ei[1]+1;
+  foam.contacts();
+  assert.ok(foam.FX[i]>0,'the near point is repelled away from the long wall');
+  assert.ok(Math.abs(foam.FX.reduce((a,b)=>a+b,0))<1e-8,'force conserved');
+  assert.ok(foam.easePinches());
+  assert.ok(map.pts[1][2]>.04,'visible clearance restored');
+  assert.equal(findCrossing(map),null);assert.ok(validColors(map));
+  assert.equal(JSON.stringify([map.next,map.org,map.face,map.color,map.x,map.y]),signature);
+  assert.equal(foam.easePinches(),false,'a clear drawing stays unchanged');
+});
+
+test('near-contact repair is applied when opening and after settling, not during pan or painting',()=>{
+  assert.match(html,/foam.load\(m\); foam.remesh\(true\); foam.easePinches\(\); foam.age = 150; commit/);
+  assert.match(html,/if\(foam.resting\)foam.easePinches\(\);/);
+});
