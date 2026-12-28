@@ -2,14 +2,13 @@
 
 ## URL e versioni
 
-La homepage e la sitemap puntano sempre ai sei moduli senza suffisso di versione, ad esempio `split_and_bridge.html`. Le copie numerate `-v-1.html`, `-v-2.html` ecc. sono archivi o versioni sperimentali, raggiungibili direttamente ma non indicizzati. I vecchi URL (senza il trattino dopo v) hanno redirect permanenti in `vercel.json`: quelli della release precedentemente stabile portano all’URL stabile, quelli di release classiche al relativo archivio.
+La homepage e la sitemap puntano sempre ai sei moduli senza suffisso di versione, ad esempio `split_and_bridge.html`. Il repository pubblica solo la versione corrente di ogni modulo. Le release precedenti si consultano nella cronologia Git, non come copie HTML modificabili. I vecchi URL (sia `-v1.html` sia `-v-1.html`, incluse le versioni sperimentali ritirate) hanno redirect permanenti diretti all'app corrente in `vercel.json`. Le immagini superate vengono rimosse e i loro URL rimandano alle immagini correnti.
 
-Quando si promuove una nuova release, aggiornare il file stabile e conservare l’archivio numerato. Non cambiare le chiavi localStorage/IndexedDB durante un semplice cambio di URL; prima di una futura migrazione di formato prevedere un import non distruttivo e testare i salvataggi e i link condivisi. La v3 di Split & Bridge resta sperimentale, indipendente dalla v2 stabile.
+Quando si promuove una release, aggiornare il file stabile senza aggiungere archivi sul sito. Conservare le chiavi localStorage/IndexedDB e prevedere un import non distruttivo prima di cambiare i formati. Verificare sempre i salvataggi e i link condivisi. Non rendere nuovamente accessibili vecchie pagine che scrivono nelle stesse chiavi.
 
 ## Generatore batch di mappe F5+
 
-`tools/generate_f5_plus.py` porta in Python l'algoritmo di
-`waterworld-colonization-v-1.html`. Richiede Python 3.9 o successivo, senza
+`tools/generate_f5_plus.py` porta in Python l'algoritmo originale di Waterworld (disponibile nella cronologia Git). Richiede Python 3.9 o successivo, senza
 dipendenze esterne.
 
 ```sh
@@ -43,7 +42,7 @@ richiesta. Con `-f 2`, il seme viene prima trasformato nel grafo iniziale a tre
 facce necessario alla chiusura. I progressi e i conteggi finali sono scritti
 su stderr; le mappe vengono salvate una alla volta.
 
-Test Python (Node.js serve solo al confronto con il codice HTML originale):
+Test Python (i digest attesi del confronto con l’HTML originale sono mantenuti come fixture non eseguibile):
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py'

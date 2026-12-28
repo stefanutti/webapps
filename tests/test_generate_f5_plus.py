@@ -1,10 +1,10 @@
 """Check graph invariants and compatibility with the real HTML exporter."""
 import collections
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import random
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,23 +49,20 @@ class GeneratorTests(unittest.TestCase):
                 pending.extend(neighbors[vertex] - visited)
         self.assertEqual(visited, set(neighbors))
 
-    @unittest.skipUnless(shutil.which('node'), 'Node is needed only for HTML parity tests')
-    def test_matches_html_growth_closure_and_export(self):
+    def test_matches_original_html_growth_closure_and_export(self):
         module = self.module()
+        expected = json.loads((ROOT / 'tests/waterworld-reference-digests.json').read_text())
+        def digest(data):
+            return hashlib.sha256(json.dumps(data, separators=(',', ':')).encode()).hexdigest()
         for target in (3, 30, 150):
             with self.subTest(target=target):
                 rng = random.Random(target)
                 draws = [rng.random() for _ in range(100000)]
-                reference = subprocess.run(
-                    ['node', str(ROOT / 'tests/waterworld-reference.js')],
-                    input=json.dumps({'draws': draws, 'target': target}),
-                    text=True, capture_output=True, check=True, timeout=30)
-                expected = json.loads(reference.stdout)
                 world = module.Waterworld(random_value=iter(draws).__next__)
                 world.grow_to(target)
-                self.assertEqual(world.export(), expected['before'])
+                self.assertEqual(digest(world.export()), expected[str(target)]['before'])
                 world.close()
-                self.assertEqual(world.export(), expected['after'])
+                self.assertEqual(digest(world.export()), expected[str(target)]['after'])
                 self.assert_closed_map(world.export())
 
     def test_small_and_large_maps_are_closed(self):

@@ -28,8 +28,18 @@
   ],
   "redirects": [
     {
+      "source": "/aikido-v-1.html",
+      "destination": "/aikido.html",
+      "permanent": true
+    },
+    {
+      "source": "/aikido-v-2.html",
+      "destination": "/aikido.html",
+      "permanent": true
+    },
+    {
       "source": "/aikido-v1.html",
-      "destination": "/aikido-v-1.html",
+      "destination": "/aikido.html",
       "permanent": true
     },
     {
@@ -38,13 +48,103 @@
       "permanent": true
     },
     {
+      "source": "/assets/home-aikido.webp",
+      "destination": "/assets/home-aikido-whole.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/home-big-o.webp",
+      "destination": "/assets/home-big-o-chessboard.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/home-physiotherapy.webp",
+      "destination": "/assets/home-physiotherapy-pair.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/home-share-v2.png",
+      "destination": "/assets/home-share.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/home-split-and-bridge.webp",
+      "destination": "/assets/home-split-and-bridge-whole.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/home-waterworld.webp",
+      "destination": "/assets/home-waterworld-far.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-aikido.png",
+      "destination": "/assets/home-aikido-whole.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-fisioterapia-v2.png",
+      "destination": "/assets/home-physiotherapy-pair.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-fisioterapia.png",
+      "destination": "/assets/home-physiotherapy-pair.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-four-color.png",
+      "destination": "/assets/home-blog.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-riemann-v2.png",
+      "destination": "/assets/home-primes.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-split-and-bridge-v2.png",
+      "destination": "/assets/home-split-and-bridge-whole.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-split-and-bridge.png",
+      "destination": "/assets/home-split-and-bridge-whole.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-waterworld-v2.png",
+      "destination": "/assets/home-waterworld-far.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/thumb-waterworld.png",
+      "destination": "/assets/home-waterworld-far.webp",
+      "permanent": true
+    },
+    {
+      "source": "/big-o-simulator-v-1.html",
+      "destination": "/big-o-simulator.html",
+      "permanent": true
+    },
+    {
       "source": "/big-o-simulator-v1.html",
       "destination": "/big-o-simulator.html",
       "permanent": true
     },
     {
+      "source": "/fisioterapia-v-1.html",
+      "destination": "/fisioterapia.html",
+      "permanent": true
+    },
+    {
+      "source": "/fisioterapia-v-2.html",
+      "destination": "/fisioterapia.html",
+      "permanent": true
+    },
+    {
       "source": "/fisioterapia-v1.html",
-      "destination": "/fisioterapia-v-1.html",
+      "destination": "/fisioterapia.html",
       "permanent": true
     },
     {
@@ -53,18 +153,38 @@
       "permanent": true
     },
     {
+      "source": "/index-v-1.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/index-v-2.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/index-v1.html",
-      "destination": "/index-v-1.html",
+      "destination": "/",
       "permanent": true
     },
     {
       "source": "/index-v2.html",
-      "destination": "/index-v-2.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/riemann-prime-numbers-v-1.html",
+      "destination": "/riemann-prime-numbers.html",
+      "permanent": true
+    },
+    {
+      "source": "/riemann-prime-numbers-v-2.html",
+      "destination": "/riemann-prime-numbers.html",
       "permanent": true
     },
     {
       "source": "/riemann-prime-numbers-v1.html",
-      "destination": "/riemann-prime-numbers-v-1.html",
+      "destination": "/riemann-prime-numbers.html",
       "permanent": true
     },
     {
@@ -73,8 +193,23 @@
       "permanent": true
     },
     {
+      "source": "/split_and_bridge-v-1.html",
+      "destination": "/split_and_bridge.html",
+      "permanent": true
+    },
+    {
+      "source": "/split_and_bridge-v-2.html",
+      "destination": "/split_and_bridge.html",
+      "permanent": true
+    },
+    {
+      "source": "/split_and_bridge-v-3.html",
+      "destination": "/split_and_bridge.html",
+      "permanent": true
+    },
+    {
       "source": "/split_and_bridge-v1.html",
-      "destination": "/split_and_bridge-v-1.html",
+      "destination": "/split_and_bridge.html",
       "permanent": true
     },
     {
@@ -83,8 +218,18 @@
       "permanent": true
     },
     {
+      "source": "/waterworld-colonization-v-1.html",
+      "destination": "/waterworld-colonization.html",
+      "permanent": true
+    },
+    {
+      "source": "/waterworld-colonization-v-2.html",
+      "destination": "/waterworld-colonization.html",
+      "permanent": true
+    },
+    {
       "source": "/waterworld-colonization-v1.html",
-      "destination": "/waterworld-colonization-v-1.html",
+      "destination": "/waterworld-colonization.html",
       "permanent": true
     },
     {

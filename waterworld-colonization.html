@@ -400,17 +400,16 @@
 <div id="region" class="card" role="dialog" aria-label="Region" hidden></div>
 <div id="tip" hidden></div>
 <div id="nogl" hidden><p>This version draws with WebGL 2, which this browser has turned off or does not have.<br>
-<a href="waterworld-colonization-v-1.html" style="color:var(--mark)">Open the original version</a></p></div>
+Enable WebGL 2 and hardware acceleration, or use a browser that supports WebGL 2.</p></div>
 
 <script>
 "use strict";
 /* ============================================================
    WATERWORLD COLONIZATION, v2: the colour studio
 
-   The construction is the one in waterworld-colonization-v-1.html, move for move: a cubic planar map
-   grown on a fixed sphere by coastal moves that never bury a face with fewer than five sides, with
-   the ocean counted as a face of degree C. The long notes on why each rule is what it is live in
-   that file. What is new here is everything that happens after a region exists:
+   The construction grows a cubic planar map on a fixed sphere by coastal moves that never bury a
+   face with fewer than five sides, with the ocean counted as a face of degree C. The original
+   construction and its detailed notes remain in Git history. Once a region exists:
 
    - Drawing. A region's shape is fixed the moment it is founded: a band between the old coast below
      and one arc above, over one stretch of longitude. So each region is meshed once, appended to a
