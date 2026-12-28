@@ -49,3 +49,12 @@ test('Pan is an independent camera toggle with a keyboard shortcut and drag-only
   assert.match(current, /if \(panEnabled \|\| e\.button === 1 \|\| e\.button === 2\) \{ drag = \{ kind: 'pan', px, py, button: e\.button, cameraOnly:panEnabled \}/);
   assert.match(current, /!moved && !d\.button && !d\.cameraOnly/);
 });
+
+test('portrait tool rail and timeline share a compact offset above the persistent dock', () => {
+  const block=current.slice(current.indexOf('/* In portrait the five workspaces'),current.indexOf('@media(max-width:350px)'));
+  assert.match(block,/--rail-bottom:3px/);
+  assert.match(block,/#rail\{bottom:var\(--rail-bottom\)/);
+  assert.match(block,/#foot\{bottom:calc\(var\(--rail-bottom\) \+ 55px\)/);
+  assert.match(block,/#stage\{height:calc\(100dvh - var\(--dock-h\)\)\}/);
+  assert.match(block,/\.tool\{[^}]*min-height:44px/);
+});
