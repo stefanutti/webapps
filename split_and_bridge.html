@@ -512,8 +512,8 @@
     <p>In the <b>Build</b> panel, <b>Remove F2</b>, <b>Remove F3</b> and <b>Remove F4</b> repeatedly remove a wall incident to a face of the chosen size, preserving cubic planar topology and proper coloring. The outside face is included. Each removal eliminates two vertices and one face, and can create new small faces of any size. The command keeps processing the chosen size until none remain or no safe move is available. The double bubble (Θ) is the smallest map and is never reduced further. Use <b>Stop reduction</b> at any time and Undo/Redo for individual steps.</p>
     <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
     <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
-    <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. Other cells or edges become pale gray and the selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
-    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Parts outside the highlighted pair or chain are shown in very light neutral gray, without changing their actual colors. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+    <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. Other cells have no fill, other edges become pale gray, and the selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
+    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill, so the background shows through. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
   <details class="help-section" id="helpColorFailure">
@@ -2284,9 +2284,16 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   const colorOf = o.rgb || (f => wantedRgb(map, f)), path = f => { const p = new Path2D(); map.darts(f).forEach((d, i) => trace(p, d & 1 ? back(lines[d >> 1]) : lines[d >> 1], !i)); p.closePath(); return p; };
   const taitOn = o.tait, soft = taitOn && !o.neutralFace ? .3 : 1, size = o.unit || 1;
   const unseen = f => o.glass && !(o.dim && !o.dim(f));      // transparent cells show only while they are pointed out
-  if (o.halo !== false && ui.fill !== 'none' && !unseen(map.outer)) {      // the outside is a cell too: let its color breathe around the foam
-    const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = o.neutralFace && o.neutralFace(map.outer) ? [242, 242, 242] : colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
-    g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g; c.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+  if (o.halo !== false && ui.fill !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
+    const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
+    g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g;
+    // In a Kempe cell selection, the outside's halo must not tint unfilled interior faces.
+    if (o.neutralFace) {
+      const outside = path(map.outer); outside.rect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+      c.save(); c.clip(outside, 'evenodd');
+    }
+    c.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+    if (o.neutralFace) c.restore();
   }
   const visibleFaces = [];
   for (const f of map.F) {
@@ -2294,8 +2301,7 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     for (const d of map.darts(f)) { const l = lines[d >> 1]; for (let i = 0; i < l.length; i += 2) { if (l[i] < x0) x0 = l[i]; if (l[i] > x1) x1 = l[i]; if (l[i + 1] < y0) y0 = l[i + 1]; if (l[i + 1] > y1) y1 = l[i + 1]; } }
     if (!o.all && (x1 < 0 || y1 < 0 || x0 > W || y0 > H)) continue;
     if (look.fnum && !o.bare && Math.min(x1 - x0, y1 - y0) >= 10 * size) visibleFaces.push(f);
-    if (unseen(f)) continue; const p = path(f);
-    if (o.neutralFace && o.neutralFace(f)) { c.globalAlpha = 1; c.fillStyle = '#f2f2f2'; c.fill(p); continue; }
+    if (unseen(f) || (o.neutralFace && o.neutralFace(f))) continue; const p = path(f);
     const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
     if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
     c.globalAlpha = a * soft;
@@ -2325,7 +2331,7 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   if (o.over) o.over(c, lines, base, th, path);
   if (look.dots) { const r = 3.5 * look.dot * size * clamp(v.k / 90, .55, 1.25); for (const u of map.V) { c.beginPath(); c.arc(map.x[u] * v.k + v.x, map.y[u] * v.k + v.y, r, 0, 7); c.fillStyle = th.core; c.strokeStyle = th.wall; c.lineWidth = 2 * size; c.stroke(); c.fill(); } }
   c.textAlign = 'center'; c.textBaseline = 'middle'; const font = px => { c.font = `600 ${px * look.text * size}px "Avenir Next","Segoe UI",system-ui,sans-serif`; };
-  const word = (s, x, y, neutral = false) => { c.lineWidth = 3.4 * size; c.strokeStyle = neutral ? '#ffffff' : th.halo; c.strokeText(s, x, y + .5); c.fillStyle = neutral ? '#222222' : th.text; c.fillText(s, x, y + .5); };
+  const word = (s, x, y) => { c.lineWidth = 3.4 * size; c.strokeStyle = th.halo; c.strokeText(s, x, y + .5); c.fillStyle = th.text; c.fillText(s, x, y + .5); };
   if (look.fnum && !o.bare) {
     const desired = clamp(v.k * .2, 10, 19) * look.text * size;
     for (const f of visibleFaces) {
@@ -2335,7 +2341,7 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
       // Fit the digits and their outline in the inscribed circle; if no legible size fits, zoom to reveal them.
       const px = Math.min(desired, Math.max(0, 2 * (r - 2 * size) / Math.hypot(t.length * .7, 1)));
       if (px < 7 * size) continue;
-      font(px / (look.text * size)); word(t, x, y, !!(o.neutralFace && o.neutralFace(f)));
+      font(px / (look.text * size)); word(t, x, y);
     }
   }
   if (look.enum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
