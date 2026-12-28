@@ -42,3 +42,10 @@ test('topology, wall selection, reduction heuristics, coloring, geometry primiti
   assert.equal(digest(normalizeExport(current)),baseline.export);
   assert.match(current, /split-and-bridge-v2:/);
 });
+
+test('Pan is an independent camera toggle with a keyboard shortcut and drag-only behavior', () => {
+  assert.match(current, /id="pan" aria-pressed="false" title="Pan the map \(H\)"/);
+  assert.match(current, /if\(k === 'h'\)\{togglePan\(\);return;\}/);
+  assert.match(current, /if \(panEnabled \|\| e\.button === 1 \|\| e\.button === 2\) \{ drag = \{ kind: 'pan', px, py, button: e\.button, cameraOnly:panEnabled \}/);
+  assert.match(current, /!moved && !d\.button && !d\.cameraOnly/);
+});
