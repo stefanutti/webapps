@@ -106,13 +106,14 @@ function painter(look = {}) {
     const m=null, roundedDrawing=map=>map; // painter tests use intentionally synthetic, nonembedded geometry
     const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
-    class Path2D { moveTo() { this.moves = (this.moves || 0) + 1; } lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } }
+    class Path2D { moveTo() { this.moves = (this.moves || 0) + 1; } lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } rect() { this.rectAdded = true; } }
     ${cells}
     ${drawing}
     return (map, options) => {
-      const seen = { cells: 0, halo: false, edges: [], neutralFaces: [], neutralEdges: [] }, noted = {
+      const seen = { cells: 0, halo: false, haloClipped: false, edges: [], neutralFaces: [], neutralEdges: [] }, noted = {
         fill(p) { if (p && p.cell) { seen.cells++; if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
         fillRect() { seen.halo = true; },
+        save() {}, restore() {}, clip(p, rule) { seen.haloClipped = p.cell && p.rectAdded && rule === 'evenodd'; },
         stroke(p) { seen.edges.push(this.strokeStyle); if (this.strokeStyle === '#e6e6e6') seen.neutralEdges.push({ count: p.moves || 0, alpha: this.globalAlpha }); },
         createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
       };
@@ -246,7 +247,7 @@ test('counts scale to a 2,000-vertex, 1,002-face map with hundreds of Kempe loop
   assert.deepEqual([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'cells', ...p)), [1, 1, 2, 1, 500, 500]);
 });
 
-test('Kempe exclusions paint opaque achromatic faces and edges without changing numeric colors', () => {
+test('Kempe exclusions leave cells unfilled and edges neutral without changing numeric colors', () => {
   const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
   const { PlaneMap, prism, validColors, edgeColor } = new Function(
     `${source}; return { PlaneMap, prism, validColors, edgeColor };`
@@ -262,8 +263,16 @@ test('Kempe exclusions paint opaque achromatic faces and edges without changing 
   const neutralEdge = e => edgeColor(map, e) === 3;
   const draw = painter();
   const cells = draw(map, { neutralFace });
-  assert.equal(cells.neutralFaces.length, excludedFaces);
-  assert.ok(cells.neutralFaces.every(alpha => alpha === 1));
+  assert.ok(excludedFaces > 0);
+  assert.equal(cells.neutralFaces.length, 0);
+  assert.equal(cells.cells, 2 * (map.F.length - 1 - excludedFaces), 'only selected faces are filled');
+  assert.equal(cells.halo, !neutralFace(map.outer));
+  const outsideSelected = draw(map, { neutralFace: f => f !== map.outer });
+  assert.equal(outsideSelected.cells, 0);
+  assert.ok(outsideSelected.halo && outsideSelected.haloClipped, 'a selected ocean cannot tint excluded interiors');
+  const insideSelected = draw(map, { neutralFace: f => f === map.outer });
+  assert.equal(insideSelected.cells, 2 * (map.F.length - 1));
+  assert.equal(insideSelected.halo, false, 'an excluded ocean has no halo');
   assert.deepEqual(draw(map, { tait: true, neutralEdge }).neutralEdges, [{ count: 4, alpha: 1 }]);
   assert.deepEqual(draw(map, { tait: true }).neutralEdges, []);
   assert.deepEqual(draw(map, {}).neutralFaces, []);
