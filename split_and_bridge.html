@@ -512,8 +512,8 @@
     <p>In the <b>Build</b> panel, <b>Remove F2</b>, <b>Remove F3</b> and <b>Remove F4</b> repeatedly remove a wall incident to a face of the chosen size, preserving cubic planar topology and proper coloring. The outside face is included. Each removal eliminates two vertices and one face, and can create new small faces of any size. The command keeps processing the chosen size until none remain or no safe move is available. The double bubble (Θ) is the smallest map and is never reduced further. Use <b>Stop reduction</b> at any time and Undo/Redo for individual steps.</p>
     <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
     <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
-    <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. Other cells have no fill, other edges become pale gray, and the selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
-    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill, so the background shows through. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+    <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. In Cells mode, unselected cells and their exclusive borders are hidden. In Edges mode, other edges become pale gray. The selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
+    <p>With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill and their exclusive borders and vertices are hidden, so only the selected cells and their complete outlines remain visible. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
   <details class="help-section" id="helpColorFailure">
@@ -2283,6 +2283,12 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   const back = l => { const q = new Array(l.length); for (let i = 0, j = l.length - 2; j >= 0; i += 2, j -= 2) { q[i] = l[j]; q[i + 1] = l[j + 1]; } return q; };
   const colorOf = o.rgb || (f => wantedRgb(map, f)), path = f => { const p = new Path2D(); map.darts(f).forEach((d, i) => trace(p, d & 1 ? back(lines[d >> 1]) : lines[d >> 1], !i)); p.closePath(); return p; };
   const taitOn = o.tait, soft = taitOn && !o.neutralFace ? .3 : 1, size = o.unit || 1;
+  // In Cells mode retain every border incident to a selected face, including shared boundaries.
+  // This is a drawing filter only: the graph and its Tait colors remain intact.
+  const excluded = f => !!(o.neutralFace && o.neutralFace(f));
+  const shownEdges = o.neutralFace ? map.E.filter(e => !excluded(map.face[2*e]) || !excluded(map.face[2*e+1])) : map.E;
+  const shownEdgeSet = o.neutralFace ? new Set(shownEdges) : null;
+  const shownVertices = o.neutralFace ? new Set(shownEdges.flatMap(e => [map.org[2*e], map.org[2*e+1]])) : null;
   const unseen = f => o.glass && !(o.dim && !o.dim(f));      // transparent cells show only while they are pointed out
   if (o.halo !== false && ui.fill !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
     const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
@@ -2300,8 +2306,8 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     if (f === map.outer) continue; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const d of map.darts(f)) { const l = lines[d >> 1]; for (let i = 0; i < l.length; i += 2) { if (l[i] < x0) x0 = l[i]; if (l[i] > x1) x1 = l[i]; if (l[i + 1] < y0) y0 = l[i + 1]; if (l[i + 1] > y1) y1 = l[i + 1]; } }
     if (!o.all && (x1 < 0 || y1 < 0 || x0 > W || y0 > H)) continue;
-    if (look.fnum && !o.bare && Math.min(x1 - x0, y1 - y0) >= 10 * size) visibleFaces.push(f);
-    if (unseen(f) || (o.neutralFace && o.neutralFace(f))) continue; const p = path(f);
+    if (look.fnum && !o.bare && !excluded(f) && Math.min(x1 - x0, y1 - y0) >= 10 * size) visibleFaces.push(f);
+    if (unseen(f) || excluded(f)) continue; const p = path(f);
     const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
     if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
     c.globalAlpha = a * soft;
@@ -2313,23 +2319,23 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     c.globalAlpha = 1;
   }
   c.lineCap = c.lineJoin = 'round'; const base = clamp(v.k / 90, .45, 1.25) * look.wall * size;
-  const all = new Path2D(); for (const e of map.E) trace(all, lines[e], true);
+  const all = new Path2D(); for (const e of shownEdges) trace(all, lines[e], true);
   c.strokeStyle = th.wall; c.lineWidth = 5.6 * base; c.stroke(all);
   if (taitOn) {
     if (o.neutralEdge) {
-      const p = new Path2D(); for (const e of map.E) if (o.neutralEdge(e)) trace(p, lines[e], true);
+      const p = new Path2D(); for (const e of shownEdges) if (o.neutralEdge(e)) trace(p, lines[e], true);
       c.strokeStyle = '#e6e6e6'; c.globalAlpha = 1; c.lineWidth = 3.4 * base; c.stroke(p);
     }
     for (const k of [1, 2, 3]) {
-      const p = new Path2D(); for (const e of map.E) if (edgeColor(map, e) === k && !(o.neutralEdge && o.neutralEdge(e))) trace(p, lines[e], true);
+      const p = new Path2D(); for (const e of shownEdges) if (edgeColor(map, e) === k && !(o.neutralEdge && o.neutralEdge(e))) trace(p, lines[e], true);
       c.strokeStyle = TAIT[k]; c.globalAlpha = o.dimEdge && !o.dimEdge(k) ? .25 : 1; c.lineWidth = 3.4 * base; c.stroke(p); c.globalAlpha = 1;
     }
   }
   else { c.strokeStyle = th.core; c.globalAlpha = o.quietWalls ? .4 : .92; c.lineWidth = 1.7 * base; c.stroke(all); c.globalAlpha = 1; }
-  if (o.walk) { const p = new Path2D(); for (const e of o.walk) if (map.hasEdge(e)) trace(p, lines[e], true); c.strokeStyle = th.halo; c.lineWidth = 11 * base; c.stroke(p); c.strokeStyle = th.core; c.lineWidth = 6 * base; c.stroke(p); }
-  if (o.dual) drawDual(c, map, lines, v, base, th);
+  if (o.walk) { const p = new Path2D(); for (const e of o.walk) if (map.hasEdge(e) && (!shownEdgeSet || shownEdgeSet.has(e))) trace(p, lines[e], true); c.strokeStyle = th.halo; c.lineWidth = 11 * base; c.stroke(p); c.strokeStyle = th.core; c.lineWidth = 6 * base; c.stroke(p); }
+  if (o.dual) drawDual(c, map, lines, v, base, th, excluded);
   if (o.over) o.over(c, lines, base, th, path);
-  if (look.dots) { const r = 3.5 * look.dot * size * clamp(v.k / 90, .55, 1.25); for (const u of map.V) { c.beginPath(); c.arc(map.x[u] * v.k + v.x, map.y[u] * v.k + v.y, r, 0, 7); c.fillStyle = th.core; c.strokeStyle = th.wall; c.lineWidth = 2 * size; c.stroke(); c.fill(); } }
+  if (look.dots) { const r = 3.5 * look.dot * size * clamp(v.k / 90, .55, 1.25); for (const u of map.V) { if (shownVertices && !shownVertices.has(u)) continue; c.beginPath(); c.arc(map.x[u] * v.k + v.x, map.y[u] * v.k + v.y, r, 0, 7); c.fillStyle = th.core; c.strokeStyle = th.wall; c.lineWidth = 2 * size; c.stroke(); c.fill(); } }
   c.textAlign = 'center'; c.textBaseline = 'middle'; const font = px => { c.font = `600 ${px * look.text * size}px "Avenir Next","Segoe UI",system-ui,sans-serif`; };
   const word = (s, x, y) => { c.lineWidth = 3.4 * size; c.strokeStyle = th.halo; c.strokeText(s, x, y + .5); c.fillStyle = th.text; c.fillText(s, x, y + .5); };
   if (look.fnum && !o.bare) {
@@ -2344,17 +2350,18 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
       font(px / (look.text * size)); word(t, x, y);
     }
   }
-  if (look.enum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of map.E) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
-  if (look.vnum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const u of map.V) word(u, map.x[u] * v.k + v.x, map.y[u] * v.k + v.y - 12 * look.text * size); }
+  if (look.enum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const e of shownEdges) { const q = cutLine(lines[e], .5).p; word(e, q[0], q[1]); } }
+  if (look.vnum && !o.bare) { font(clamp(v.k * .13, 9.5, 13)); for (const u of map.V) if (!shownVertices || shownVertices.has(u)) word(u, map.x[u] * v.k + v.x, map.y[u] * v.k + v.y - 12 * look.text * size); }
 }
 const deep = q => mix(turnHue(q, -8), [14, 8, 40], ui.theme === 'film' ? .24 : .1);
 function turnHue(q, deg) {               // small hue turns, the way a film's color drifts with its thickness
   const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = (1 - c) / 3, u = Math.sqrt(1 / 3) * s;
   return [q[0] * (c + t) + q[1] * (t - u) + q[2] * (t + u), q[0] * (t + u) + q[1] * (c + t) + q[2] * (t - u), q[0] * (t - u) + q[1] * (t + u) + q[2] * (c + t)];
 }
-function drawDual(c, map, lines, v, base, th) {
-  const spot = []; for (const f of map.F) if (f !== map.outer) { const l = labelSpot(labelOutline(map, f)); spot[f] = [l[0] * v.k + v.x, l[1] * v.k + v.y]; }
+function drawDual(c, map, lines, v, base, th, excluded = () => false) {
+  const spot = []; for (const f of map.F) if (f !== map.outer && !excluded(f)) { const l = labelSpot(labelOutline(map, f)); spot[f] = [l[0] * v.k + v.x, l[1] * v.k + v.y]; }
   const p = new Path2D(); for (const e of map.E) {
+    if (excluded(map.face[2*e]) || excluded(map.face[2*e+1])) continue;
     const q = cutLine(lines[e], .5).p, a = spot[map.face[2 * e]], b = spot[map.face[2 * e + 1]];
     if (a && b) { p.moveTo(...a); p.quadraticCurveTo(2 * q[0] - (a[0] + b[0]) / 2, 2 * q[1] - (a[1] + b[1]) / 2, ...b); }
     else { const s = a || b, d = Math.hypot(q[0] - s[0], q[1] - s[1]) || 1; p.moveTo(...s); p.lineTo(q[0] + (q[0] - s[0]) / d * 26, q[1] + (q[1] - s[1]) / d * 26); }
@@ -2371,7 +2378,6 @@ function drawStage(now) {
   const focusedCells = kc && focusedLoop ? new Set(focusedLoop) : null;
   if (focusedCells) {
     neutralFace = f => !focusedCells.has(f);
-    if (ui.tait) neutralEdge = e => !focusedCells.has(m.face[2*e]) && !focusedCells.has(m.face[2*e+1]);
   }
   else if (mark) dim = f => m.sides[f] !== mark;
   else if (live) neutralFace = chainHover ? f => !chainHover.has(f) : f => !live.has(m.color[f]);
@@ -2382,7 +2388,7 @@ function drawStage(now) {
   }
   paint(ctx, m, view, { rgb: live && (focusedCells || ui.fill !== 'four') ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ui.tait || ke, glass: ui.tait && ui.glass && !neutralFace, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
-      const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e]) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
+      const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e] && (!neutralFace || !neutralFace(m.face[2*e]) || !neutralFace(m.face[2*e+1]))) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
       if (hover && hover.kind === 'edge' && m.hasEdge(hover.e)) {
         if (ui.tool === 'remove') { c.setLineDash([1, 9 * base]); const p = new Path2D(); trace(p, lines[hover.e], true); c.strokeStyle = th.wall; c.lineWidth = 7 * base; c.setLineDash([]); c.stroke(p); if (m.canRemove(hover.e).ok) c.setLineDash([3, 7]); c.strokeStyle = th.text; c.lineWidth = 3 * base; c.stroke(p); c.setLineDash([]); }
@@ -2400,7 +2406,7 @@ function drawStage(now) {
         c.strokeStyle = th.text; c.lineWidth = (focusedLoop ? 12 : 8.5) * base; c.stroke(p);
         for (const k of ui.pairE) { const q = new Path2D(); for (const e of loop) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = TAIT[k]; c.lineWidth = (focusedLoop ? 7 : 4.4) * base; c.stroke(q); }
       }
-      if (cardFace >= 0 && m.fd[cardFace] >= 0) { c.strokeStyle = th.text; c.lineWidth = 3.4 * base; c.stroke(path(cardFace)); }
+      if (cardFace >= 0 && m.fd[cardFace] >= 0 && (!neutralFace || !neutralFace(cardFace))) { c.strokeStyle = th.text; c.lineWidth = 3.4 * base; c.stroke(path(cardFace)); }
       if (flash && m.hasEdge(flash.e)) { const t = (now - flash.t) / 900; if (t < 1) { glow([flash.e], 3 + 9 * (1 - t), (1 - t) * .8); dirty = true; } else flash = null; }
       if (preview) {
         const l = preview.line.map((v, i) => v * view.k + (i & 1 ? view.y : view.x)), p = new Path2D(); trace(p, l, true); c.strokeStyle = th.wall; c.lineWidth = 7 * base; c.stroke(p); c.strokeStyle = th.text; c.lineWidth = 3 * base; if (!preview.set) c.setLineDash([2, 7]); c.stroke(p); c.setLineDash([]);
