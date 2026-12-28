@@ -1109,12 +1109,15 @@ function findCrossing(m) {          // invalid wall geometry: crossing, contact 
     if (p.length!==3 || badJunction(m.x[v],m.y[v],...p.flat())) return ds.slice(0,2).map(d=>d>>1);
   }
   const g=Math.max(1e-6,1.5*size/S.length), grid=new Map();
+  if(!Number.isFinite(g)||!S.length)return m.E.length?[m.E[0],m.E[0]]:[];
+  let work=0;const limit=Math.max(250000,64*S.length);
   for (const s of S) {
     const x0=Math.floor(Math.min(s[0],s[2])/g),x1=Math.floor(Math.max(s[0],s[2])/g),y0=Math.floor(Math.min(s[1],s[3])/g),y1=Math.floor(Math.max(s[1],s[3])/g);
-    if (!(x1-x0<400&&y1-y0<400)) return [s[4],s[4]];
+    if (![x0,x1,y0,y1].every(Number.isSafeInteger)||!(x1-x0<400&&y1-y0<400)) return [s[4],s[4]];
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+      if(++work>limit)return [s[4],s[4]];
       const k=x*73856093^y*19349663,c=grid.get(k); if(!c){grid.set(k,[s]);continue;}
-      for(const t of c) if(segmentConflict(s[0],s[1],s[2],s[3],t[0],t[1],t[2],t[3],s[5],s[6],t[5],t[6])) return [s[4],t[4]];
+      for(const t of c){if(++work>limit)return [s[4],t[4]];if(segmentConflict(s[0],s[1],s[2],s[3],t[0],t[1],t[2],t[3],s[5],s[6],t[5],t[6]))return [s[4],t[4]];}
       c.push(s);
     }
   }
@@ -1220,11 +1223,11 @@ class Foam {
     const t = clamp((now - this.settleStarted - SETTLE_FULL) / (SETTLE_LIMIT - SETTLE_FULL), 0, 1);
     return 1 - t * t * (3 - 2 * t);
   }
-  freeze() {                            // keep the last *displayed* crossing-checked geometry; no snap to a hidden target
+  freeze(allowRepair=true) {            // keep the last *displayed* crossing-checked geometry; no snap to a hidden target
     if (this.resting) return false;
     const X=this.X.slice(),Y=this.Y.slice();this.pull();
     if(this.tangled()){
-      const repaired=repairDrawing(this.m);
+      const repaired=allowRepair?repairDrawing(this.m):null;
       if(repaired){this.m.x=repaired.x;this.m.y=repaired.y;this.m.pts=repaired.pts;this.pull();}
       else {this.X.set(X);this.Y.set(Y);if(this.tangled())return false;this.push();}
     }
@@ -1351,8 +1354,8 @@ class Foam {
   untangle(X, Y) {                       // take the crossing points back to X, Y until nothing crosses
     const held = new Set();
     for (let pass = 0, list = []; this.tangled(list); list = []) {
-      if (++pass > 8 || !list.length) return false; const more = new Set(list), was = held.size;
-      for (const r of this.rows) for (let k = 0, i = r.a; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; if (list.includes(i) || list.includes(j)) { more.add(i); more.add(j); } i = j; }
+      if (++pass > 8 || !list.length) return false; const more = new Set(list), hit=new Set(list), was = held.size;
+      for (const r of this.rows) for (let k = 0, i = r.a; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; if (hit.has(i) || hit.has(j)) { more.add(i); more.add(j); } i = j; }
       for (const i of more) { held.add(i); this.X[i] = X[i]; this.Y[i] = Y[i]; this.VX[i] = this.VY[i] = 0; }
       if (held.size === was) return false;
     }
@@ -1363,21 +1366,26 @@ class Foam {
     const I = new Int32Array(ns), J = new Int32Array(ns); let s = 0;
     for (const r of rows) { let i = r.a; for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k; I[s] = i; J[s++] = j; size += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; } }
     const g = 1.3 * size / ns, head = this.head.fill(-1), cs = [], cl = [];
-    if (!(g > 0)) return true;
+    if (!(g > 0)||!Number.isFinite(g)) return true;
+    let work=0;const limit=Math.max(250000,64*ns),seen=list?new Set(list):null;
+    const note=(...ids)=>{if(list)for(const id of ids)if(!seen.has(id)){seen.add(id);list.push(id);}};
     for (const {center:i,rays} of this.junctions) {
       if (rays.length!==3 || badJunction(X[i],Y[i],...rays.flatMap(j=>[X[j],Y[j]]))) {
-        if (!list) return true; list.push(i,...rays);
+        if (!list) return true; note(i,...rays);
       }
     }
     for (s = 0; s < ns; s++) {
       const ax = X[I[s]], ay = Y[I[s]], bx = X[J[s]], by = Y[J[s]];
-      if (Math.hypot(bx-ax,by-ay)<1e-10) { if(!list)return true;list.push(I[s],J[s]);continue; }
+      if (Math.hypot(bx-ax,by-ay)<1e-10) { if(!list)return true;note(I[s],J[s]);continue; }
       const x0 = Math.floor(Math.min(ax, bx) / g), x1 = Math.floor(Math.max(ax, bx) / g), y0 = Math.floor(Math.min(ay, by) / g), y1 = Math.floor(Math.max(ay, by) / g);
+      if(![x0,x1,y0,y1].every(Number.isSafeInteger)||!(x1-x0<400&&y1-y0<400)){note(I[s],J[s]);return true;}
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        if(++work>limit){note(I[s],J[s]);return true;}
         const h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & this.slots;
         for (let c = head[h]; c >= 0; c = cl[c]) {
           const t = cs[c];
-          if (segmentConflict(ax,ay,bx,by,X[I[t]],Y[I[t]],X[J[t]],Y[J[t]],I[s],J[s],I[t],J[t])) { if (!list) return true; list.push(I[s], J[s], I[t], J[t]); }
+          if(++work>limit){note(I[s],J[s],I[t],J[t]);return true;}
+          if (segmentConflict(ax,ay,bx,by,X[I[t]],Y[I[t]],X[J[t]],Y[J[t]],I[s],J[s],I[t],J[t])) { if (!list) return true; note(I[s],J[s],I[t],J[t]); }
         }
         cs.push(s); cl.push(head[h]); head[h] = cs.length - 1;
       }
@@ -1724,8 +1732,8 @@ let hist = [], cur = -1;                 // {snap, kind, label}
 let before = null, after = null;         // the map that was open before this one, with its steps, so that undo can reach it
 let rgb = [], flash = null, dirty = true, frames = 0, stuck = 0;
 let builder = null, morph = null, turnedAt = -1e9, growing = false, growTimer = 0, growGeneration = 0, growWorker = null, growPending = false, replayAt = 0;
-let zoomed = false, lastFrame = 0;
-let reducing = null, reduceAt = 0, reduceNote = '';
+let zoomed = false, lastFrame = 0, lastLargeFoam = -Infinity, lastLargeRemesh = -Infinity, lastLargePaint = -Infinity;
+let reducing = null, reduceTimer = 0, reduceWorker = null, reducePending = false, reduceNote = '';
 let hover = null, pick = null, drag = null, preview = null, chainHover = null, mark = null, hamWalk = null, cardFace = -1;
 let loopChoices = [], focusedLoop = null; // visual-only selection of one edge loop or cell chain
 
@@ -1808,7 +1816,11 @@ const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgbHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 
 function reload(loose) {                 // hand the map to the foam after its walls have changed
-  foam.load(m); foam.remesh(true); foam.age = 0; stuck = 0;
+  foam.load(m);foam.age=0;stuck=0;
+  // Large worker results already have a checked drawing. Rebuilding the whole
+  // map or remeshing it synchronously here can starve phone input for seconds.
+  if(m.F.length>=SMALL){if(loose)loosen();return;}
+  foam.remesh(true);
   if (foam.tangled()) redraw(); else if (loose) loosen();
 }
 function loosen() { if (look.settle && !still.matches) foam.loosen(); }      // from here on it settles with a swing
@@ -1826,10 +1838,10 @@ function armSettleFinish() {
 }
 function finishSettling() {
   if (!m || builder || reducing || morph || foam.resting) return;
-  if (!foam.freeze()) {
-    const saved=hist[cur]&&unpack(hist[cur].snap),safe=saved&&repairDrawing(saved);
+  if (!foam.freeze(m.F.length<SMALL)) {
+    const saved=hist[cur]&&unpack(hist[cur].snap),safe=saved&&(m.F.length>=SMALL?(!findCrossing(saved)&&saved.area(saved.outer)<0?saved:null):repairDrawing(saved));
     if(!safe){setGrowing(false);say('The drawing could not settle safely. Save its topology and reopen it.',9000);foam.resting=true;return;}
-    m=safe;foam.load(m);foam.freeze();say('Last valid drawing restored.',9000);
+    m=safe;foam.load(m);foam.freeze(m.F.length<SMALL);say('Last valid drawing restored.',9000);
   }
   clearTimeout(settleWake); settleWake = 0; settleWakeStart = -Infinity;
   stuck = 0; dirty = true;
@@ -1929,12 +1941,13 @@ function removeEdge(e) {
   if(growPending)setGrowing(false);
   if(reducing)finishReduction('Reduction stopped.');
   reduceNote='';const c = m.canRemove(e); if (!c.ok) { say(c.why, 7000); return false; }
+  if(typeof Worker!=='undefined'){startSingleRemoval(e);return true;}
   keep(); morph = null; const previous=m.clone(), r = m.remove(e);
   if (!acceptDrawing(previous)) return false;
   return finishRemoval(e,r);
 }
-function finishRemoval(e,r,automatic=false){
-  let log=null;
+function finishRemoval(e,r,automatic=false,preparedAttempt=null){
+  let log=preparedAttempt?.log||null;
   if (!validColors(m)) {
     const attempt = colorAttempt(m, r.kept);
     if (!attempt.ok) { rejectColoring(m, [attempt], { kind: 'remove', edge: e, face: r.kept }); return false; }
@@ -1981,7 +1994,7 @@ function setGrowing(on) {
   // otherwise make the very next frame immediately due, starving touch input.
   clearTimeout(growTimer);growTimer=0;const generation=++growGeneration;
   if(growWorker){growWorker.terminate();growWorker=null;}growPending=false;
-  if (on) { armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); scheduleGrow(generation,30); }
+  if (on) { if(m.F.length>=SMALL)keep();armSettleFinish(); resetLoopFocus(); syncKempe(); replayAt = 0; setReplay(false); letGo(); scheduleGrow(generation,30); }
   else if (was) { if (look.settle) foam.stir(foam.age); changed(); }
 }
 const growPause = () => [0, 1400, 1000, 750, 550, 400, 280, 190, 120, 70, 30][ui.pace];
@@ -2018,6 +2031,7 @@ function createGrowthWorker(){
         const r=m.bridge(...wall);
         if(findCrossing(m)||m.area(m.outer)>=0){m=repairDrawing(m);if(!m){postMessage({kind:'no-room'});return;}}
         const attempt=colorAttempt(m,r.face);
+        if(attempt.ok){const q=m.clone(),f=new Foam().load(q);f.remesh(true);f.advance(1);f.push();if(!findCrossing(q)&&q.area(q.outer)<0)m=q;}
         postMessage({kind:attempt.ok?'wall':'color-failure',map:diagnosticMap(m),r,wall,attempt});
       }catch(e){postMessage({kind:'error',message:String(e)});}
     };`;
@@ -2044,7 +2058,7 @@ function growLarge(generation){
       rejectColoring(q,[data.attempt],{kind:'bridge',dA,sA,dB,sB,edge:r.edge,face:r.face,parent:r.parent});return;
     }
     if(!validColors(q)||findCrossing(q)||q.area(q.outer)>=0){setGrowing(false);say('No safe wall found. The last valid map was kept.',9000);return;}
-    reduceNote='';keep();m=q;const was=rgb[r.parent];rgb[r.face]=was?was.slice():undefined;flash={e:r.edge,t:performance.now()};
+    reduceNote='';m=q;const was=rgb[r.parent];rgb[r.face]=was?was.slice():undefined;flash={e:r.edge,t:performance.now()};
     reload(false);commit('bridge',dA===dB?`Doubled edge ${dA>>1}`:`Bridged edges ${dA>>1} and ${dB>>1}`);
     if(!active())return;
     say(`${m.F.length} cells.`,1500);scheduleGrow(generation,Math.max(30,growPause()));
@@ -2063,15 +2077,17 @@ function syncReduction(){
     b.setAttribute('aria-label',active?'Stop removing '+n+'-sided faces':'Remove all '+n+'-sided faces');
   }
   const tally=counts.map((c,i)=>'F'+(i+2)+': '+c).join(' · ');
-  $('reduceStatus').textContent=reducing?tally+' — removing F'+reducing.n+' ('+reducing.removed+' steps)':tally+(m.V.length<=2?' — smallest map (Θ).':reduceNote?' — '+reduceNote:'');
+  $('reduceStatus').textContent=reducing?(reducing.edge!==undefined?tally+' — removing edge '+reducing.edge:tally+' — removing F'+reducing.n+' ('+reducing.removed+' steps)'):tally+(m.V.length<=2?' — smallest map (Θ).':reduceNote?' — '+reduceNote:'');
   $('stopGrow').hidden=$('panelStopGrow').hidden=!growing&&!reducing;
-  $('stopRunText').textContent=reducing?'Stop reduction':'Stop growth';
+  $('stopRunText').textContent=reducing?(reducing.edge!==undefined?'Stop removal':'Stop reduction'):'Stop growth';
   $('panelStopGrow').setAttribute('aria-label',$('stopRunText').textContent);
   $('stopGrow').title=reducing?'Stop automatic reduction':'Stop automatic growth (G)';
 }
 function cancelReduction(){
+  clearTimeout(reduceTimer);reduceTimer=0;
+  if(reduceWorker){reduceWorker.terminate();reduceWorker=null;}reducePending=false;
   if(!reducing)return;
-  reducing=null;reduceAt=0;reduceNote='Stopped.';syncReduction();
+  reducing=null;reduceNote='Stopped.';syncReduction();
 }
 function finishReduction(message){
   cancelReduction();reduceNote=message||'Stopped.';
@@ -2084,20 +2100,76 @@ function startReduction(n){
   if(m.V.length<=2){say('Theta is the smallest map; its three F2 cannot be removed.');return;}
   if(!countSmallFaces(m,n)){say('No F'+n+' faces remain.');return;}
   setGrowing(false);setReplay(false);letGo();land();resetLoopFocus();syncKempe();
-  reducing={n,removed:0};reduceNote='';reduceAt=0;armSettleFinish();syncReduction();
+  keep();reducing={n,removed:0};reduceNote='';armSettleFinish();syncReduction();scheduleReduction(reducing,45);
 }
-function reduceTick(now){
-  const job=reducing;if(!job)return;
-  const remaining=countSmallFaces(m,job.n);
-  if(!remaining){finishReduction('No F'+job.n+' faces remain. '+job.removed+' wall removals.');return;}
-  if(m.V.length<=2){finishReduction('Reached Θ; its three F2 cannot be removed.');return;}
-  keep();const p=planSmallRemoval(m,job.n);
-  if(!p){finishReduction('No safe F'+job.n+' removal found; '+remaining+' remain.');return;}
-  m=p.map;job.removed++;
-  if(!finishRemoval(p.edge,p.result,true))return; // existing coloring diagnostic and rollback stop the job
-  reduceAt=now+Math.max(45,growPause());
-  if(!countSmallFaces(m,job.n))finishReduction('No F'+job.n+' faces remain. '+job.removed+' wall removals.');
-  else if(m.V.length<=2)finishReduction('Reached Θ; its three F2 cannot be removed.');
+function startSingleRemoval(e){
+  setGrowing(false);setReplay(false);letGo();land();resetLoopFocus();syncKempe();
+  keep();reducing={edge:e,removed:0};reduceNote='';armSettleFinish();syncReduction();say(`Removing edge ${e}…`,1e6);scheduleReduction(reducing,45);
+}
+// Plan and recolor on a private copy. A difficult F4 or a coloring search can
+// never monopolize the page's main thread. The user can Stop or save the last
+// committed map at any time. A cancelled worker cannot commit a late result.
+function createReductionWorker(){
+  const source=$('engine').textContent+`\nself.onmessage=({data})=>{
+    try{
+      const m=Object.assign(new PlaneMap(),data.map).refresh();let p;
+      if(data.edge!==undefined){
+        if(!m.hasEdge(data.edge)||!m.canRemove(data.edge).ok){postMessage({kind:'no-room'});return;}
+        const q=m.clone(),result=q.remove(data.edge),safe=repairDrawing(q);
+        if(safe)p={edge:data.edge,map:safe,result};
+      }else p=planSmallRemoval(m,data.n);
+      if(!p){postMessage({kind:'no-room'});return;}
+      const q=p.map,attempt=validColors(q)?null:colorAttempt(q,p.result.kept);
+      postMessage({kind:attempt&&!attempt.ok?'color-failure':'removed',edge:p.edge,result:p.result,map:diagnosticMap(q),attempt});
+    }catch(e){postMessage({kind:'error',message:String(e)});}
+  };`;
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+}
+function scheduleReduction(job,delay=Math.max(45,growPause())){
+  if(reducing!==job)return;
+  reduceTimer=setTimeout(()=>{
+    reduceTimer=0;if(reducing!==job)return;
+    if(document.hidden||morph){scheduleReduction(job,Math.max(100,delay));return;}
+    reduceTick(job);
+  },delay);
+}
+function reductionComplete(job){
+  if(job.edge!==undefined)return false;
+  if(!countSmallFaces(m,job.n)){finishReduction('No F'+job.n+' faces remain. '+job.removed+' wall removals.');return true;}
+  if(m.V.length<=2){finishReduction('Reached Θ; its three F2 cannot be removed.');return true;}
+  return false;
+}
+function reduceTick(job){
+  if(reducing!==job||reductionComplete(job))return;
+  if(typeof Worker==='undefined'){
+    keep();const p=planSmallRemoval(m,job.n);
+    if(!p){finishReduction('No safe F'+job.n+' removal found.');return;}
+    m=p.map;job.removed++;if(finishRemoval(p.edge,p.result,true)&&reducing===job&&!reductionComplete(job))scheduleReduction(job);return;
+  }
+  try{if(!reduceWorker)reduceWorker=createReductionWorker();}
+  catch(e){finishReduction('Background removal unavailable. The map was kept.');return;}
+  const worker=reduceWorker,previous=m,step=cur;reducePending=true;
+  const active=()=>reducing===job&&reduceWorker===worker;
+  worker.onerror=()=>{if(active())finishReduction('Background removal stopped. The last valid map was kept.');};
+  worker.onmessage=({data})=>{
+    if(!active())return;reducePending=false;
+    if(m!==previous||cur!==step){finishReduction('Map changed; removal stopped.');return;}
+    if(data.kind==='error'||data.kind==='no-room'){finishReduction(data.kind==='no-room'?'No safe removal found. The last valid map was kept.':'Background removal stopped. The last valid map was kept.');return;}
+    const q=Object.assign(new PlaneMap(),data.map).refresh();
+    if(data.kind==='color-failure'){rejectColoring(q,[data.attempt],{kind:'remove',edge:data.edge,face:data.result.kept});return;}
+    if(q.check()||q.V.length!==m.V.length-2||q.E.length!==m.E.length-3||q.F.length!==m.F.length-1||!validColors(q)||findCrossing(q)||q.area(q.outer)>=0){finishReduction('No safe removal found. The last valid map was kept.');return;}
+    if(m.F.length<SMALL)keep();m=q;job.removed++;
+    if(job.edge!==undefined){
+      // Release the worker before committing so the normal single-edge message,
+      // history and bounded settling apply.
+      cancelReduction();reduceNote='';finishRemoval(data.edge,data.result,false,data.attempt);return;
+    }
+    if(!finishRemoval(data.edge,data.result,true,data.attempt)||!active())return;
+    if(!reductionComplete(job))scheduleReduction(job);
+  };
+  try{worker.postMessage({map:diagnosticMap(m),n:job.n,edge:job.edge});}
+  catch(e){finishReduction('Background removal stopped. The last valid map was kept.');}
 }
 function setReplay(on) { replayAt = on ? performance.now() + 500 : 0; $('replay').innerHTML = `<svg class="i"><use href="#i-${on ? 'pause' : 'play'}"/></svg>`; $('replay').setAttribute('aria-label', on ? 'Pause the replay' : 'Replay the steps'); }
 
@@ -2197,7 +2269,7 @@ let renderedSource=null,renderedMap=null;
 function safeRenderMap(map) {
   // While solving, use exactly the checked films, keeping Grow and dragging responsive.
   // Round once after settling; repeated pan/zoom, labels and exports reuse the same drawing.
-  if(map===m&&(!foam.resting||growing||reducing||builder||morph||drag?.kind==='handle')){
+  if(map===m&&(map.F.length>=SMALL||!foam.resting||growing||reducing||builder||morph||drag?.kind==='handle')){
     renderedSource=null;renderedMap=null;return map;
   }
   if(map!==m)return roundedDrawing(map);
@@ -2345,18 +2417,24 @@ function drawTicks() {
    ===================================================================== */
 function frame(now) {
   requestAnimationFrame(frame); if (!m) return; frames++;
+  // Between committed steps a big, idle drawing need not recompute its fitted
+  // bounds or every cell's color 60 times a second. Touch events and the worker
+  // each mark it dirty; draw the most recent state at a mobile-friendly rate.
+  if(m.F.length>=SMALL&&!builder&&!morph&&!drag&&!replayAt&&(growing||reducing||foam.resting)
+     &&(!dirty||now-lastLargePaint<=90)){lastFrame=now;return;}
   if (builder) { stepBuilder(now); dirty = true; }
   if (morph) stepMorph(now);
   else if (drag && drag.kind === 'handle') { moveHandle(); dirty = true; }
-  else if (!growPending && (look.settle && now - turnedAt > 300 || builder)) {      // a map being turned is about to be replaced: settling it would only slow the turning
+  else if (!growPending && !reducePending && !(m.F.length>=SMALL&&(growing||reducing)) && (look.settle && now - turnedAt > 300 || builder)) {      // a map being turned is about to be replaced: settling it would only slow the turning
     const ongoing = growing || !!reducing || !!builder;
     if (!ongoing && !foam.resting && settleWakeStart !== foam.settleStarted) armSettleFinish();
     foam.motion = foam.settleScale(now, ongoing);
     if (!ongoing && (foam.motion <= 0 || foam.heat <= .004 && !foam.sway)) finishSettling();
     else {
-      if (foam.heat > .004) {
-        const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(foam.n > 7000 ? 2 : 4); k++; } while (ok && k < 3 && performance.now() - t0 < 6);
-        if (frames % 6 === 0) foam.remesh(); foam.push(); dirty = true;
+      const big=m.F.length>=SMALL;
+      if (foam.heat > .004&&(!big||now-lastLargeFoam>=90)) {
+        const t0 = performance.now(); let ok = true, k = 0; do { ok = foam.advance(big?1:foam.n > 7000 ? 2 : 4); k++; } while (!big&&ok && k < 3 && performance.now() - t0 < 6);
+        if(big){lastLargeFoam=performance.now();if(now-lastLargeRemesh>=450){foam.remesh();lastLargeRemesh=performance.now();}}else if(frames % 6 === 0)foam.remesh();foam.push();dirty=true;
         // A stalled automatic build may need a new drawing. Do not restart an
         // otherwise valid stationary map's settling clock just to chase equilibrium.
         stuck = foam.cap < .01 ? stuck + 1 : 0; if (stuck > 45 && !builder) { stuck = 0; if (growing && m.F.length <= SMALL) redraw(); }
@@ -2367,12 +2445,11 @@ function frame(now) {
       if (!ongoing && foam.settleScale(performance.now()) <= 0) finishSettling();
     }
   }
-  if (reducing && now >= reduceAt && !morph) reduceTick(now);
   if (replayAt && now >= replayAt) { if (cur >= hist.length - 1) setReplay(false); else { goTo(cur + 1, true); replayAt = now + clamp(5000 / hist.length, 40, 420); } }
-  for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches ? 1 : .16); } if (d > 0) dirty = true; }
-  if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
+  for (const f of m.F) { const want = wantedRgb(m, f), c = rgb[f]; if (!c) { rgb[f] = want.slice(); dirty = true; continue; } let d = 0; for (let i = 0; i < 3; i++) { const q = want[i] - c[i]; d += Math.abs(q); c[i] += Math.abs(q) < 1 ? q : q * (still.matches||m.F.length>=SMALL ? 1 : .16); } if (d > 0) dirty = true; }
+  if (view.fit) { const w = fitView(m, W, H, stagePad()), s = frames < 5 || still.matches||m.F.length>=SMALL ? 1 : .12; if (Math.abs(w.k - view.k) > .02 || Math.abs(w.x - view.x) > .2 || Math.abs(w.y - view.y) > .2) { view.k += (w.k - view.k) * s; view.x += (w.x - view.x) * s; view.y += (w.y - view.y) * s; dirty = true; placeCard(); } }
   if (zoomed === view.fit) { zoomed = !view.fit; stage.classList.toggle('zoomed', zoomed); }
-  if (dirty) { dirty = false; drawStage(now); }
+  if (dirty&&(m.F.length<SMALL||now-lastLargePaint>90)) { dirty=false;drawStage(now);lastLargePaint=performance.now(); }
   lastFrame = now;
 }
 
@@ -2469,6 +2546,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = at(e); 
    another is cut down until it does not. */
 function moveHandle() {
   if(growPending)setGrowing(false);
+  if(reducePending)finishReduction('Reduction stopped.');
   const pts = []; let hx, hy, main;
   const spread = (e, w) => { const k = m.pts[e].length / 2; for (let i = 0; i < k; i++) { const q = w((i + 1) / (k + 1)); if (q > 0) pts.push([foam.ei[e] + i, q]); } };
   if (drag.v !== undefined) { main = foam.vi[drag.v]; pts.push([main, 1]); for (const d of m.around(drag.v)) spread(d >> 1, t => d & 1 ? t : 1 - t); }
@@ -2690,7 +2768,7 @@ function refreshFacts() {
 }
 function showHam() {
   $('ham').checked = ui.ham; if (!ui.ham || builder) { hamWalk = null; $('hamSay').textContent = ''; dirty = true; return; }
-  const r = hamilton(m, growing ? 4000 : 250000); hamWalk = r.walk ? new Set(r.walk) : null; dirty = true;
+  const r = hamilton(m, growing||reducing ? 4000 : 250000); hamWalk = r.walk ? new Set(r.walk) : null; dirty = true;
   $('hamSay').textContent = r.walk ? `Found one: ${r.walk.length} edges through all ${m.V.length} vertices.` : r.none ? 'There is none. Every possibility has been checked.' : 'None found in the time allowed. There may still be one.';
 }
 function showTait() { $('tait').checked = ui.tait; $('glass').checked = ui.glass; $('glass').parentElement.hidden = !ui.tait; $('taitKey').innerHTML = ''; dirty = true; saveLook(); if (ui.tait) $('taitKey').innerHTML = [1, 2, 3].map(k => { const p = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k - 1]; return `<div class="ink"><i style="background:${TAIT[k]}"></i><span style="color:var(--ink)">${TAIT_NAMES[k][0].toUpperCase() + TAIT_NAMES[k].slice(1)}</span><span>${colorName(p[0])}–${colorName(p[1])}, ${colorName(p[2])}–${colorName(p[3])}</span></div>`; }).join(''); }
@@ -2734,7 +2812,15 @@ function wireGrowControl(id,toggle){
   });
 }
 wireGrowControl('grow',true);wireGrowControl('growBtn',true);wireGrowControl('stopGrow',false);wireGrowControl('panelStopGrow',false);press('one',()=>growOne());
-for(const n of [2,3,4])press('removeF'+n,()=>startReduction(n));
+for(const n of [2,3,4]){
+  const b=$('removeF'+n);let stoppedOnPress=false;
+  b.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;stoppedOnPress=false;
+    if(reducing?.n===n){stoppedOnPress=true;e.preventDefault();finishReduction('Reduction stopped.');}
+  });
+  b.addEventListener('pointercancel',()=>{stoppedOnPress=false;});
+  b.addEventListener('click',e=>{if(stoppedOnPress&&e.detail!==0){stoppedOnPress=false;return;}stoppedOnPress=false;startReduction(n);});
+}
 $('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); syncGrowthSummary(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); syncGrowthSummary(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
@@ -2747,7 +2833,7 @@ const fileName = ext => `split-and-bridge-${m.F.length}-cells.${ext}`, text = (s
 function exportMap() {                   // the map with its drawing; renumbered from zero
   const { next, outer, re } = m.compact(), q = PlaneMap.fromNext(next, outer), old = []; for (const e of m.E) for (const d of [2 * e, 2 * e + 1]) old[re(d)] = d;
   const out={app:'split-and-bridge',version:2,next,outer,colors:q.F.map(f=>m.color[m.face[old[q.fd[f]]]])};
-  const source=repairDrawing(m); // never persist an illegal drawing; topology and colors remain recoverable
+  const source=m.F.length>=SMALL?(!findCrossing(m)&&m.area(m.outer)<0?m:null):repairDrawing(m); // never persist an illegal drawing; topology and colors remain recoverable
   if (source) Object.assign(out,{x:q.V.map(v=>source.x[source.org[old[q.vd[v]]]]),y:q.V.map(v=>source.y[source.org[old[q.vd[v]]]]),points:q.E.map(e=>source.line(old[2*e]).slice(2,-2))});
   return out;
 }
