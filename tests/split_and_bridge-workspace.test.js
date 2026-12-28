@@ -58,3 +58,14 @@ test('portrait tool rail and timeline share a compact offset above the persisten
   assert.match(block,/#stage\{height:calc\(100dvh - var\(--dock-h\)\)\}/);
   assert.match(block,/\.tool\{[^}]*min-height:44px/);
 });
+
+test('Coffee support is a safe external link after File, not a sixth workspace tab', () => {
+  const tabs=current.slice(current.indexOf('<div id="tabs"'), current.indexOf('<div id="panelHeader"'));
+  const tablist=tabs.slice(0,tabs.indexOf('</div>'));
+  assert.equal((tablist.match(/role="tab"/g)||[]).length,5);
+  assert.doesNotMatch(tablist,/coffeeSupport/);
+  assert.match(tabs, /id="nav-file"[\s\S]*?<\/div>\s*<a id="coffeeSupport" href="https:\/\/www\.buymeacoffee\.com\/mario\.stefanutti" target="_blank" rel="noopener noreferrer"/);
+  assert.match(tabs, /aria-label="Buy Me a Coffee \(opens a new tab\)"/);
+  assert.match(current, /#tabs button,#coffeeSupport\{min-height:44px/);
+  assert.match(current, /#workspaceNav\{order:10;height:var\(--dock-h\)/);
+});
