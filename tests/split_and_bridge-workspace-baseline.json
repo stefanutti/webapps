@@ -175,8 +175,13 @@
     ],
     [
       "function importMap(o)",
+      "class SvgPath",
+      "0a5158b24bf25e13c2f3fe46e7015f2393b432d002204ebe818675844efc7292"
+    ],
+    [
+      "press('png',",
       "/* =====================================================================\n   16. START",
-      "cc815452dcf983cef9fe59f23f25c1fe480c2a22e62725679f8b06aa9b62994d"
+      "cd665b549bbab31d69a5605c3eaac129290484e729bb6d0c97785b9436f57089"
     ]
   ],
   "export": "ee72b1a9ef6d7c30856747017aec760091593bd0d7c266a2a6acdf266877460d"

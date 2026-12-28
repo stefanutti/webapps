@@ -79,8 +79,14 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 .city{display:flex;align-items:center;gap:8px;margin:0 0 clamp(3px,.5vw,8px) 2px;font-size:clamp(17px,1.4vw,20px)} .city svg{width:14px;height:14px}
 
 /* ---------- the token: it sits on the chain it will swap ---------- */
-#token{position:absolute;z-index:2;width:0;height:0;transition:left .35s,top .35s}
-#swap{position:absolute;left:-36px;top:-36px;width:72px;height:72px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;filter:drop-shadow(0 3px 5px rgb(0 0 0/.4))} #swap svg{width:72px;height:72px;transition:transform .6s cubic-bezier(.6,0,.2,1)} #swap:hover svg{transform:rotate(-14deg)}
+/* Keep the moving token in a composited layer. Moving a filtered SVG via left/top
+   can leave stale shadow tiles over the map in WebKit. New maps place it instantly. */
+#token{position:absolute;z-index:2;left:0;top:0;width:0;height:0;--token-x:0px;--token-y:0px;--token-scale:1;transform:translate3d(var(--token-x),var(--token-y),0) scale(var(--token-scale));transition:transform .35s;will-change:transform}
+#token.jump{transition:none}
+#swap{position:absolute;left:-36px;top:-36px;width:72px;height:72px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;isolation:isolate}
+/* The shadow is a static gradient rather than a live filter on the moving SVG. */
+#swap::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 54%,rgb(0 0 0/.28) 48%,rgb(0 0 0/.18) 56%,transparent 72%)}
+#swap svg{position:relative;width:72px;height:72px;transition:transform .6s cubic-bezier(.6,0,.2,1)} #swap:hover svg{transform:rotate(-14deg)}
 #swap .h{fill:var(--t);stroke:light-dark(#1b2935,#f4f0e6);stroke-width:2.6} #swap .a{fill:none;stroke:light-dark(#1b2935,#f4f0e6);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #with{position:absolute;top:42px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px 8px 3px 13px;border:2px solid light-dark(#1b2935,#f4f0e6);border-radius:99px;background:var(--card);white-space:nowrap;font-size:15px;font-style:italic}
 #with button{width:32px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center} #with button::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--t);border:2px solid var(--b)} #with button[aria-pressed=true]::before{width:24px;height:24px;border:3px solid var(--ink)}
@@ -123,7 +129,7 @@ footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{
   #map .r,.isle .rim{stroke-width:12} .ring{stroke-width:6}
   #tell{flex-wrap:wrap;gap:12px;inset:auto var(--pad) 16px}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:64px} .wide .soil{grid-template-columns:minmax(0,1fr);row-gap:26px} .blog .soil{row-gap:0} .half::after{display:none} .half .pic img{--r:14px} .half .tx{padding-right:var(--tx)} .posts{padding:0 var(--tx) 36px}
-  #token{transform:scale(.64)} #tell #with{position:static;transform:none;order:-1;margin-right:auto}
+  #token{--token-scale:.64} #tell #with{position:static;transform:none;order:-1;margin-right:auto}
 }
 /* the snowflake alone, where its name does not fit beside the rest */
 @media(max-width:580px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #tell #with{margin:0} #tell #fresh{flex:1;padding-inline:6px}}
@@ -418,7 +424,7 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     const around = map.borders.filter(l => on(l.a) !== on(l.b)).map(l => "M" + trace(l.line)).join("");
     hero.querySelectorAll(".ring").forEach(p => p.setAttribute("d", around));
   }
-  function select(c) { chain = c; mark(); onChain(c); }
+  function select(c, instant = false) { chain = c; mark(); onChain(c, instant); }
 
   /* The region under the mouse, or -1: its chain stands out as while it swaps, then the map goes back to the chain in use. */
   function point(i) {
@@ -460,7 +466,7 @@ function createAtlas({hero, svg, name, options, render, recolor, pace = 90, othe
     /* Open with a chain worth looking at: a handful of regions in plain view, clear of the name. */
     const all = PAIRS.flatMap(([a, b]) => chains(a, b)), clear = all.filter(c => !c.steps.has(best.home) && !c.steps.has(best.water)), small = W <= 760, good = clear.filter(c => c.size > 4 && c.size < (small ? 15 : 11));
     const view = c => [...c.steps.keys()].reduce((t, i) => t + Math.min(60, Math.max(0, best.center[i].free)), 0) * (1 / c.size + (small ? .2 : .05));
-    select(good.length ? good.sort((x, y) => view(y) - view(x))[0] : (clear.length ? clear : all).sort((x, y) => y.size - x.size)[0]);
+    select(good.length ? good.sort((x, y) => view(y) - view(x))[0] : (clear.length ? clear : all).sort((x, y) => y.size - x.size)[0], true);
   }
 
   const region = e => tiles.indexOf(e.target.closest(".r"));
@@ -524,12 +530,14 @@ const atlas = createAtlas({
     el.classList.replace("c" + from, "c" + to);
     if (!calm.matches) el.animate([{fill, stroke, strokeWidth: rim}, {fill, stroke: now.stroke, strokeWidth: rim, offset: .02}, {fill, stroke: now.stroke, strokeWidth: 130, offset: .5}, {fill: now.fill, stroke: now.stroke, strokeWidth: 130, offset: .62}, {fill: now.fill, stroke: now.stroke, strokeWidth: rim}], {duration: 800, delay, fill: "backwards", easing: "ease-in-out"});
   },
-  onChain(c) {
+  onChain(c, instant) {
     const m = atlas.map, room = i => i === m.home || i === m.water ? -1 : m.center[i].free;
     if (!c.steps.has(seat) || room(seat) < (phone.matches ? 12 : 20)) seat = [...c.steps.keys()].sort((x, y) => room(y) - room(x))[0];
     const mine = atlas.color[seat], partner = mine === c.a ? c.b : c.a, {x, y} = m.center[seat];
     const half = phone.matches ? 26 : 88;
-    token.style.left = Math.max(half, Math.min(m.W - half, x)) + "px"; token.style.top = Math.max(phone.matches ? 26 : 44, phone.matches ? y : y - 14) + "px";
+    token.classList.toggle("jump", instant);
+    token.style.setProperty("--token-x", Math.max(half, Math.min(m.W - half, x)) + "px");
+    token.style.setProperty("--token-y", Math.max(phone.matches ? 26 : 44, phone.matches ? y : y - 14) + "px");
     show(mine, partner);
   },
   onSwap(c) { show(atlas.color[seat], atlas.color[seat] === c.a ? c.b : c.a); },
