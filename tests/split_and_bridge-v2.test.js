@@ -103,6 +103,7 @@ function painter(look = {}) {
   assert.ok(drawing.includes('function paint('), 'the page has a function that paints the map');
   const cells = html.match(/const edgeColor = .*/)[0];
   return new Function('PlaneMap', `
+    const cutLine=(l,t)=>({p:[(l[0]+l[l.length-2])/2,(l[1]+l[l.length-1])/2]});
     const m=null, roundedDrawing=map=>map; // painter tests use intentionally synthetic, nonembedded geometry
     const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
@@ -110,11 +111,12 @@ function painter(look = {}) {
     ${cells}
     ${drawing}
     return (map, options) => {
-      const seen = { cells: 0, halo: false, haloClipped: false, edges: [], neutralFaces: [], neutralEdges: [] }, noted = {
+      const seen = { cells: 0, halo: false, haloClipped: false, edges: [], strokes: [], dots: 0, labels: [], neutralFaces: [], neutralEdges: [] }, noted = {
         fill(p) { if (p && p.cell) { seen.cells++; if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
         fillRect() { seen.halo = true; },
         save() {}, restore() {}, clip(p, rule) { seen.haloClipped = p.cell && p.rectAdded && rule === 'evenodd'; },
-        stroke(p) { seen.edges.push(this.strokeStyle); if (this.strokeStyle === '#e6e6e6') seen.neutralEdges.push({ count: p.moves || 0, alpha: this.globalAlpha }); },
+        beginPath() {}, arc() { seen.dots++; }, strokeText() {}, fillText(s) { seen.labels.push(s); },
+        stroke(p) { seen.edges.push(this.strokeStyle); if (p) seen.strokes.push({ color: this.strokeStyle, count: p.moves || 0 }); if (this.strokeStyle === '#e6e6e6') seen.neutralEdges.push({ count: p.moves || 0, alpha: this.globalAlpha }); },
         createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
       };
       paint(noted, map, { x: 0, y: 0, k: 90 }, { all: true, ...options });
@@ -247,7 +249,7 @@ test('counts scale to a 2,000-vertex, 1,002-face map with hundreds of Kempe loop
   assert.deepEqual([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(p => kempeComponentCount(map, 'cells', ...p)), [1, 1, 2, 1, 500, 500]);
 });
 
-test('Kempe exclusions leave cells unfilled and edges neutral without changing numeric colors', () => {
+test('Kempe exclusions hide cells and exclusive borders without changing numeric colors', () => {
   const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
   const { PlaneMap, prism, validColors, edgeColor } = new Function(
     `${source}; return { PlaneMap, prism, validColors, edgeColor };`
@@ -269,6 +271,7 @@ test('Kempe exclusions leave cells unfilled and edges neutral without changing n
   assert.equal(cells.halo, !neutralFace(map.outer));
   const outsideSelected = draw(map, { neutralFace: f => f !== map.outer });
   assert.equal(outsideSelected.cells, 0);
+  assert.equal(outsideSelected.strokes[0].count, map.sides[map.outer]);
   assert.ok(outsideSelected.halo && outsideSelected.haloClipped, 'a selected ocean cannot tint excluded interiors');
   const insideSelected = draw(map, { neutralFace: f => f === map.outer });
   assert.equal(insideSelected.cells, 2 * (map.F.length - 1));
@@ -276,6 +279,21 @@ test('Kempe exclusions leave cells unfilled and edges neutral without changing n
   assert.deepEqual(draw(map, { tait: true, neutralEdge }).neutralEdges, [{ count: 4, alpha: 1 }]);
   assert.deepEqual(draw(map, { tait: true }).neutralEdges, []);
   assert.deepEqual(draw(map, {}).neutralFaces, []);
+  // Focus on one bounded face. Every edge incident to it must stay visible, and all
+  // other edges, Tait strokes, vertices and edge/vertex labels must be absent.
+  const selected = map.F.find(f => f !== map.outer);
+  const hidden = f => f !== selected;
+  const border = map.E.filter(e => [map.face[2*e],map.face[2*e+1]].includes(selected));
+  const vertices = new Set(border.flatMap(e => [map.org[2*e],map.org[2*e+1]]));
+  assert.ok(border.length < map.E.length);
+  const focused = painter({dots:true, vnum:true, enum:true})(map, {neutralFace:hidden,tait:true});
+  assert.equal(focused.strokes[0].count,border.length);
+  assert.equal(focused.strokes.filter(s=>['red','yellow','blue'].includes(s.color)).reduce((n,s)=>n+s.count,0),border.length);
+  assert.equal(focused.dots,vertices.size);
+  assert.deepEqual(focused.labels,[...border,...map.V.filter(v=>vertices.has(v))]);
+  const cleared = painter({dots:true})(map, {});
+  assert.equal(cleared.strokes[0].count,map.E.length);
+  assert.equal(cleared.dots,map.V.length);
   assert.deepEqual(map.color, saved);
 });
 
