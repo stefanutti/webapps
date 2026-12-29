@@ -113,7 +113,9 @@ main>section,.isles{display:contents}
 .whole{position:absolute;inset:0} .whole+.soil{pointer-events:none} #notes a{pointer-events:auto}
 .blog .soil{padding:0;align-items:stretch} .half{position:relative} .half::after{content:"";position:absolute;inset:-30px 0 -30px auto;border-right:2px solid var(--line)} .half .pic img{--r:0px} .half .tx{padding-right:clamp(20px,2vw,30px);padding-bottom:clamp(26px,2.2vw,34px)}
 .posts{align-self:center;padding:26px var(--tx) 26px 0}
-#notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes{margin-top:8px} #notes a{display:grid;gap:2px;padding:10px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)} #notes a:hover span{text-decoration:underline;text-underline-offset:4px}
+#notes li+li{border-top:1px solid color-mix(in srgb,var(--ink) 38%,transparent)} #notes{margin-top:8px} #notes a{display:grid;gap:2px;padding:10px 0;text-decoration:none;line-height:1.42} #notes span{font-size:clamp(16.5px,1.15vw,18.5px)}
+/* Touch browsers can keep :hover after a tap. Only underline with a hover-capable pointer. */
+@media (hover:hover) and (pointer:fine){#notes a:hover span{text-decoration:underline;text-underline-offset:4px}}
 #chess h2{font-style:normal;font-size:clamp(28px,2.7vw,42px);line-height:1.18} #chess p{margin-top:14px;max-width:31em;font-size:clamp(16.5px,1.2vw,19px)} #chess figure{justify-self:center;width:min(100%,clamp(250px,27vw,430px))}
 #board{width:100%;border:2px solid var(--line)} #board .l{fill:light-dark(#fff,#dce9f1)} #board .d{fill:light-dark(#83c17a,#6aa985)} #board text{font:.86px "Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;text-anchor:middle;paint-order:stroke;stroke-width:.075;stroke-linejoin:round} #board .w{fill:#fff;stroke:#1b2935} #board .b{fill:#1b2935;stroke:none} figcaption{margin-top:9px;font-style:italic;text-wrap:balance}
 /* the logos are those of simpleicons.org (CC0) */
@@ -122,7 +124,7 @@ footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{
 /* fewer posts where the columns are narrow, so that the blog does not stretch all the other cards */
 @media(max-width:1300px){#notes li:nth-child(n+4){display:none}}
 @media(min-width:761px) and (max-width:1000px){.snow{min-width:0;padding:7px 13px} .snow svg{margin:0} .snow span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(min-width:761px) and (max-width:1000px){#notes li:nth-child(n+3){display:none}}
+@media(max-width:1000px){#notes li:nth-child(n+3){display:none}}
 @media(max-width:760px){
   /* the name goes up, so that the land below it is one piece, with room for chains */
   #hero{height:clamp(600px,calc(100svh - 24px),860px)} #name{left:var(--pad);top:clamp(44px,7svh,64px);transform:none;width:min(calc(100% - 2*var(--pad)),max(44vw,300px))}
@@ -167,14 +169,14 @@ footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{
   <div class="head"><h2 id="theorem">The four color theorem</h2></div>
   <div class="isles">
     <article class="isle wide blog c1"><a class="whole" href="https://four-color-theorem.com" aria-label="Blog"></a><div class="soil">
-      <div class="half"><div class="pic"><img src="assets/home-blog.webp" width="1280" height="800" loading="lazy" alt="A map colored in pencil on squared paper, with crumpled sheets around it. One region is still white, and its neighbors already use all four colors."></div><div class="tx"><h3>Blog</h3><p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases. I am still looking for a proof that fits on paper.</p></div></div>
+      <div class="half"><div class="pic"><img src="assets/home-blog.webp" width="1280" height="800" loading="lazy" alt="A map colored in pencil on squared paper, with crumpled sheets around it. One region is still white, and its neighbors already use all four colors."></div><div class="tx"><h3>Blog</h3><p>Four colors are enough for any flat map, so that regions sharing a border never match. Francis Guthrie raised the question in 1852. Appel and Haken settled it in 1976, with a computer checking the cases.</p></div></div>
       <div class="posts"><p>My notes since January 2011, dead ends included, together with the software I write to test the ideas.</p>
       <ul id="notes">
+        <li><a href="https://four-color-theorem.com/2026/12/27/kempe-chains-visualizer-split-bridge-planar-graphs/"><time datetime="2026-12-27">December 27, 2026</time><span>Kempe chains visualizer: split &amp; bridge for planar graphs</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/12/01/even-face-wave-reduction-four-color-theorem/"><time datetime="2026-12-01">December 1, 2026</time><span>So far, NOT so good for a wave-based reduction algorithm for the four color theorem</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/11/20/wave-based-reduction-algorithm-four-color-theorem/"><time datetime="2026-11-20">November 20, 2026</time><span>A wave-based reduction algorithm for the four color theorem using unavoidable configurations, Kempe loops and oracles</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/08/03/unavoidable-sets-and-next-steps/"><time datetime="2026-08-03">August 3, 2026</time><span>Exploring unavoidable sets: a mathematical insight</span></a></li>
         <li><a href="https://four-color-theorem.com/2026/07/03/coastal-construction-algorithm-of-cubic-maps-without-f2-f3-f4/"><time datetime="2026-07-03">July 3, 2026</time><span>Coastal construction of cubic maps without burying small faces</span></a></li>
-        <li><a href="https://four-color-theorem.com/2026/06/15/lonely-pentagons-digging-arbitrarily-deep-wells-on-a-sphere/"><time datetime="2026-06-15">June 15, 2026</time><span>Lonely pentagons: digging arbitrarily deep wells on a sphere</span></a></li>
       </ul></div></div></article>
     <a class="isle c0" href="waterworld-colonization.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld-far.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>Grow a four-colored map on a sphere and explore the four color theorem, face sizes and Kempe chains. Paint regions and export your map.</p></div></div></a>
     <a class="isle c2" href="split_and_bridge.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build cubic planar graphs one bridge at a time, and explore Tait edge coloring and Kempe loops.</p></div></div></a>
