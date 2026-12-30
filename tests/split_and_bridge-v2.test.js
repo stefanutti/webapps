@@ -543,3 +543,31 @@ test('near-contact repair is applied when opening and after settling, not during
   assert.match(html,/foam.load\(m\); foam.remesh\(true\); foam.easePinches\(\); foam.age = 150; commit/);
   assert.match(html,/if\(foam.resting\)foam.easePinches\(\);/);
 });
+
+test('local shape polishing straightens folded films and opens tight junctions without changing vertices or colors',()=>{
+  const [,source]=html.match(/<script id="engine">([\s\S]*?)<\/script>/);
+  const {drawSeed,Foam,findCrossing,validColors,polyLength}=new Function(source+';return {drawSeed,Foam,findCrossing,validColors,polyLength}')();
+  const map=drawSeed();map.y=[3,-3];map.color=[0,1,2];
+  map.pts[0]=[0,2.4,.15,1.3,-.25,1.8,0,0,0,-1.5,0,-2.5];
+  map.pts[1]=[.02,2.5,2,1.5,2,-1.5,1,-2.5];
+  map.pts[2]=[-1,2,-2,1,-2,-1,-1,-2];
+  assert.equal(findCrossing(map),null);assert.ok(validColors(map));
+  const signature=JSON.stringify([map.next,map.org,map.face,map.color,map.x,map.y,map.pts.map(p=>p.length)]);
+  const length=()=>polyLength(map.line(0));
+  const angle=(a,b)=>{const u=map.line(a),v=map.line(b),x=u[2]-u[0],y=u[3]-u[1],p=v[2]-v[0],q=v[3]-v[1];return Math.atan2(Math.abs(x*q-y*p),x*p+y*q);};
+  const rays=map.around(0), minAngle=()=>Math.min(angle(rays[0],rays[1]),angle(rays[0],rays[2]),angle(rays[1],rays[2]));
+  const before=length(), acute=minAngle();
+  const foam=new Foam().load(map);assert.ok(foam.polishShape(6));
+  assert.ok(length()<before*.9,'the doubled-back film is shorter');
+  assert.ok(minAngle()>acute+.2,'the pinched junction opens');
+  assert.equal(findCrossing(map),null);assert.ok(validColors(map));assert.ok(map.area(map.outer)<0);
+  assert.equal(JSON.stringify([map.next,map.org,map.face,map.color,map.x,map.y,map.pts.map(p=>p.length)]),signature);
+});
+
+test('settled geometry is polished in a cancellable worker, and only the unchanged step can accept it',()=>{
+  assert.match(html,/const keep = \(\) => \{ cancelShapePolish\(\);/);
+  assert.match(html,/function changed\(\) \{\n  cancelShapePolish\(\);/);
+  assert.match(html,/shapeTimer=setTimeout\(\(\)=>\{if\(shapeWorker===worker\)cancelShapePolish\(\);\},6000\)/);
+  assert.match(html,/m!==map\|\|cur!==step\|\|foam\.settleStarted!==stamp\|\|!foam\.resting\|\|!look\.settle/);
+  assert.match(html,/if\(findCrossing\(map\)\|\|map\.area\(map\.outer\)>=0\)\{map\.pts=previous;return;\}/);
+});

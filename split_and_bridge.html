@@ -1540,6 +1540,102 @@ class Foam {
     }
     X.set(x0);Y.set(y0);return false;
   }
+  // Short, local improvements to the physical drawing. A legal but almost
+  // folded film can trap the force solver: relaxing the whole map can then
+  // spend every frame rolling back the same points. Move one sample at a
+  // time inside its existing planar embedding, using a local segment index.
+  polishShape(passes=2) {
+    const {X,Y,rows,junctions,m}=this, nv=m.V.length;
+    const segs=[], adj=Array.from({length:this.n},()=>[]), grid=new Map();
+    let total=0;
+    for(const r of rows)for(let k=0,i=r.a;k<=r.k;k++){
+      const j=k===r.k?r.b:r.s+k, s=segs.length;
+      segs.push({i,j,keys:[]});adj[i].push(s);adj[j].push(s);
+      total+=Math.hypot(X[j]-X[i],Y[j]-Y[i]);i=j;
+    }
+    const g=Math.max(.12,1.8*total/segs.length), limit=1024;
+    if(!Number.isFinite(g))return false;
+    const keys=(ax,ay,bx,by,cx=bx,cy=by)=>{
+      const x0=Math.floor(Math.min(ax,bx,cx)/g),x1=Math.floor(Math.max(ax,bx,cx)/g);
+      const y0=Math.floor(Math.min(ay,by,cy)/g),y1=Math.floor(Math.max(ay,by,cy)/g);
+      if(![x0,x1,y0,y1].every(Number.isSafeInteger)||(x1-x0+1)*(y1-y0+1)>limit)return null;
+      const out=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)out.push(x+','+y);
+      return out;
+    };
+    const add=(s,ks)=>{segs[s].keys=ks;for(const k of ks){let a=grid.get(k);if(!a)grid.set(k,a=new Set());a.add(s);}};
+    for(let s=0;s<segs.length;s++){const {i,j}=segs[s],ks=keys(X[i],Y[i],X[j],Y[j]);if(!ks)return false;add(s,ks);}
+    const nearJunction=Array.from({length:this.n},()=>[]);
+    for(const j of junctions){nearJunction[j.center].push(j);for(const r of j.rays)nearJunction[r].push(j);}
+    const cross=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+    const inside=(x,y,ax,ay,bx,by,cx,cy)=>{
+      const a=cross(ax,ay,bx,by,x,y),b=cross(bx,by,cx,cy,x,y),c=cross(cx,cy,ax,ay,x,y);
+      return (a>1e-12&&b>1e-12&&c>1e-12)||(a< -1e-12&&b< -1e-12&&c< -1e-12);
+    };
+    let moved=false, budget=2500000;
+    const move=(i,tx,ty)=>{
+      if(budget<=0||i<nv||adj[i].length!==2||this.pins.has(i))return false;
+      const ox=X[i],oy=Y[i],own=adj[i], [a,b]=own.map(s=>segs[s].i===i?segs[s].j:segs[s].i);
+      const dx=tx-ox,dy=ty-oy;
+      if(Math.hypot(dx,dy)<1e-7)return false;
+      for(let attempt=0;attempt<7;attempt++){
+        const f=2**-attempt,nx=ox+dx*f,ny=oy+dy*f;
+        if(Math.min(Math.hypot(nx-X[a],ny-Y[a]),Math.hypot(nx-X[b],ny-Y[b]))<1e-7)continue;
+        if(segmentConflict(X[a],Y[a],nx,ny,nx,ny,X[b],Y[b],a,i,i,b))continue;
+        const footprints=[a,b].map(j=>keys(ox,oy,nx,ny,X[j],Y[j]));
+        if(footprints.some(k=>!k))continue;
+        let safe=true;
+        for(let k=0;k<2&&safe;k++){
+          const j=k?b:a, checked=new Set();
+          // Check the triangle swept by rotating/sliding the old segment,
+          // not only the new segment. This rules out jumping through a wall.
+          for(const cell of footprints[k])for(const s of grid.get(cell)||[]){
+            if(--budget<=0)return false;
+            if(own.includes(s)||checked.has(s))continue;checked.add(s);
+            const {i:u,j:v}=segs[s];
+            if(segmentConflict(nx,ny,X[j],Y[j],X[u],Y[u],X[v],Y[v],i,j,u,v)
+              ||segmentConflict(ox,oy,nx,ny,X[u],Y[u],X[v],Y[v],i,-1,u,v)
+              ||inside(X[u],Y[u],ox,oy,nx,ny,X[j],Y[j])
+              ||inside(X[v],Y[v],ox,oy,nx,ny,X[j],Y[j])){safe=false;break;}
+          }
+        }
+        if(!safe)continue;
+        X[i]=nx;Y[i]=ny;
+        if(nearJunction[i].some(({center,rays})=>badJunction(X[center],Y[center],...rays.flatMap(j=>[X[j],Y[j]])))){X[i]=ox;Y[i]=oy;continue;}
+        for(const s of own){for(const k of segs[s].keys){const bucket=grid.get(k);bucket.delete(s);if(!bucket.size)grid.delete(k);}
+          const {i:u,j:v}=segs[s];add(s,keys(X[u],Y[u],X[v],Y[v]));}
+        this.VX[i]=this.VY[i]=0; moved=true;return true;
+      }
+      return false;
+    };
+    const x0=X.slice(),y0=Y.slice();
+    for(let pass=0;pass<passes&&budget>0;pass++){
+      // Shorten conspicuous kinks, with endpoints fixed. Equal sampling
+      // along the existing film is retained where it is already smooth.
+      for(const r of rows)for(let k=0;k<r.k;k++){
+        const i=r.s+k,a=k?i-1:r.a,b=k+1<r.k?i+1:r.b;
+        const ux=X[i]-X[a],uy=Y[i]-Y[a],vx=X[b]-X[i],vy=Y[b]-Y[i],u=Math.hypot(ux,uy),v=Math.hypot(vx,vy);
+        if(u*v>1e-18&&(ux*vx+uy*vy)<.966*u*v){
+          move(i,(X[a]+X[b])*.5,(Y[a]+Y[b])*.5);
+        }
+      }
+      // Separate nearly tangent rays at interior or exterior vertices,
+      // but never move the vertex itself or change the clockwise order.
+      for(const {center:i,rays} of junctions){
+        for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){
+          const j=rays[a],k=rays[b],ux=X[j]-X[i],uy=Y[j]-Y[i],vx=X[k]-X[i],vy=Y[k]-Y[i],u=Math.hypot(ux,uy),v=Math.hypot(vx,vy);
+          if(!(Math.min(u,v)>1e-8))continue;
+          const angle=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy), delta=Math.sign(angle)*Math.min(.5,(Math.PI/3-Math.abs(angle))*.45);
+          if(Math.abs(angle)>=Math.PI/3||!delta)continue;
+          const c=Math.cos(delta),s=Math.sin(delta);
+          move(j,X[i]+ux*c+uy*s,Y[i]-ux*s+uy*c);
+          move(k,X[i]+vx*c-vy*s,Y[i]+vx*s+vy*c);
+        }
+      }
+    }
+    if(!moved)return false;
+    if(this.tangled()){X.set(x0);Y.set(y0);return false;}
+    this.push();return true;
+  }
   remesh(force) {                        // long films get more points, short ones fewer
     const m = this.m, was = m.pts.slice(); let changed = false; this.push();
     for (const e of m.E) {
@@ -1860,7 +1956,7 @@ function commit(kind, label) {           // the map has changed: remember it
   if (hist.length > ROOM + 200) hist.splice(1, hist.length - ROOM - 200);
   cur = hist.length - 1; changed();
 }
-const keep = () => { land(); if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
+const keep = () => { cancelShapePolish(); land(); if (cur >= 0 && m) hist[cur].snap = pack(m); };      // the foam has moved since the last commit
 function land() { if (!morph) return; m = morph.to; morph = null; foam.load(m); foam.remesh(); foam.age = 60; dirty = true; }      // no map is left halfway to its new drawing
 function goTo(i, quiet) {
   reduceNote='';if (!hist.length || builder) return; setGrowing(false);
@@ -1875,6 +1971,7 @@ function goTo(i, quiet) {
 }
 let factsTimer = 0, saveTimer = 0, lastFactsRefresh = -Infinity;
 let settleWake = 0, settleWakeStart = -Infinity;
+let shapeWorker = null, shapeTimer = 0;
 const FACTS_INTERVAL = 1000;
 function cancelFactsRefresh() { clearTimeout(factsTimer); factsTimer = 0; }
 function scheduleFactsRefresh() {
@@ -1887,6 +1984,7 @@ function scheduleFactsRefresh() {
   factsTimer = setTimeout(() => { factsTimer = 0; refreshFacts(); }, delay);
 }
 function changed() {
+  cancelShapePolish();
   hamWalk = null; chainHover = null; resetLoopFocus(); hover = null; mark = null; closeCard(); dirty = true;
   updateCountLabel();
   $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
@@ -1936,6 +2034,43 @@ function armSettleFinish() {
     if (foam.settleStarted === stamp && !growing && !reducing && !builder && !morph && look.settle && drag?.kind !== 'handle') finishSettling();
   }, Math.max(0, stamp + SETTLE_LIMIT - performance.now()));
 }
+function cancelShapePolish() {
+  clearTimeout(shapeTimer); shapeTimer=0;
+  if(shapeWorker){shapeWorker.terminate();shapeWorker=null;}
+}
+function polishSettledShape() {
+  cancelShapePolish();
+  if(!look.settle||!m||m.F.length<SMALL||typeof Worker==='undefined'||growing||reducing||builder||morph||replayAt||pick||drag?.kind==='handle')return;
+  const map=m, step=cur, stamp=foam.settleStarted;
+  const source=$('engine').textContent+`
+self.onmessage=({data})=>{
+    try {
+      const q=Object.assign(new PlaneMap(),data).refresh(), f=new Foam().load(q);
+      const changed=f.polishShape(6);
+      if(changed&&!findCrossing(q)&&q.area(q.outer)<0)postMessage({points:q.pts});
+      else postMessage({});
+    } catch { postMessage({}); }
+  };`;
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try{shapeWorker=new Worker(url);}catch{return;}finally{URL.revokeObjectURL(url);}
+  const worker=shapeWorker;
+  shapeTimer=setTimeout(()=>{if(shapeWorker===worker)cancelShapePolish();},6000);
+  worker.onerror=()=>{if(shapeWorker===worker)cancelShapePolish();};
+  worker.onmessage=({data})=>{
+    if(shapeWorker!==worker)return;
+    cancelShapePolish();
+    // Geometry belongs to this exact settled step. No stale result may
+    // change a dragged, recolored, rebuilt or newly imported map.
+    if(!data.points||m!==map||cur!==step||foam.settleStarted!==stamp||!foam.resting||!look.settle||growing||reducing||builder||morph||replayAt||pick||drag?.kind==='handle')return;
+    if(data.points.length!==map.pts.length||map.E.some(e=>!Array.isArray(data.points[e])||data.points[e].length!==map.pts[e].length||!data.points[e].every(Number.isFinite)))return;
+    const previous=map.pts;map.pts=data.points;
+    if(findCrossing(map)||map.area(map.outer)>=0){map.pts=previous;return;}
+    foam.pull();dirty=true;
+    if(hist[cur])hist[cur].snap=pack(map);
+    clearTimeout(saveTimer);store.set('map',exportMap());
+  };
+  try{worker.postMessage(diagnosticMap(map));}catch{cancelShapePolish();}
+}
 function finishSettling() {
   if (!m || builder || reducing || morph || foam.resting) return;
   if (!foam.freeze(m.F.length<SMALL)) {
@@ -1949,6 +2084,7 @@ function finishSettling() {
   // Save the final, visible positions instead of the earlier in-progress debounce snapshot.
   if (cur >= 0 && hist[cur]) hist[cur].snap = pack(m);
   clearTimeout(saveTimer); store.set('map', exportMap());
+  polishSettledShape();
 }
 function redraw() {                      // draw the whole map again from its recipe and glide there
   const r = redrawn(m); if (!r) return false;
@@ -2933,7 +3069,7 @@ function syncLook() {
   for (const i of document.querySelectorAll('[data-look]')) { const k = i.dataset.look; if (i.type === 'checkbox') i.checked = look[k]; else { i.value = look[k]; i.previousElementSibling.textContent = SHOWN[k](look[k]); } }
   Object.assign(foam.opt, { pressure: look.pressure, bySides: look.bySides }); document.body.dataset.theme = ui.theme; radio($('theme'), ui.theme); saveLook(); dirty = true; drawTicks();
 }
-for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) foam.stir(); syncLook(); if (k === 'settle') { if (look.settle) loosen(); else finishSettling(); hint(); } if (['settle', 'pressure', 'bySides'].includes(k)) armSettleFinish(); });
+for (const i of document.querySelectorAll('[data-look]')) i.addEventListener('input', () => { const k = i.dataset.look; look[k] = i.type === 'checkbox' ? i.checked : +i.value; if (['settle', 'pressure', 'bySides'].includes(k)) { cancelShapePolish(); foam.stir(); } syncLook(); if (k === 'settle') { if (look.settle) loosen(); else finishSettling(); hint(); } if (['settle', 'pressure', 'bySides'].includes(k)) armSettleFinish(); });
 const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
 $('fillMode').addEventListener('click', e => {
