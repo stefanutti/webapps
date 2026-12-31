@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-27",
+  "title": "What the graph remembers",
+  "summary": "Embedding distributions, perfect matchings, partition functions, exact distance labels and large prime factors.",
+  "stories": [
+    {
+      "title": "The genus distribution of a graph",
+      "author": "Vamshi Jandhyala · 26 Dec",
+      "url": "https://hexagonmath.org/pdf/2612.08772v1",
+      "status": "AI-assisted preprint · no independent audit",
+      "body": "Rotation systems encode cyclic orders of edges around vertices and hence embeddings on orientable surfaces. The manuscript claims unimodality for several cubic outerplanar and bounded-degree planar regimes; Mohar’s full conjecture remains open.",
+      "figure": "genus",
+      "metric": "K4: 2 + 14",
+      "caption": "For K4, the 16 rotation systems split into two genus-zero and fourteen genus-one systems."
+    },
+    {
+      "title": "Coloring defect and snarks",
+      "author": "Nikolay Ulyanov (AI-assisted) · December",
+      "url": "https://hexagonmath.org/pdf/2612.08252v1",
+      "status": "Preprint · archived source review",
+      "body": "A manuscript claims unbounded regular coloring defect among snarks with ordinary coloring defect six and oddness two. The two defects measure distinct constraints on triples of perfect matchings. The source was reviewed in the original briefing but was unavailable during archive preparation. Snarks are nonplanar in this setting, so they cannot refute planar Tait coloring.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "A cubic-graph partition function inequality",
+      "author": "Nazeeh Abdul-Hadi · December",
+      "url": "https://hexagonmath.org/pdf/2612.08238v1",
+      "status": "Preprint · author-reported Lean check",
+      "body": "For a finite simple cubic graph and a specified symmetric antiferromagnetic interaction, the manuscript bounds a spin partition function by that of K3,3. K3,3 is nonplanar. This concerns weighted sums of spin assignments rather than Tait colorings.",
+      "figure": "biclique",
+      "metric": "K₃,₃",
+      "caption": "A complete bipartite graph on two sets of three vertices; crossings are not vertices."
+    },
+    {
+      "title": "Shorter labels for exact distances",
+      "author": "Noy Rotbart · 26 Dec",
+      "url": "https://hexagonmath.org/pdf/2612.08725v1",
+      "status": "Preprint",
+      "body": "A claimed distance-label scheme for general connected graphs needs at most about 0.613147n+o(n) bits per vertex. A decoder uses only the two labels. This is a label-length bound, not a bound on total runtime.",
+      "figure": "bounds",
+      "metric": "0.500 ≤ 0.613147 < 0.793",
+      "caption": "Previous lower bound, claimed new upper bound, prior upper bound; coefficients of n."
+    },
+    {
+      "title": "Large prime factors of polynomial values",
+      "author": "Hu · revision 26 Dec",
+      "url": "https://hexagonmath.org/pdf/2612.08072v3",
+      "status": "Revised preprint · formalization assumes literature inputs",
+      "body": "The manuscript claims that irreducible integer polynomials of degree at least three have values with a prime factor exceeding X^(1+c) on a positive proportion of integers X<n≤2X. The formalization assumes four literature results. The archived source could not be reopened during preparation.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    }
+  ],
+  "focus": {
+    "title": "The embedding is information",
+    "body": "A cubic map’s rotation system is part of the mathematical input: its planar embedding determines faces, the outer region and the order of boundary edges. It cannot be reduced to only a degree sequence. Partition-function ideas suggest counting compatible colorings or interface states rather than enumerating individual colorings indiscriminately. However, the cited snark and bipartite extremal examples are outside the planar Tait problem.",
+    "steps": "Preserve cyclic orders and boundary incidence in exported maps.|Use nonplanar examples only as clearly labeled negative controls when comparing matching defects.",
+    "figure": "genus",
+    "caption": "Exact small graph example: different cyclic orders can produce different genera even for the same abstract graph."
+  }
+}

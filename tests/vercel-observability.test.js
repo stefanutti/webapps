@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const pages = fs.readdirSync(path.join(__dirname, '..')).filter(p=>p.endsWith('.html')).sort();
+const root=path.join(__dirname,'..');
+const pages = [...fs.readdirSync(root).filter(p=>p.endsWith('.html')), ...fs.readdirSync(path.join(root,'news')).filter(p=>p.endsWith('.html')).map(p=>'news/'+p)].sort();
 const integrations = [
   {
     name: 'Web Analytics',

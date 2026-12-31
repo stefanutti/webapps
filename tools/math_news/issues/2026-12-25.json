@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-25",
+  "title": "Proofs, patterns and trees",
+  "summary": "A snapshot of the December 23–24 mathematical news: formal verification, Fourier analysis, incidence geometry and tree realization.",
+  "stories": [
+    {
+      "title": "The Clay Institute responds to formal-proof announcements",
+      "author": "Clay Mathematics Institute · 23 Dec",
+      "url": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+      "status": "Official statement",
+      "body": "Clay acknowledged recent announcements concerning the Riemann hypothesis and Birch–Swinnerton-Dyer conjecture. Evaluation was ongoing at the time of this edition. A submitted formal argument is not the same as a prize decision or established consensus.",
+      "figure": "progress",
+      "metric": "Evaluation ongoing",
+      "caption": "Status at the time of the briefing; this is not a claim that either prize was awarded."
+    },
+    {
+      "title": "An independent technical check of BSD statements",
+      "author": "Andrew V. Sutherland, MIT · 24 Dec",
+      "url": "https://math.mit.edu/~drew/openai-bsd/",
+      "status": "Formal verification update",
+      "body": "The December 24 report recorded 48 successful isolated checks across six BSD-related statements. This is specific formal evidence, not a proof of the classical zeta-function Riemann hypothesis. The mathematical formulation and its relationship to the classical conjecture still matter.",
+      "figure": "checks",
+      "metric": "48 / 48",
+      "caption": "Reported successful isolated checks, six statements."
+    },
+    {
+      "title": "The strong Littlewood problem",
+      "author": "Abdulaziz E. Alsalem · 23 Dec",
+      "url": "https://arxiv.org/abs/2612.39753",
+      "status": "Preprint",
+      "body": "A manuscript claims the strong Littlewood conjecture for every N together with a simpler inverse theorem. It concerns lower bounds for the size of trigonometric sums; the author reports formalization, not an independently audited proof in this briefing.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "When incidence bounds are tight",
+      "author": "József Solymosi and Jonathan Tidor · 23 Dec",
+      "url": "https://arxiv.org/abs/2612.39750",
+      "status": "Preprint",
+      "body": "The work constructs symmetric examples attaining the order of magnitude of the Szemerédi–Trotter point-line incidence bound. It is an illustration of why geometric extremal configurations deserve attention, beyond a numerical bound alone.",
+      "figure": "grid",
+      "metric": "Points × lines",
+      "caption": "A small conceptual grid, not the paper’s extremal configuration."
+    },
+    {
+      "title": "Reconstructing a tree from distance ranges",
+      "author": "Amotz Bar-Noy, Igor Kalinichev, David Peleg, Yingli Ran and Dror Rawitz · 24 Dec",
+      "url": "https://arxiv.org/abs/2612.41155",
+      "status": "Preprint",
+      "body": "The authors give a polynomial-time algorithm for a distance 2-range realization problem on trees. The structural restriction is essential; this does not transfer directly to arbitrary planar cubic graphs.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    }
+  ],
+  "focus": {
+    "title": "A reproducible certificate, not just a successful run",
+    "body": "In Stefanutti’s public wave-reduction experiment, the objective is a route from a planar cubic graph to theta together with reversible Tait colorings. A proof certificate is more valuable than a long successful run: each reduction should preserve the stated graph conditions, and each inverse move should be checked independently. Tree realizations offer a useful analogy for problems that become simpler on a restricted structure.",
+    "steps": "Record legal moves and inverse boundary states separately; distinguish the proof obligation from finite test evidence.|Use the colorable theta graph as a terminal check, not as evidence that every reduction sequence extends.",
+    "figure": "theta",
+    "caption": "Theta: two vertices and three differently colored parallel edges, the terminal map in the reduction experiment."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-31",
+  "title": "Four colors, fixed boundaries",
+  "summary": "A new proof proposal extending Tait coloring, fractional coloring, vector flows, totient values and a characterization of ellipses.",
+  "stories": [
+    {
+      "title": "Two extensions of the four-color theorem",
+      "author": "Reza Naserasr · 29 Dec",
+      "url": "https://arxiv.org/abs/2612.47316v1",
+      "status": "Preprint · proof audit pending",
+      "body": "The manuscript uses the four-color theorem to obtain two extensions: the planar regular-edge-coloring statement also proposed by Jiang, Ma and Shi, and a signed-planar-graph homomorphism criterion for signed projective cubes. Theorem A starts with a proper q-vertex-coloring f of a connected graph (q≥3), a nonempty fixed set A and a vertex t outside A. Give each a∈A an alternative color h(a) different from f(a). Kempe interchanges that leave every vertex of A unchanged produce a path from t to some a∈A using only colors in {f(a), h(a), c} for some c. The proof minimizes color turns in paths.",
+      "figure": "path",
+      "metric": "≤ 3 colors",
+      "caption": "Conceptual path to a fixed vertex set. The guarantee is about vertex colors and reachability, not arbitrary edge-Tait cycles."
+    },
+    {
+      "title": "Fractional coloring in planar graphs",
+      "author": "Xiaolan Hu, Jiaao Li and Zhouningxin Wang · revision 29 Dec",
+      "url": "https://arxiv.org/abs/2610.30719v2",
+      "status": "Revised preprint",
+      "body": "For planar graphs of odd girth at least 2k+3, the manuscript gives a sharp fractional chromatic upper bound (2k+1)/k and an odd-cycle-transversal bound. Fractional coloring assigns sets or weights of colors; the stronger fixed multicoloring conjecture is different.",
+      "figure": "oddcycle",
+      "metric": "χf(C5) = 5/2",
+      "caption": "Five different two-color sets on the pentagon use five colors in total; adjacent sets are disjoint."
+    },
+    {
+      "title": "Vector flows and integer four-flows",
+      "author": "Zishan Fu, Rong Luo, Lin Tian and Dong Ye · 29 Dec",
+      "url": "https://arxiv.org/abs/2612.47485v1",
+      "status": "Preprint",
+      "body": "A unit-p-norm vector flow with span of signed type-balance vectors of rank at most two implies a nowhere-zero integer four-flow. In cubic graphs, four-flows correspond to Tait colorings. The rank condition is about balance vectors, not merely the geometric dimension of the vectors; this is not a proof for all cubic graphs.",
+      "figure": "vectors",
+      "metric": "v₁ + v₂ + v₃ = 0",
+      "caption": "Three unit Euclidean vectors separated by 120 degrees balance at a vertex. This is an example, not the theorem’s rank condition."
+    },
+    {
+      "title": "Totient values in short intervals",
+      "author": "Alexia Ascott and Joni Teräväinen · 30 Dec",
+      "url": "https://arxiv.org/abs/2612.48714v1",
+      "status": "Preprint · unconditional claim",
+      "body": "For sufficiently large X the authors show, in the manuscript, that an interval from X of length √X(log X)^C contains an Euler totient value, for a sufficiently large absolute C. The totient counts residues coprime to a given integer. This is not a prime-gap result or a proof of RH.",
+      "figure": "totient",
+      "metric": "φ(12) = 4",
+      "caption": "The coprime residues 1, 5, 7 and 11."
+    },
+    {
+      "title": "A polynomial characterization of ellipses",
+      "author": "Erik Lundberg and Hermann Render · 29 Dec",
+      "url": "https://arxiv.org/abs/2612.47130v1",
+      "status": "Preprint",
+      "body": "The authors claim that a bounded planar domain admits harmonic polynomial solutions to every polynomial boundary datum exactly when it is an ellipse, including circles. This removes a regularity requirement for the polynomial problem; the entire-function version of the Khavinson–Shapiro conjecture remains open.",
+      "figure": "ellipse",
+      "metric": "Δh = 0",
+      "caption": "On x²/4+y²=1, f=x²+y² agrees with h=3/5(x²−y²)+8/5."
+    }
+  ],
+  "focus": {
+    "title": "Fixed colors as a reconstruction invariant",
+    "body": "Naserasr’s fixed-set Kempe theorem is a promising conceptual direction for wave-based reduction: if an interface is already compatible with a future reconstruction, preserve it while changing colors elsewhere. In the public wave proposal a legal edge deletion merges two faces and suppresses its two degree-two endpoints; their replacement edges must ultimately split again when that move is inverted. If an earlier reduction has imposed a boundary condition, later moves must preserve enough information for its restoration. Theorem A protects vertex colors in an ordinary proper coloring and guarantees a restricted-color path, not prescribed Tait colors or connectivity for those replacement edges. In the planar dual a four-color assignment induces edge colors by taking the nonzero XOR of neighboring face colors, but a sector-preserving vertex Kempe exchange and an arbitrary alternating edge-cycle exchange are different transition rules until an equivalence is proved. Ueno’s persistent pentagonal classes (December 30) show why simply reaching any three-color boundary by Kempe switches is not automatic. Kurz’s joint four-cut matching traces (December 29) suggest what should be recorded rather than relying on independent marginals. The practical target is a color-independent structural criterion with an extension proof for the precise inverse move; finding a path in one observed coloring alone cannot establish that criterion.",
+    "steps": "Specify the actual reduced interface and what remains fixed, using the dual to describe protected faces and the cubic graph to describe edge endpoints. Enumerate reachable joint interface signatures and classify which support the exact inverse operation.|Select a legal edge using only topology, face sizes and nonlocal structural statistics on precolored oracle graphs; reveal the original coloring only afterward. Compare outcomes for multiple colorings of the same graph and record failures, not just averages.|Compare with a no-fixed-boundary baseline, and with an approach that records joint matching traces rather than each edge independently. Separate proof obligations from empirical evidence: a successful test set does not establish a deterministic guarantee.",
+    "figure": "path",
+    "caption": "Conceptual fixed boundary A and a path from t. This illustrates the question raised by Theorem A; it is not a proof diagram or a Tait edge reinsertion."
+  }
+}
