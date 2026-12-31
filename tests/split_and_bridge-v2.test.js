@@ -106,13 +106,13 @@ function painter(look = {}) {
     const cutLine=(l,t)=>({p:[(l[0]+l[l.length-2])/2,(l[1]+l[l.length-1])/2]});
     const m=null, roundedDrawing=map=>map; // painter tests use intentionally synthetic, nonembedded geometry
     const ui = { theme: 'film', fill: 'four' }, look = { wall: 1, dot: 1, text: 1, dots: false, fnum: false, enum: false, vnum: false, ...${JSON.stringify(look)} };
-    const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'];
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hexRgb = () => [200, 100, 50], paletteHex = () => '', TAIT = ['', 'red', 'yellow', 'blue'], taitHex = k => TAIT[k];
     class Path2D { moveTo() { this.moves = (this.moves || 0) + 1; } lineTo() {} quadraticCurveTo() {} closePath() { this.cell = true; } rect() { this.rectAdded = true; } }
     ${cells}
     ${drawing}
     return (map, options) => {
-      const seen = { cells: 0, halo: false, haloClipped: false, oceanPaint: [], edges: [], strokes: [], dots: 0, labels: [], neutralFaces: [], neutralEdges: [] }, noted = {
-        fill(p) { if (p && p.cell) { seen.cells++; if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
+      const seen = { cells: 0, facePaint: [], halo: false, haloClipped: false, oceanPaint: [], edges: [], strokes: [], dots: 0, labels: [], neutralFaces: [], neutralEdges: [] }, noted = {
+        fill(p) { if (p && p.cell) { seen.cells++; seen.facePaint.push(this.globalAlpha); if (this.fillStyle === '#f2f2f2') seen.neutralFaces.push(this.globalAlpha); } },
         fillRect(x,y,w,h) { seen.halo = true; if(options.ocean) seen.oceanPaint.push([x,y,w,h,this.fillStyle,this.globalAlpha]); },
         save() {}, restore() {}, clip(p, rule) { seen.haloClipped = p.cell && p.rectAdded && rule === 'evenodd'; },
         beginPath() {}, arc() { seen.dots++; }, strokeText() {}, fillText(s) { seen.labels.push(s); },
@@ -125,34 +125,49 @@ function painter(look = {}) {
   `)(PlaneMap);
 }
 
-test('with colored edges the cells can be transparent, and show only when they are pointed out', () => {
+test('Tait overlay leaves normal face fills and ocean exactly unchanged; None shows only the graph', () => {
   const map = PlaneMap.fromFaces(dual(SHAPES.icosa));
   map.V.forEach((v, i) => { map.x[v] = Math.cos(i); map.y[v] = Math.sin(i); });
   map.F.forEach((f, i) => { map.color[f] = i % 4; });
   map.line = (d) => [map.x[map.org[d]], map.y[map.org[d]], map.x[map.org[d ^ 1]], map.y[map.org[d ^ 1]]];
-  const paint = painter();
-  const inside = map.F.filter((f) => f !== map.outer);
-  const chosen = inside.slice(0, 3);
-
-  const colored = paint(map, { tait: true });
-  assert.ok(colored.cells >= inside.length && colored.halo, 'by default the cells keep a pale color');
-
-  const clear = paint(map, { tait: true, glass: true });
-  assert.equal(clear.cells, 0);
-  assert.equal(clear.halo, false, 'the outside is a cell too');
-  assert.deepEqual(clear.edges, colored.edges, 'the edges are drawn as before');
-
-  const pointed = paint(map, { tait: true, glass: true, dim: (f) => !chosen.includes(f) });
-  assert.equal(pointed.cells / chosen.length, colored.cells / inside.length, 'only the chosen cells are painted');
+  const render = painter();
+  for(const mode of ['four','sides','age']) {
+    const options={fillMode:mode,ocean:mode==='four'?[390,844]:null};
+    const normal=render(map,options), colored=render(map,{...options,tait:true});
+    assert.ok(normal.cells>0);
+    assert.deepEqual(normal.facePaint,colored.facePaint);
+    assert.deepEqual(normal.oceanPaint,colored.oceanPaint);
+    assert.equal(normal.halo,colored.halo);
+    assert.ok(colored.edges.length>0);
+  }
+  const clear=render(map,{tait:true,fillMode:'none',ocean:[390,844]});
+  assert.equal(clear.cells,0); assert.equal(clear.halo,false); assert.equal(clear.oceanPaint.length,0);
+  assert.ok(clear.edges.length>0);
 });
 
-test('the switch for transparent cells goes with the colored edges, and a color for the cells turns it off', () => {
-  const edges = html.match(/<section class="task-card" id="colorDisplay">[\s\S]*?<\/section>/)[0];
-  assert.match(edges, /id="tait"[\s\S]*<label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off">/);
-  assert.match(html, /\$\('glass'\)\.parentElement\.hidden = !ui\.tait/);
-  assert.match(html, /\$\('fillMode'\)\.addEventListener\('click',[\s\S]*?ui\.glass = false; showTait\(\)/);
+test('the Color panel has only an independent Tait toggle and compact edge palette', () => {
+  const panel = html.slice(html.indexOf('id="t-color"'),html.indexOf('id="t-facts"'));
+  assert.match(panel,/id="tait"/);assert.match(panel,/id="taitKey" role="group" aria-label="Independent Tait edge palette"/);
+  assert.doesNotMatch(panel,/kempeShortcut|Transparent cells|id="glass"|<h2>Tait coloring<\/h2>/);
+  assert.match(html,/delete ui\.glass/); // migration ignores previously stored glass mode
+  assert.doesNotMatch(html,/ui\.tait \? ' opacity="\.3"'/);
+  const fill=html.slice(html.indexOf("$('fillMode').addEventListener('click'"),html.indexOf("$('clearKempe').addEventListener"));
+  assert.doesNotMatch(fill,/ui\.tait\s*=/);
 });
 
+test('edge palette is separately validated, persists a new display color and rejects duplicates',()=>{
+  const palette=html.slice(html.indexOf('const TAIT ='),html.indexOf('const SIDES ='));
+  const setter=html.slice(html.indexOf('function setTaitPaletteColor('),html.indexOf('function showTait()'));
+  const make=new Function(`const ui={edgePalette:null,custom:['#123456','#abcdef','#556677','#aabbcc'],fill:'four',tait:false};let dirty=false,saves=0;const saveLook=()=>saves++; ${palette} ${setter};return {ui,validEdgePalette,setTaitPaletteColor,taitHex,taitName,get saves(){return saves}}`);
+  const a=make(), faces=JSON.stringify(a.ui.custom);
+  assert.deepEqual([1,2,3].map(a.taitHex),['#ff6a55','#ffd34a','#59a8ff']);
+  assert(a.setTaitPaletteColor(1,'#C6B4FF'));assert.equal(a.taitHex(1),'#c6b4ff');assert.equal(a.taitName(1),'edge 1');
+  assert.equal(a.setTaitPaletteColor(2,'#C6B4FF'),false);assert.equal(a.taitHex(2),'#ffd34a');
+  assert.equal(JSON.stringify(a.ui.custom),faces);assert.equal(a.ui.fill,'four');assert.equal(a.ui.tait,false);
+  assert.equal(a.validEdgePalette(['#aaBBcc','#AABBCC','#112233']),false);
+  assert.equal(a.validEdgePalette(['#123456','#abcdef','red']),false);
+  assert(a.setTaitPaletteColor(1,'#ff6a55'));assert.equal(a.ui.edgePalette,null);assert.equal(a.saves,2);
+});
 test('color attempts are reproducible and validate every live face and edge', () => {
   const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
   const { drawSeed, colorAttempt, validColors } = new Function(`${source}; return { drawSeed, colorAttempt, validColors };`)();
@@ -472,7 +487,7 @@ test('rounded rendering is also validated and leaves the original geometry and t
   assert.ok(r.pts.some((p,e)=>p.length>map.pts[e].length),'rounding actually used');
 });
 
-test('four-color ocean uses its actual palette value, clipped to the exterior; excluded and glass faces stay clear', () => {
+test('four-color ocean uses its actual palette value, clipped to the exterior; excluded faces and None stay clear', () => {
   const [, source] = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
   const { PlaneMap, prism, validColors } = new Function(source + '; return { PlaneMap, prism, validColors };')();
 
@@ -489,7 +504,7 @@ test('four-color ocean uses its actual palette value, clipped to the exterior; e
   assert.deepEqual(full.oceanPaint.map(p=>p.slice(0,5)), [[0,0,390,844,`rgba(${expected},1)`]]);
   assert.ok(full.haloClipped);
   assert.equal(render(map,{...options, neutralFace:f=>f===map.outer}).oceanPaint.length,0);
-  assert.equal(render(map,{...options,tait:true,glass:true}).oceanPaint.length,0);
+  assert.equal(render(map,{...options,tait:true,fillMode:'none'}).oceanPaint.length,0);
   const outerOnly=render(map,{...options,neutralFace:f=>f!==map.outer});
   assert.equal(outerOnly.cells,0);
   assert.ok(outerOnly.haloClipped);
@@ -515,5 +530,5 @@ test('Kempe overrides regular display without changing stored color preferences'
   assert.match(html,/fourFaces = !!live \|\| \(!kc && !ke && ui\.fill === 'four'\)/);
   assert.match(html,/tait: ke \|\| \(!kc && ui\.tait\)/);
   assert.match(html,/radio\(\$\('fillMode'\), ui\.tool === 'kempe' \? 'none' : ui\.fill\)/);
-  assert.match(html,/if \(ui\.tool === 'kempe'\) \{ ui\.tait = false; ui\.glass = false; setTool\('bridge'\); \}/);
+  assert.match(html,/if \(ui\.tool === 'kempe'\) setTool\('bridge'\)/);
 });
