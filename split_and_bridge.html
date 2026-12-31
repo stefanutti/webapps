@@ -75,11 +75,11 @@
   #panelActions{display:flex;align-items:center;gap:6px;flex:none}
   #panelStopGrow{min-height:36px;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-weight:600;white-space:nowrap}
   /* once the map is zoomed it can run under the words, so they get a ground of their own */
-  #head,#top,#time{z-index:0}
+  #head,#top{z-index:0}
   #time{position:relative}
-  #stage.zoomed #head::before,#stage.zoomed #top::before,#stage.zoomed #time::before,#stage.ocean-colored #head::before,#stage.ocean-colored #top::before,#stage.ocean-colored #time::before{content:"";position:absolute;inset:-7px -11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:-1}
+  #stage.zoomed #head::before,#stage.zoomed #top::before,#stage.ocean-colored #head::before,#stage.ocean-colored #top::before{content:"";position:absolute;inset:-7px -11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 78%,transparent);z-index:-1}
   #stage.zoomed #top::before,#stage.ocean-colored #top::before{inset:-7px -3px -3px}
-  #stage.ocean-colored #head::before,#stage.ocean-colored #top::before,#stage.ocean-colored #time::before{background:var(--bg)}
+  #stage.ocean-colored #head::before,#stage.ocean-colored #top::before{background:var(--bg)}
   #top{position:absolute;top:var(--gap);right:var(--gap);display:flex;gap:2px}
   .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;transition:background .15s}
   .ib:hover:not(:disabled){background:var(--fill-2)}
@@ -119,8 +119,11 @@
   .seg button:hover{color:var(--ink)}
   .seg button[aria-checked="true"]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 
-  #time{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:min(760px,100%)}
-  #track{position:relative;height:34px}
+  #time{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%}
+  #historyCard h2{margin-bottom:2px}
+  #time #replay{min-width:44px;min-height:44px;width:44px;height:44px}
+  #time #where{font-size:12px;min-width:0;text-align:right}
+  #track{position:relative;height:44px;min-width:0}
   #ticks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   #track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
   #track:focus-within #ticks{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
@@ -291,6 +294,14 @@
   .inline-details .row{margin-top:8px}
   #fillMode{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}
   #fillMode button{min-height:32px}
+  .edge-palette{display:flex;align-items:center;gap:6px;min-height:38px;color:var(--ink-2);font-size:12px}
+  .edge-palette>span{margin-right:auto;white-space:nowrap}
+  .edge-palette input[type=color]{appearance:none;-webkit-appearance:none;width:36px;height:32px;padding:5px;border:0;background:none;cursor:pointer}
+  .edge-palette input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  .edge-palette input[type=color]::-webkit-color-swatch{border:1px solid var(--line-2);border-radius:7px}
+  .edge-palette input[type=color]::-moz-color-swatch{border:1px solid var(--line-2);border-radius:7px}
+  .edge-palette .edge-reset{min-height:36px;padding:4px 5px;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;font-size:12px}
+  @media(pointer:coarse){.edge-palette input[type=color]{width:44px;height:44px;padding:8px}.edge-palette .edge-reset{min-height:44px}}
   #newMapSection{scroll-margin:8px}
   #panelHeader #sheet{position:static;flex:none}
   #top .ib:focus-visible,#tabs button:focus-visible,#coffeeSupport:focus-visible{outline-offset:-2px}
@@ -338,7 +349,6 @@
     #foot{bottom:calc(var(--rail-bottom) + 55px);gap:4px}
     #say{padding:2px 9px;min-height:21px;font-size:12px}
     #time{gap:6px}
-    #stage.zoomed #time::before,#stage.ocean-colored #time::before{inset:-3px -6px}
     #kempe{gap:4px;padding:4px 6px}
     .kempe-mode{gap:4px}
     .pair{min-width:40px;min-height:42px}
@@ -438,11 +448,7 @@
       <div class="pairs" id="pairs" role="radiogroup" aria-label="Two colors and component counts"></div>
       <select id="loopChoice" hidden aria-label="Highlighted Kempe component" autocomplete="off"></select>
     </div>
-    <div id="time">
-      <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
-      <div id="track"><canvas id="ticks"></canvas><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Step in the history of this map" autocomplete="off"></div>
-      <div id="where"></div>
-    </div>
+
   </div>
   <div id="card" role="dialog" aria-label="This cell" hidden></div>
   <div id="drop" hidden>Drop a map to open it</div>
@@ -471,6 +477,13 @@
     <section class="task-card action-card" aria-label="Grow or start a new map">
       <div class="quick-actions"><button class="btn main" id="growBtn">Grow</button><button class="btn" id="one">Add one wall</button><button class="btn quiet-btn" id="newMapShortcut"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New map</button></div>
     </section>
+    <section class="task-card" id="historyCard" aria-label="Map history"><h2>History</h2>
+    <div id="time">
+      <button class="ib" id="replay" aria-label="Replay the steps" title="Replay (R)"><svg class="i"><use href="#i-play"/></svg></button>
+      <div id="track"><canvas id="ticks"></canvas><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Step in the history of this map" autocomplete="off"></div>
+      <div id="where"></div>
+    </div>
+    </section>
     <section class="task-card"><h2>Reduce small faces</h2><p>Each step can be undone.</p>
       <div id="reduceButtons" role="group" aria-label="Remove faces by number of sides">
         <button class="btn" id="removeF2" data-reduce="2" aria-pressed="false" aria-label="Remove all two-sided faces">Remove F2</button>
@@ -493,11 +506,10 @@
   </div>
 
   <div class="pane" id="t-color" role="tabpanel" aria-labelledby="nav-color" hidden>
-    <section class="task-card" id="colorDisplay"><div class="card-heading"><h2>Display</h2><button class="btn quiet-btn" id="kempeShortcut"><svg class="i" aria-hidden="true"><use href="#i-kempe"/></svg>Kempe</button></div>
+    <section class="task-card" id="colorDisplay"><div class="card-heading"><h2>Display</h2></div>
       <div class="seg" id="fillMode" role="radiogroup" aria-label="Color cells by"><button role="radio" data-v="four">Four colors</button><button role="radio" data-v="sides">Sides</button><button role="radio" data-v="age">Age</button><button role="radio" data-v="none">None</button></div>
-      <label class="between">Tait edge colors<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><label class="between" hidden>Transparent cells<input type="checkbox" class="sw" id="glass" autocomplete="off"></label></section>
+      <label class="between">Tait edge colors<input type="checkbox" class="sw" id="tait" autocomplete="off"></label><div class="edge-palette" id="taitKey" role="group" aria-label="Independent Tait edge palette"></div><p id="edgePaletteStatus" class="sr" role="status"></p></section>
     <section><h2>Face colors &amp; palette</h2><div id="legend" class="note"></div></section>
-    <section><h2>Tait coloring</h2><p>Four face colors give three edge colors: every vertex meets all three. Tait found this in 1880.</p><div id="taitKey"></div></section>
   </div>
 
   <div class="pane" id="t-facts" role="tabpanel" aria-labelledby="nav-facts" hidden>
@@ -561,10 +573,10 @@
 
   <details class="help-section" id="helpTaitColoring">
     <summary>Edge coloring: Tait's XOR rule</summary>
-    <p>The edge colors are not searched for independently. Encode the four face colors as two-bit numbers 0 (00), 1 (01), 2 (10) and 3 (11). The Tait color of an edge separating faces with colors <i>a</i> and <i>b</i> is <b>a &oplus; b</b> (bitwise XOR).</p>
+    <p>The three numerical edge colors are derived from the face colors by XOR. Their display palette is independent of the four face colors: changing an edge swatch or toggling Tait edges does not recolor or fade the faces. Choose None to display only the graph. Encode the four face colors as two-bit numbers 0 (00), 1 (01), 2 (10) and 3 (11). The Tait color of an edge separating faces with colors <i>a</i> and <i>b</i> is <b>a &oplus; b</b> (bitwise XOR).</p>
     <table class="help-xor">
       <caption>All six different pairs of face colors</caption>
-      <thead><tr><th scope="col">Face pair</th><th scope="col">XOR</th><th scope="col">Edge color</th></tr></thead>
+      <thead><tr><th scope="col">Face pair</th><th scope="col">XOR</th><th scope="col">Default edge color</th></tr></thead>
       <tbody>
         <tr><td>0–1 or 2–3</td><td>1</td><td>Red</td></tr>
         <tr><td>0–2 or 1–3</td><td>2</td><td>Yellow</td></tr>
@@ -576,7 +588,7 @@
     <p>Automatic growth can be stopped using the <b>Stop growth</b> button below the map title, even when the settings panel covers the toolbar. Grow resumes from the current map.</p>
     <p>Face-side labels stay inside the curved face outline; very narrow cells show their label when you zoom in.</p>
     <p>Use <b>Focus chain</b> in Cells mode or <b>Focus loop</b> in Edges mode, beside Clear, to isolate one component. Choose it from the list or tap a cell or edge in the component. In Cells mode, unselected cells and their exclusive borders are hidden. In Edges mode, other edges become pale gray. The selected component is outlined; this is only a visual selection, not a color swap. Turn Focus off to swap colors as before.</p>
-    <p>The outside (ocean) is also a face and has one of the four face colors. The Kempe tool temporarily replaces the normal face display. Edges mode shows the edge loops without any colored face, and Cells mode shows only the selected face colors. With no Cells pair selected, all faces stay clear. Choose Four colors, Sides or Age in Color to leave Kempe mode. Switching to another editing tool restores the previous display. With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill and their exclusive borders and vertices are hidden, so only the selected cells and their complete outlines remain visible. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
+    <p>The outside (ocean) is also a face and has one of the four face colors. The Kempe tool temporarily replaces the normal face display. Edges mode shows the edge loops without any colored face, and Cells mode shows only the selected face colors. With no Cells pair selected, all faces stay clear. Choose a face display mode or toggle Tait edge colors in Color to leave Kempe mode. Switching to another editing tool restores the previous display. With the <b>Kempe</b> tool, the number beneath each pair shows its total number of components: chains (including isolated cells) in Cells mode or closed alternating loops in Edges mode. All counts update after a swap or a change to the map. Cells outside the highlighted pair or chain have no fill and their exclusive borders and vertices are hidden, so only the selected cells and their complete outlines remain visible. Edges outside a highlighted pair or loop are shown in very light neutral gray. Their actual colors do not change. Tap the active pair again to deselect it, or use <b>Clear</b> to clear selections in both modes. You can swap a connected two-color component of faces, or a closed alternating two-color cycle of edges. For an edge cycle of colors <i>p</i> and <i>q</i>, XOR every face on the side not containing the outside face with <i>p &oplus; q</i>. The two edge colors on the cycle are exchanged and the other edges retain their colors.</p>
   </details>
 
   <details class="help-section" id="helpColorFailure">
@@ -587,7 +599,7 @@
 
   <details class="help-section" id="helpControls">
     <summary>Controls and keyboard shortcuts</summary>
-  <p>Use the workspace tabs to go straight to <b>Build</b> (grow, reduce, start a new map), <b>Color</b> (palettes, Tait edges and Kempe), <b>Analyze</b> (Euler, face sizes and Hamiltonian cycle), <b>View</b> (labels and appearance), or <b>File</b> (open, save and share). On a phone held upright the tabs remain at the bottom; tap the active tab again or the close button to return to the map. The map toolbar is unchanged.</p>
+  <p>Use the workspace tabs to go straight to <b>Build</b> (grow, reduce, replay history, start a new map), <b>Color</b> (independent face and Tait edge palettes), <b>Analyze</b> (Euler, face sizes and Hamiltonian cycle), <b>View</b> (labels and appearance), or <b>File</b> (open, save and share). On a phone held upright the tabs remain at the bottom; tap the active tab again or the close button to return to the map. The map toolbar is unchanged.</p>
   <table>
     <tr><td>Drag</td><td>From one edge to another edge of the same cell, to bridge them. Clicking one and then the other works too.</td></tr>
     <tr><td>Click a cell</td><td>See its sides, halve it, or turn the map so that it is outside.</td></tr>
@@ -1774,6 +1786,9 @@ const PALETTES = {
   gray: { label: 'Grays', names: ['white', 'silver', 'gray', 'charcoal'], hex: ['#ecebee', '#b3b1ba', '#7d7b87', '#4b4956'] },
 };
 const TAIT = ['', '#ff6a55', '#ffd34a', '#59a8ff'], TAIT_NAMES = ['', 'red', 'yellow', 'blue'];
+const validEdgePalette = p => Array.isArray(p) && p.length === 3 && p.every(c => typeof c === 'string' && /^#[\da-f]{6}$/i.test(c)) && new Set(p.map(c => c.toLowerCase())).size === 3;
+const taitHex = k => ui.edgePalette ? ui.edgePalette[k-1] : TAIT[k];
+const taitName = k => taitHex(k) === TAIT[k] ? TAIT_NAMES[k] : 'edge '+k;
 const SIDES = { 2: '#f6d98a', 3: '#efb865', 4: '#e2904f', 5: '#c9705f', 6: '#8f8b9b', 7: '#6f90b8', 8: '#527bb5', 9: '#435fa6', 10: '#3f4a8f' };
 const sidesHex = n => SIDES[clamp(n, 2, 10)];
 const DEFAULT_LOOK = { dots: true, vnum: false, enum: false, fnum: false, dual: false, wall: 1, dot: 1, text: 1, settle: true, pressure: 5, bySides: 1 };
@@ -1781,8 +1796,10 @@ const MOST = 1000, ROOM = 1200, SMALL = 300;      // cells: where growth stops, 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('split-and-bridge-v2:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('split-and-bridge-v2:' + k, JSON.stringify(v)); } catch { /* private window or full: the page works without it */ } } };
 const saved = store.get('look') || {};
 const look = { ...DEFAULT_LOOK, ...saved.look };
-const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, glass: false, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
+const ui = { theme: 'film', palette: 'film', custom: null, fill: 'four', tait: false, edgePalette: null, ham: false, tool: 'bridge', tab: 'build', rule: 'even', pace: 5, stop: 80, kempe: 'cells', pair: [0, 1], pairE: [1, 2], ...saved.ui };
 ui.tool = 'bridge'; ui.ham = false;
+delete ui.glass; // retire the old transparency preference; None now controls face fill independently
+ui.edgePalette = validEdgePalette(ui.edgePalette) ? ui.edgePalette.map(c => c.toLowerCase()) : null;
 for (const [k, l] of Object.entries({ theme: ['film', 'plate'], palette: Object.keys(PALETTES), fill: ['four', 'sides', 'age', 'none'], tab: ['build', 'color', 'facts', 'view', 'file'], rule: ['even', 'five', 'any'], kempe: ['cells', 'edges'] })) if (!l.includes(ui[k])) ui[k] = l[0];
 if (!(Array.isArray(ui.custom) && ui.custom.length === 4 && ui.custom.every(c => /^#[\da-f]{6}$/i.test(c)))) ui.custom = null;
 if (ui.pair !== null && ![[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].some(p => p.join() === String(ui.pair))) ui.pair = [0, 1]; if (ui.pairE !== null && ![[1, 2], [1, 3], [2, 3]].some(p => p.join() === String(ui.pairE))) ui.pairE = [1, 2];
@@ -1876,7 +1893,7 @@ function changed() {
   updateCountLabel();
   $('undo').disabled = cur <= 0 && !before; $('redo').disabled = cur >= hist.length - 1 && !after; $('replay').disabled = hist.length < 2;
   const r = $('scrub'); r.max = hist.length - 1; r.value = cur; r.setAttribute('aria-valuetext', cur + ' of ' + (hist.length - 1) + (hist[cur] ? ', ' + hist[cur].label : ''));
-  $('where').textContent = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
+  $('where').textContent = `${cur} / ${hist.length - 1}`; $('where').title = `Step ${cur} of ${hist.length - 1}`; drawTicks(); syncKempe();
   syncReduction(); scheduleFactsRefresh();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!builder) store.set('map', exportMap()); }, 900);
   armSettleFinish();
@@ -2317,7 +2334,13 @@ const THEMES = {
   plate: { bg: ['#eef0f4', '#d9dde4'], wall: '#fbfbfd', core: '#211e2e', text: '#17151f', halo: '#ffffff', none: [246, 247, 250], haloAlpha: .34 },
 };
 let W = 0, H = 0, dpr = 1;
-function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const t = $('ticks'), q = $('track').getBoundingClientRect(); t.width = q.width * dpr; t.height = q.height * dpr; dirty = true; drawTicks(); }
+function resizeHistoryTrack() {
+  const t = $('ticks'), q = $('track').getBoundingClientRect();
+  const w=Math.round(q.width*dpr),h=Math.round(q.height*dpr);
+  if(t.width!==w)t.width=w; if(t.height!==h)t.height=h;
+  drawTicks();
+}
+function resize() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); dirty = true; resizeHistoryTrack(); }
 function bounds(map) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const d of map.darts(map.outer)) { const l = map.line(d); for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); } } return { x0, x1, y0, y1 }; }
 function fitView(map, w, h, pad) { const b = bounds(map), bw = Math.max(.5, b.x1 - b.x0), bh = Math.max(.5, b.y1 - b.y0), k = clamp(Math.min((w - pad.l - pad.r) / bw, (h - pad.t - pad.b) / bh), 6, 190); return { k, x: pad.l + (w - pad.l - pad.r) / 2 - (b.x0 + b.x1) / 2 * k, y: pad.t + (h - pad.t - pad.b) / 2 - (b.y0 + b.y1) / 2 * k }; }
 const compact = () => innerWidth <= 820 || innerHeight <= 500;      // as in the styles
@@ -2341,11 +2364,11 @@ const stagePad = () => {
   const bar = ui.tool === 'kempe' ? Math.max(52, kempeBarHeight + 10) : 0;
   if (innerHeight <= 500 && innerWidth >= 600) return W < 600 ? {l:24,r:24,t:87,b:88+bar} : { l: 170, r: 170, t: 14, b: 86 + bar };
   if (dockLayout()) {
-    const t = Math.max(93, dockHeadHeight + 24), b = Math.max(125, dockFootHeight + 82);
+    const t = Math.max(93, dockHeadHeight + 24), b = Math.max(90, dockFootHeight + 68);
     // Keep a useful canvas even at compact phone heights.
     return { l: 14, r: 14, t, b: Math.max(70, Math.min(b, H - t - 90)) };
   }
-  return { l: 108, r: 40, t: 74, b: 118 + bar };
+  return { l: 108, r: 40, t: 74, b: 60 + bar };
 };
 
 function wantedRgb(map, f) {
@@ -2380,14 +2403,14 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
   const lines = []; for (const e of map.E) lines[e] = X(map.line(2 * e));
   const back = l => { const q = new Array(l.length); for (let i = 0, j = l.length - 2; j >= 0; i += 2, j -= 2) { q[i] = l[j]; q[i + 1] = l[j + 1]; } return q; };
   const colorOf = o.rgb || (f => wantedRgb(map, f)), path = f => { const p = new Path2D(); map.darts(f).forEach((d, i) => trace(p, d & 1 ? back(lines[d >> 1]) : lines[d >> 1], !i)); p.closePath(); return p; };
-  const taitOn = o.tait, soft = taitOn && !o.neutralFace ? .3 : 1, size = o.unit || 1;
+  const taitOn = o.tait, fillMode = o.fillMode || ui.fill, size = o.unit || 1;
   // In Cells mode retain every border incident to a selected face, including shared boundaries.
   // This is a drawing filter only: the graph and its Tait colors remain intact.
   const excluded = f => !!(o.neutralFace && o.neutralFace(f));
   const shownEdges = o.neutralFace ? map.E.filter(e => !excluded(map.face[2*e]) || !excluded(map.face[2*e+1])) : map.E;
   const shownEdgeSet = o.neutralFace ? new Set(shownEdges) : null;
   const shownVertices = o.neutralFace ? new Set(shownEdges.flatMap(e => [map.org[2*e], map.org[2*e+1]])) : null;
-  const unseen = f => o.noFaceFill || (o.glass && !(o.dim && !o.dim(f)));      // Edges mode never paints faces, even on hover
+  const unseen = () => o.noFaceFill || fillMode === 'none';      // No face fill in None or Kempe Edges mode
   // The unbounded face has the same palette color as every other face. Clip
   // its paint to the exact exterior, so even an excluded interior remains clear.
   if (o.ocean && !unseen(map.outer) && !excluded(map.outer)) {
@@ -2395,14 +2418,14 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     exterior.rect(0, 0, w, h);
     c.save(); c.clip(exterior, 'evenodd');
     const a = o.dim && o.dim(map.outer) ? .16 : 1;
-    if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fillRect(0, 0, w, h); }
-    c.globalAlpha = a * soft;
+    if (a < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fillRect(0, 0, w, h); }
+    c.globalAlpha = a;
     c.fillStyle = css(colorOf(map.outer)); c.fillRect(0, 0, w, h);
     c.restore(); c.globalAlpha = 1;
   }
-  else if (!o.ocean && o.halo !== false && ui.fill !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
+  else if (!o.ocean && o.halo !== false && fillMode !== 'none' && !unseen(map.outer) && !(o.neutralFace && o.neutralFace(map.outer))) {      // the outside is a cell too: let its color breathe around the foam
     const b = bounds(map), cx = (b.x0 + b.x1) / 2 * v.k + v.x, cy = (b.y0 + b.y1) / 2 * v.k + v.y, r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 * v.k, g = c.createRadialGradient(cx, cy, r * .45, cx, cy, r * 1.55), q = colorOf(map.outer), dim = o.dim && o.dim(map.outer) ? .25 : 1;
-    g.addColorStop(0, css(q, th.haloAlpha * soft * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * soft * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g;
+    g.addColorStop(0, css(q, th.haloAlpha * dim * 1.6)); g.addColorStop(.45, css(q, th.haloAlpha * dim)); g.addColorStop(1, css(q, 0)); c.fillStyle = g;
     // In a Kempe cell selection, the outside's halo must not tint unfilled interior faces.
     if (o.neutralFace) {
       const outside = path(map.outer); outside.rect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
@@ -2419,10 +2442,9 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     if (look.fnum && !o.bare && !excluded(f) && Math.min(x1 - x0, y1 - y0) >= 10 * size) visibleFaces.push(f);
     if (unseen(f) || excluded(f)) continue; const p = path(f);
     const q = colorOf(f), a = o.dim && o.dim(f) ? .16 : 1, w = Math.max(x1 - x0, y1 - y0);
-    if (a < 1 || soft < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
-    c.globalAlpha = a * soft;
-    if ((o.fillMode || ui.fill) === 'none') { c.fillStyle = css(q); c.fill(p); }
-    else {                               // a soap film drains: thin and pale at the top, thicker and deeper below
+    if (a < 1) { c.fillStyle = css(ui.theme === 'film' ? [22, 20, 30] : [250, 250, 252]); c.fill(p); }
+    c.globalAlpha = a;
+    {                               // a soap film drains: thin and pale at the top, thicker and deeper below
       const g = c.createLinearGradient(0, y0, w * .18, y1); g.addColorStop(0, css(mix(turnHue(q, 16), [255, 255, 255], .2))); g.addColorStop(.42, css(q)); g.addColorStop(1, css(deep(q))); c.fillStyle = g; c.fill(p);
       const s = c.createRadialGradient(x0 + w * .32, y0 + w * .24, 0, x0 + w * .32, y0 + w * .24, w * .62); s.addColorStop(0, 'rgba(255,255,255,.26)'); s.addColorStop(.5, 'rgba(255,255,255,.07)'); s.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = s; c.fill(p);
     }
@@ -2438,7 +2460,7 @@ function paint(c, map, v, o) {           // c: canvas context, v: {x, y, k}, o: 
     }
     for (const k of [1, 2, 3]) {
       const p = new Path2D(); for (const e of shownEdges) if (edgeColor(map, e) === k && !(o.neutralEdge && o.neutralEdge(e))) trace(p, lines[e], true);
-      c.strokeStyle = TAIT[k]; c.globalAlpha = o.dimEdge && !o.dimEdge(k) ? .25 : 1; c.lineWidth = 3.4 * base; c.stroke(p); c.globalAlpha = 1;
+      c.strokeStyle = taitHex(k); c.globalAlpha = o.dimEdge && !o.dimEdge(k) ? .25 : 1; c.lineWidth = 3.4 * base; c.stroke(p); c.globalAlpha = 1;
     }
   }
   else { c.strokeStyle = th.core; c.globalAlpha = o.quietWalls ? .4 : .92; c.lineWidth = 1.7 * base; c.stroke(all); c.globalAlpha = 1; }
@@ -2500,9 +2522,9 @@ function drawStage(now) {
   // Kempe is a separate visualization, not a second layer over the normal fill.
   // Cells show only the selected palette colors; Edges never paint any face (including the ocean).
   const noFaceFill = ke || (kc && !live), fourFaces = !!live || (!kc && !ke && ui.fill === 'four');
-  const coloredOcean = fourFaces && !(ui.tait && ui.glass && !kc) && !(neutralFace && neutralFace(m.outer));
+  const coloredOcean = fourFaces && !(neutralFace && neutralFace(m.outer));
   stage.classList.toggle('ocean-colored', coloredOcean);
-  paint(ctx, m, view, { noFaceFill, fillMode: live ? 'four' : ui.fill, ocean: fourFaces ? [W, H] : null, rgb: live ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ke || (!kc && ui.tait), glass: !kc && !ke && ui.tait && ui.glass, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
+  paint(ctx, m, view, { noFaceFill, fillMode: live ? 'four' : ui.fill, ocean: fourFaces ? [W, H] : null, rgb: live ? f => hexRgb(paletteHex(m.color[f])) : f => rgb[f] || wantedRgb(m, f), dim, neutralFace, neutralEdge, tait: ke || (!kc && ui.tait), walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual,
     over: (c, lines, base, th, path) => {
       const glow = (es, w, a = 1) => { const p = new Path2D(); for (const e of es) if (lines[e] && (!neutralFace || !neutralFace(m.face[2*e]) || !neutralFace(m.face[2*e+1]))) trace(p, lines[e], true); c.globalAlpha = a; c.strokeStyle = th.text; c.lineWidth = w * base; c.stroke(p); c.globalAlpha = 1; };
       if (pick && pick.reach) glow(pick.reach, 3.4, .95);
@@ -2520,7 +2542,7 @@ function drawStage(now) {
         const loop = focusedLoop || chainHover, p = new Path2D();
         for (const e of loop) trace(p, lines[e], true);
         c.strokeStyle = th.text; c.lineWidth = (focusedLoop ? 12 : 8.5) * base; c.stroke(p);
-        for (const k of ui.pairE) { const q = new Path2D(); for (const e of loop) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = TAIT[k]; c.lineWidth = (focusedLoop ? 7 : 4.4) * base; c.stroke(q); }
+        for (const k of ui.pairE) { const q = new Path2D(); for (const e of loop) if (edgeColor(m, e) === k) trace(q, lines[e], true); c.strokeStyle = taitHex(k); c.lineWidth = (focusedLoop ? 7 : 4.4) * base; c.stroke(q); }
       }
       if (cardFace >= 0 && m.fd[cardFace] >= 0 && (!neutralFace || !neutralFace(cardFace))) { c.strokeStyle = th.text; c.lineWidth = 3.4 * base; c.stroke(path(cardFace)); }
       if (flash && m.hasEdge(flash.e)) { const t = (now - flash.t) / 900; if (t < 1) { glow([flash.e], 3 + 9 * (1 - t), (1 - t) * .8); dirty = true; } else flash = null; }
@@ -2533,7 +2555,8 @@ function drawStage(now) {
     } });
 }
 function drawTicks() {
-  const t = $('ticks'), c = t.getContext('2d'), w = t.width, h = t.height, n = Math.max(1, hist.length - 1), pad = 8 * dpr, at = i => pad + (w - 2 * pad) * i / n, ink = getComputedStyle(document.body).getPropertyValue('--ink').trim(), ink2 = getComputedStyle(document.body).getPropertyValue('--line-2').trim();
+  const t = $('ticks'), c = t.getContext('2d'), w = t.width, h = t.height; if(w<=16*dpr||!h)return;
+  const n = Math.max(1, hist.length - 1), pad = 8 * dpr, at = i => pad + (w - 2 * pad) * i / n, ink = getComputedStyle(document.body).getPropertyValue('--ink').trim(), ink2 = getComputedStyle(document.body).getPropertyValue('--line-2').trim();
   c.clearRect(0, 0, w, h); c.strokeStyle = ink2; c.lineWidth = dpr; c.beginPath(); c.moveTo(pad, h / 2); c.lineTo(w - pad, h / 2); c.stroke();
   const gap = (w - 2 * pad) / n, every = Math.max(1, Math.ceil(3 * dpr / gap));
   hist.forEach((q, i) => { if (i % every && q.kind === 'bridge') return; c.strokeStyle = c.fillStyle = i <= cur ? ink : ink2; const x = at(i), s = h * .2; c.lineWidth = 1.4 * dpr; c.beginPath(); if (q.kind === 'kempe') { c.arc(x, h / 2 - s * 1.2, 2 * dpr, 0, 7); c.fill(); } else if (q.kind === 'remove') { c.moveTo(x, h / 2); c.lineTo(x, h / 2 + s); c.stroke(); } else if (q.kind === 'turn') { c.arc(x, h / 2, 3 * dpr, 0, 7); c.stroke(); } else { c.moveTo(x, h / 2 - s); c.lineTo(x, h / 2); c.stroke(); } });
@@ -2731,7 +2754,7 @@ function toggleLoopFocus() {
   }
   chainHover = null; syncLoopFocus(); hint(); dirty = true;
 }
-const pairName = () => { const p = selectedKempePair(), name = ui.kempe === 'cells' ? colorName : k => TAIT_NAMES[k]; return p ? `${name(p[0])} and ${name(p[1])}` : ''; };
+const pairName = () => { const p = selectedKempePair(), name = ui.kempe === 'cells' ? colorName : taitName; return p ? `${name(p[0])} and ${name(p[1])}` : ''; };
 function kempeHint() {
   if (!m) return '';
   if (!selectedKempePair()) return 'No pair selected. Choose two colors to highlight a chain or loop.';
@@ -2757,7 +2780,7 @@ function syncKempe() {
   const colored = m && validColors(m);
   $('clearKempe').disabled = ui.pair === null && ui.pairE === null;
   $('pairs').replaceChildren(...list.map(p => {
-    const b = document.createElement('button'), hex = cells ? paletteHex : c => TAIT[c], name = cells ? colorName : c => TAIT_NAMES[c];
+    const b = document.createElement('button'), hex = cells ? paletteHex : taitHex, name = cells ? colorName : taitName;
     const n = colored ? kempeComponentCount(m, ui.kempe, ...p) : null, label = name(p[0]) + ' and ' + name(p[1]);
     b.className = 'pair'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', !!sel && p.join() === sel.join());
     b.setAttribute('aria-label', label + (n === null ? ', count unavailable' : ', ' + plural(n, cells ? 'chain' : 'loop')));
@@ -2835,7 +2858,6 @@ function syncGrowthSummary() {
   $('growthSummary').textContent = names[ui.rule] + ' · speed ' + ui.pace + '/10 · ' + ui.stop + ' cells';
 }
 $('newMapShortcut').addEventListener('click', () => { const h=$('newMapHeading'); h.focus({preventScroll:true}); $('newMapSection').scrollIntoView({block:'start',behavior:still.matches?'auto':'smooth'}); });
-$('kempeShortcut').addEventListener('click', () => { setTool('kempe'); if(compact()) togglePanel(false); });
 
 
 const MAPS = [
@@ -2851,7 +2873,7 @@ function thumb(i) { const map = MAPS[i][2]; if (!map) return; const c = $('shape
 
 function legend() {
   const box = $('legend'), back = refocus(box); box.replaceChildren(); radio($('fillMode'), ui.tool === 'kempe' ? 'none' : ui.fill);
-  if (ui.tool === 'kempe') { box.textContent = 'Kempe view is active. Choose Four colors, Sides or Age to leave it and show the faces.'; back(); return; }
+  if (ui.tool === 'kempe') { box.textContent = 'Kempe view is active. Choose a face display mode or toggle Tait edge colors to return to the normal map.'; back(); return; }
   if (ui.fill === 'four') {
     const n = [0, 0, 0, 0]; if (m) for (const f of m.F) n[m.color[f]]++; const top = Math.max(...n, 1);
     n.forEach((v, c) => { const r = document.createElement('div'); r.className = 'ink'; r.innerHTML = `<input type="color" value="${paletteHex(c)}" aria-label="Change ${colorName(c)}"><i style="width:${Math.max(4, 100 * v / top)}%;background:${paletteHex(c)}"></i><span>${plural(v, 'cell')}</span>`; r.firstChild.oninput = e => { ui.custom = (ui.custom || PALETTES[ui.palette].hex).slice(); ui.custom[c] = e.target.value; saveLook(); r.children[1].style.background = e.target.value; syncKempe(); dirty = true; }; r.firstChild.onchange = legend; box.append(r); });
@@ -2916,7 +2938,40 @@ function showHam() {
   const r = hamilton(m, growing||reducing ? 4000 : 250000); hamWalk = r.walk ? new Set(r.walk) : null; dirty = true;
   $('hamSay').textContent = r.walk ? `Found one: ${r.walk.length} edges through all ${m.V.length} vertices.` : r.none ? 'There is none. Every possibility has been checked.' : 'None found in the time allowed. There may still be one.';
 }
-function showTait() { const kempe = ui.tool === 'kempe', tait = kempe ? ui.kempe === 'edges' : ui.tait; $('tait').checked = tait; $('tait').disabled = kempe; $('glass').checked = !kempe && ui.glass; $('glass').parentElement.hidden = !ui.tait || kempe; $('taitKey').innerHTML = ''; dirty = true; saveLook(); if (tait) $('taitKey').innerHTML = [1, 2, 3].map(k => { const p = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k - 1]; return `<div class="ink"><i style="background:${TAIT[k]}"></i><span style="color:var(--ink)">${TAIT_NAMES[k][0].toUpperCase() + TAIT_NAMES[k].slice(1)}</span><span>${colorName(p[0])}–${colorName(p[1])}, ${colorName(p[2])}–${colorName(p[3])}</span></div>`; }).join(''); }
+function setTaitPaletteColor(k, hex) {
+  const next = [1,2,3].map(taitHex); next[k-1] = hex.toLowerCase();
+  if (!validEdgePalette(next)) return false;
+  ui.edgePalette = next.every((c,i) => c === TAIT[i+1]) ? null : next;
+  saveLook(); dirty = true; return true;
+}
+function showTait() {
+  $('tait').checked = ui.tait;
+  const box = $('taitKey'), back = refocus(box);
+  box.replaceChildren(); dirty = true; saveLook();
+  const label = document.createElement('span'); label.textContent = 'Edge palette'; box.append(label);
+  for (const k of [1,2,3]) {
+    const input = document.createElement('input'); input.type = 'color'; input.autocomplete = 'off'; input.value = taitHex(k);
+    input.dataset.edgeColor = k; input.setAttribute('aria-label', 'Tait edge color '+k);
+    input.title = 'Tait edge color '+k;
+    input.onchange = () => {
+      if (!setTaitPaletteColor(k, input.value)) {
+        input.value = taitHex(k);
+        $('edgePaletteStatus').textContent = 'Choose three distinct edge colors.';
+        say('Choose three distinct edge colors.');
+        return;
+      }
+      $('edgePaletteStatus').textContent = 'Edge color '+k+' updated.';
+      syncKempe(); hint(); showTait();
+    };
+    box.append(input);
+  }
+  if (ui.edgePalette) {
+    const reset = document.createElement('button'); reset.type='button'; reset.className='edge-reset'; reset.textContent='Reset'; reset.setAttribute('aria-label','Reset Tait edge colors');
+    reset.onclick = () => { ui.edgePalette = null; saveLook(); syncKempe(); hint(); showTait(); };
+    box.append(reset);
+  }
+  back();
+}
 
 const SHOWN = { wall: v => (+v).toFixed(1) + '×', dot: v => (+v).toFixed(1) + '×', text: v => (+v).toFixed(1) + '×', pressure: v => +v, bySides: v => (+v).toFixed(1) };
 function syncLook() {
@@ -2928,10 +2983,9 @@ const press = (id, f) => $(id).addEventListener('click', f);
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.theme = b.dataset.v; syncLook(); rgb = []; MAPS.forEach((_, i) => thumb(i)); } });
 $('fillMode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (ui.tool === 'kempe' && b.dataset.v === 'none') return; // the regular fill is already off
   ui.fill = b.dataset.v;
-  if (ui.tool === 'kempe') { ui.tait = false; ui.glass = false; setTool('bridge'); }
-  ui.glass = false; showTait(); legend();
+  if (ui.tool === 'kempe') setTool('bridge');
+  showTait(); legend();
 });
 $('clearKempe').addEventListener('click', () => { resetLoopFocus(); ui.pair = ui.pairE = null; chainHover = null; saveLook(); syncKempe(); hint(); dirty = true; });
 $('kempeKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { resetLoopFocus(); ui.kempe = b.dataset.v; chainHover = null; showTait(); syncKempe(); hint(); dirty = true; } });
@@ -2973,7 +3027,7 @@ for(const n of [2,3,4]){
   b.addEventListener('pointercancel',()=>{stoppedOnPress=false;});
   b.addEventListener('click',e=>{if(stoppedOnPress&&e.detail!==0){stoppedOnPress=false;return;}stoppedOnPress=false;startReduction(n);});
 }
-$('tait').addEventListener('change', e => { ui.tait = e.target.checked; showTait(); }); $('glass').addEventListener('change', e => { ui.glass = e.target.checked; showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
+$('tait').addEventListener('change', e => { ui.tait = e.target.checked; if (ui.tool === 'kempe') setTool('bridge'); showTait(); }); $('ham').addEventListener('change', e => { ui.ham = e.target.checked; showHam(); });
 for (const r of document.querySelectorAll('[name=rule]')) { r.checked = r.value === ui.rule; r.addEventListener('change', () => { ui.rule = r.value; saveLook(); syncGrowthSummary(); }); }
 for (const [id, show] of [['pace', v => ['', 'very slow', 'slow', 'slow', 'calm', 'calm', 'brisk', 'brisk', 'fast', 'fast', 'very fast'][v]], ['stop', v => v + ' cells']]) { const i = $(id), set = () => { ui[id] = +i.value; i.previousElementSibling.textContent = show(i.value); saveLook(); syncGrowthSummary(); }; i.value = ui[id]; set(); i.addEventListener('input', set); }
 
@@ -3025,21 +3079,21 @@ function cellList() { const id = new Map(), num = v => { if (!id.has(v)) id.set(
 function dot() {
   const r = v => (v * 1.4).toFixed(3); let s = 'graph {\n  node [shape=point];\n';
   for (const v of m.V) s += `  "${v}" [pos="${r(m.x[v])},${r(-m.y[v])}!"];\n`;
-  for (const e of m.E) s += `  "${m.org[2 * e]}" -- "${m.org[2 * e + 1]}" [label="${e}", color="${TAIT[edgeColor(m, e)]}"];\n`; return s + '}\n';
+  for (const e of m.E) s += `  "${m.org[2 * e]}" -- "${m.org[2 * e + 1]}" [label="${e}", color="${taitHex(edgeColor(m, e))}"];\n`; return s + '}\n';
 }
 class SvgPath { constructor() { this.d = ''; } n(...a) { return a.map(v => String(v)).join(' '); } moveTo(x, y) { this.d += 'M' + this.n(x, y); } lineTo(x, y) { this.d += 'L' + this.n(x, y); } quadraticCurveTo(a, b, x, y) { this.d += 'Q' + this.n(a, b, x, y); } }
 function svg() {
   const map=safeRenderMap(m);
   const S = 1200, v = fitView(map, S, S, { l: 50, r: 50, t: 50, b: 50 }), th = THEMES[ui.theme], base = clamp(v.k / 90, .45, 1.6) * look.wall, X = l => l.map((q, i) => q * v.k + (i & 1 ? v.y : v.x)), P = f => { const p = new SvgPath(); f(p); return p.d; }, line = e => P(p => trace(p, X(map.line(2 * e)), true)), clear = $('clear').checked;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">\n`; if (!clear) s += `<rect width="${S}" height="${S}" fill="${th.bg[0]}"/>\n`;
-  const cells = ui.tait && ui.glass ? [] : m.F, tints = [...new Set(cells.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
+  const cells = ui.fill === 'none' ? [] : m.F, tints = [...new Set(cells.map(f => rgbHex(wantedRgb(m, f))))]; s += '<defs>' + tints.map((h, i) => { const q = hexRgb(h); return `<linearGradient id="c${i}" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${rgbHex(mix(turnHue(q, 16), [255, 255, 255], .2))}"/><stop offset=".42" stop-color="${h}"/><stop offset="1" stop-color="${rgbHex(deep(q))}"/></linearGradient>`; }).join('') + '</defs>\n<g>\n';
   if (!clear && ui.fill === 'four' && cells.includes(m.outer)) {
     const exterior = `M0 0H${S}V${S}H0Z${P(p => map.darts(m.outer).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z`;
-    s += `<path d="${exterior}" fill-rule="evenodd" fill="${css(wantedRgb(map, map.outer))}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+    s += `<path d="${exterior}" fill-rule="evenodd" fill="${css(wantedRgb(map, map.outer))}"/>\n`;
   }
-  for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => map.darts(f).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"${ui.tait ? ' opacity=".3"' : ''}/>\n`;
+  for (const f of cells) if (f !== m.outer) s += `<path d="${P(p => map.darts(f).forEach((d, i) => trace(p, X(map.line(d)), !i)))}Z" fill="${ui.fill === 'none' ? css(wantedRgb(m, f)) : `url(#c${tints.indexOf(rgbHex(wantedRgb(m, f)))})`}"/>\n`;
   s += `</g>\n<g fill="none" stroke-linecap="round" stroke-linejoin="round">\n<path d="${m.E.map(line).join('')}" stroke="${th.wall}" stroke-width="${(5.6 * base).toFixed(2)}"/>\n`;
-  if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${TAIT[k]}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
+  if (ui.tait) for (const k of [1, 2, 3]) s += `<path d="${m.E.filter(e => edgeColor(m, e) === k).map(line).join('')}" stroke="${taitHex(k)}" stroke-width="${(3.4 * base).toFixed(2)}"/>\n`; else s += `<path d="${m.E.map(line).join('')}" stroke="${th.core}" stroke-width="${(1.7 * base).toFixed(2)}"/>\n`;
   if (ui.ham && hamWalk) s += `<path d="${[...hamWalk].map(line).join('')}" stroke="${th.core}" stroke-width="${(6 * base).toFixed(2)}"/>\n`; s += '</g>\n';
   if (look.dots) s += `<g fill="${th.core}" stroke="${th.wall}" stroke-width="2">` + m.V.map(u => `<circle cx="${(m.x[u] * v.k + v.x).toFixed(2)}" cy="${(m.y[u] * v.k + v.y).toFixed(2)}" r="${(3.5 * look.dot * clamp(v.k / 90, .55, 1.6)).toFixed(2)}"/>`).join('') + '</g>\n';
   const word = (t, x, y, z) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(z * look.text).toFixed(1)}">${t}</text>`, words = [];
@@ -3051,7 +3105,7 @@ function pngCanvas(S, clear) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), th = THEMES[ui.theme], pad = S * .05;
   if (!clear) { const g = x.createRadialGradient(S / 2, S * .42, 0, S / 2, S * .42, S * .75); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S, S); }
   const b = bounds(m), k = (S - 2 * pad) / Math.max(b.x1 - b.x0, b.y1 - b.y0), v = { k, x: S / 2 - (b.x0 + b.x1) / 2 * k, y: S / 2 - (b.y0 + b.y1) / 2 * k };
-  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { ocean: !clear && ui.fill === 'four' ? [S, S] : null, tait: ui.tait, glass: ui.tait && ui.glass, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
+  const small = { k: v.k, x: v.x, y: v.y }; paint(x, m, small, { ocean: !clear && ui.fill === 'four' ? [S, S] : null, tait: ui.tait, walk: ui.ham && hamWalk && !focusedLoop ? hamWalk : null, dual: look.dual, all: true, halo: !clear, unit: S / 1100 * clamp(k / (S / 1100) / 90, .5, 1.5) }); return c;
 }
 press('png', () => { const S = +$('scale').value; pngCanvas(S, $('clear').checked).toBlob(b => { if (b) { save(b, fileName('png')); say(`Saved a ${S} px picture.`); } else say('The picture could not be made. Try a smaller size.'); }, 'image/png'); });
 press('svg', () => { save(text(svg(), 'image/svg+xml'), fileName('svg')); say('Saved an SVG drawing.'); });
@@ -3083,7 +3137,7 @@ press('link', async () => { let url; try { url = await toLink(); await navigator
 function takeHash() { const h = location.hash.match(/^#m=([\w-]+)/); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }
 async function start() {
   document.body.dataset.theme = ui.theme; if (compact()) { document.body.classList.add('wide'); $('wide').setAttribute('aria-pressed', false); }
-  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); measureDock(); const dockObserver = new ResizeObserver(measureDock); dockObserver.observe($('head')); dockObserver.observe($('foot')); new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { kempeBarHeight = $('kempe').offsetHeight; dirty = true; }).observe($('kempe')); fillShapes(); requestAnimationFrame(frame);
+  syncLook(); setTab(ui.tab); setTool('bridge'); showTait(); resize(); measureDock(); const dockObserver = new ResizeObserver(measureDock); new ResizeObserver(resizeHistoryTrack).observe($('track')); dockObserver.observe($('head')); dockObserver.observe($('foot')); new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { kempeBarHeight = $('kempe').offsetHeight; dirty = true; }).observe($('kempe')); fillShapes(); requestAnimationFrame(frame);
   const h = takeHash();
   const old = store.get('map'); let note = ''; if (old) { try { showMap(importMap(old), 'Your last map'); } catch { /* unreadable: start afresh */ } }
   if ($('colorWarning').open) return;

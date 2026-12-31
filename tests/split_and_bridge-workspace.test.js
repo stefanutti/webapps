@@ -11,7 +11,8 @@ test('every existing static control id and mode survives the workspace redesign'
   const ui = s => s.slice(s.indexOf('<body'),s.indexOf('</defs></svg>'));
   const ids = s => [...ui(s).matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
   const all=ids(current);
-  for(const id of baseline.ids) assert.equal(all.filter(x=>x===id).length,1,id);
+  for(const id of baseline.ids.filter(id=>id!=='glass')) assert.equal(all.filter(x=>x===id).length,1,id);
+  assert.ok(!all.includes('glass')&&!all.includes('kempeShortcut'),'only the requested obsolete controls are removed');
   for(const attr of ['data-tool','data-look','data-tab','data-reduce','name="rule" value']) {
     const values=s=>[...ui(s).matchAll(new RegExp(attr+'="([^"]+)"','g'))].map(x=>x[1]).sort();
     assert.deepEqual(values(current),baseline.modes[attr],attr);
@@ -21,7 +22,9 @@ test('every existing static control id and mode survives the workspace redesign'
     assert.match(current,new RegExp('id="t-'+panel+'" role="tabpanel" aria-labelledby="nav-'+panel+'"'));
   }
   const controls=s=>[...ui(s).matchAll(/<input\b([^>]*)>/g)].map(x=>x[1].replace(/\s+/g,' ')).sort();
-  assert.equal(digest(JSON.stringify(controls(current))),baseline.controls,'input types, ranges and options unchanged');
+  // Reinsert only the retired transparency checkbox into the historical inventory.
+  const legacy=[...controls(current),' type="checkbox" class="sw" id="glass" autocomplete="off"'].sort();
+  assert.equal(digest(JSON.stringify(legacy)),baseline.controls,'other input types, ranges and options unchanged');
 });
 test('Build exposes Grow, Add, F2/F3/F4 before settings and presets; File starts with Open/Save', () => {
   const build=current.slice(current.indexOf('id="t-build"'),current.indexOf('id="t-color"'));
@@ -37,7 +40,10 @@ test('topology, wall selection, reduction heuristics, coloring, geometry primiti
   const region = (s,a,b) => s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
   // Scheduling, spatial-hash work guards and large-map presentation intentionally evolve.
   // The graph operations and mathematical heuristics must still agree with the archived release.
-  for(const [a,b,expected] of baseline.regions) assert.equal(digest(region(current,a,b)),expected,a);
+  for(const [a,b,expected] of baseline.regions) {
+    const text=region(current,a,b).replace('taitHex(edgeColor(m, e))','TAIT[edgeColor(m, e)]'); // DOT only: allow independent display colors, not mathematical changes
+    assert.equal(digest(text),expected,a);
+  }
   const normalizeExport=s=>region(s,'function exportMap()','function importMap(o)').replace(/  const source=.*?; \/\/ never persist an illegal drawing[^\n]*\n/,'SOURCE_VALIDATION\n');
   assert.equal(digest(normalizeExport(current)),baseline.export);
   assert.match(current, /split-and-bridge-v2:/);
@@ -50,7 +56,7 @@ test('Pan is an independent camera toggle with a keyboard shortcut and drag-only
   assert.match(current, /!moved && !d\.button && !d\.cameraOnly/);
 });
 
-test('portrait tool rail and timeline share a compact offset above the persistent dock', () => {
+test('portrait rail and status stay compact; history has moved into Build', () => {
   const block=current.slice(current.indexOf('/* In portrait the five workspaces'),current.indexOf('@media(max-width:350px)'));
   assert.match(block,/--rail-bottom:3px/);
   assert.match(block,/#rail\{bottom:var\(--rail-bottom\)/);
