@@ -37,11 +37,7 @@ test('topology, wall selection, reduction heuristics, coloring, geometry primiti
   const region = (s,a,b) => s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
   // Scheduling, spatial-hash work guards and large-map presentation intentionally evolve.
   // The graph operations and mathematical heuristics must still agree with the archived release.
-  for(const [a,b,expected] of baseline.regions) {
-    // Opening a map now includes a validated geometry-only clearance pass.
-    const normalized=region(current,a,b).replace('foam.remesh(true); foam.easePinches(); foam.age = 150; commit', 'foam.remesh(true); foam.age = 150; commit');
-    assert.equal(digest(normalized),expected,a);
-  }
+  for(const [a,b,expected] of baseline.regions) assert.equal(digest(region(current,a,b)),expected,a);
   const normalizeExport=s=>region(s,'function exportMap()','function importMap(o)').replace(/  const source=.*?; \/\/ never persist an illegal drawing[^\n]*\n/,'SOURCE_VALIDATION\n');
   assert.equal(digest(normalizeExport(current)),baseline.export);
   assert.match(current, /split-and-bridge-v2:/);
