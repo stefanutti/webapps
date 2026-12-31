@@ -96,7 +96,7 @@ h1{font-size:12.9cqi;line-height:1.1;white-space:nowrap}
 /* ---------- the islands ----------
    One grid for the whole page: two columns, and rows of cards (1fr) that are all as tall as the tallest card. A wide card takes both columns.
    When a card is added, its row goes in grid-template-rows too: auto is a heading, 1fr a row of cards. */
-main{--gx:clamp(56px,6.4vw,92px);--tx:clamp(28px,3vw,46px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr auto 1fr auto 1fr 1fr;gap:clamp(64px,6.4vw,92px) var(--gx);padding:clamp(54px,7vw,110px) var(--pad) 0}
+main{--gx:clamp(56px,6.4vw,92px);--tx:clamp(28px,3vw,46px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr auto auto auto 1fr auto 1fr 1fr;gap:clamp(64px,6.4vw,92px) var(--gx);padding:clamp(54px,7vw,110px) var(--pad) 0}
 main>section,.isles{display:contents}
 .head{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end;margin-bottom:-14px} section~section .head{margin-top:clamp(0px,2vw,30px)}
 .isle{position:relative;display:block;text-decoration:none;transition:transform .3s} .isle.wide{grid-column:1/-1} .isle:hover{transform:translateY(-4px)}
@@ -181,6 +181,13 @@ footer{padding:clamp(56px,7vw,104px) var(--pad) clamp(44px,5vw,72px)} footer ul{
     <a class="isle c0" href="waterworld-colonization.html"><div class="soil"><div class="pic"><img src="assets/home-waterworld-far.webp" width="1200" height="750" loading="lazy" alt="A teal globe with a four-colored island spreading from its pole."></div><div class="tx"><h3>Waterworld color studio</h3><p>Grow a four-colored map on a sphere and explore the four color theorem, face sizes and Kempe chains. Paint regions and export your map.</p></div></div></a>
     <a class="isle c2" href="split_and_bridge.html"><div class="soil"><div class="pic"><img src="assets/home-split-and-bridge-whole.webp" width="1200" height="750" loading="lazy" alt="A round map of glossy cells in gold, magenta, blue and green, three edges meeting at every vertex."></div><div class="tx"><h3>Split &amp; bridge</h3><p>Build cubic planar graphs one bridge at a time, and explore Tait edge coloring and Kempe loops.</p></div></div></a>
   </div>
+</section>
+<section aria-labelledby="news-heading">
+  <div class="head"><h2 id="news-heading">News from the Web</h2></div>
+  <div class="isles"><a class="isle wide c1" href="news.html"><div class="soil">
+    <div><h3>Mathematics Morning</h3><p style="margin-top:12px">AI-generated daily briefings on mathematical discoveries, with primary sources, original diagrams and a dedicated research lens on the four color theorem, Tait coloring, Kempe chains and reduction strategies.</p><p style="margin-top:16px;font-weight:700">Explore the editions →</p></div>
+    <figure style="width:100%;margin:0"><img src="assets/news-share.png" width="1200" height="630" loading="lazy" alt="News from the Web, AI-generated Mathematics Morning digest, with a properly edge-colored planar cube" style="width:100%;height:auto;border-radius:8px"></figure>
+  </div></a></div>
 </section>
 <section aria-labelledby="numbers">
   <div class="head"><h2 id="numbers">Primes and algorithms</h2></div>

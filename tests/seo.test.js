@@ -11,16 +11,18 @@ const apps = [
 ];
 const releases = new Map(apps.map(p => [p, p === 'big-o-simulator.html' ? 1 : 2]));
 releases.set('index.html', 2);
+const news = ['news.html', ...fs.readdirSync(path.join(root,'news')).filter(p=>/^\d{4}-\d{2}-\d{2}\.html$/.test(p)).map(p=>'news/'+p)];
 const canonical = new Map([
   ['index.html', base + '/'],
   ...apps.map(p => [p, base + '/' + p]),
+  ...news.map(p=>[p,base+'/'+p]),
 ]);
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const head = p => read(p).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1];
 const value = (h, name, key='name') => h.match(new RegExp('<meta '+key+'="'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'" content="([^"]*)"','i'))?.[1];
 
 test('every HTML release has unique descriptive metadata, a canonical URL and a local social preview', () => {
-  const pages = fs.readdirSync(root).filter(p => p.endsWith('.html')).sort();
+  const pages = [...fs.readdirSync(root).filter(p => p.endsWith('.html')), ...news.filter(p=>p.startsWith('news/'))].sort();
   assert.deepEqual(pages, [...canonical.keys()].sort(), 'update the canonical inventory when publishing another page');
   const titles = new Set(), descriptions = new Set();
   for (const p of pages) {
@@ -40,10 +42,10 @@ test('every HTML release has unique descriptive metadata, a canonical URL and a 
   assert.ok(fs.existsSync(path.join(root,'assets/favicon.svg')));
 });
 
-test('sitemap lists the homepage and six current apps, with no older releases', () => {
+test('sitemap lists current apps and dated news editions, with no retired releases', () => {
   const sitemap = read('sitemap.xml');
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
-  assert.deepEqual([...urls].sort(), [base+'/', ...apps.map(p=>base+'/'+p)].sort());
+  assert.deepEqual([...urls].sort(), [base+'/', ...apps.map(p=>base+'/'+p), ...news.map(p=>base+'/'+p)].sort());
   assert.equal(new Set(urls).size, urls.length);
   assert.match(read('robots.txt'),/^User-agent: \*\nAllow: \/\n/m);
   assert.ok(read('robots.txt').includes('Sitemap: '+base+'/sitemap.xml'));

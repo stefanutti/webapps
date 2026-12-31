@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-28",
+  "title": "Cycles, cuts and counterexamples",
+  "summary": "Progress on formal verification and new manuscripts on removable circuits, extremal graphs and sphere geometry.",
+  "stories": [
+    {
+      "title": "Full BSD verification advances",
+      "author": "Andrew V. Sutherland, MIT · 27 Dec",
+      "url": "https://math.mit.edu/~drew/full-bsd/",
+      "status": "Independent technical check · historical status",
+      "body": "The December 27 log reported 70 successes out of 88 checks across eleven challenge statements. Remaining checks were in progress. This was an intermediate state, subsequently updated in the December 29 edition.",
+      "figure": "checks70",
+      "metric": "70 / 88",
+      "caption": "Historical count on 27 December, not the current status."
+    },
+    {
+      "title": "Erdős–Hajnal under renewed scrutiny",
+      "author": "Tianyue Dai, Jie Ma, Yanmohan Wang and Ziyuan Zhao · December",
+      "url": "https://hexagonmath.org/pdf/2612.09547v1",
+      "status": "Preprint · major claim",
+      "body": "The authors claim counterexamples for forbidden induced cycles of length at least seven and almost all trees, using a three-token rotation construction. The general graph result does not contradict the four-color theorem. The briefing did not independently verify the full proof or formalization.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "Removable circuits in cycle-permutation graphs",
+      "author": "Nikolay Ulyanov (AI-assisted) · December",
+      "url": "https://hexagonmath.org/pdf/2612.09123v1",
+      "status": "Preprint",
+      "body": "For a cubic graph displayed as two induced rim cycles joined by a matching, the paper claims an alternating removable circuit except for the standard Petersen display. Removing only its rim edges retains all vertices and keeps 2-vertex-connectivity. This is not deletion with suppression of both endpoints.",
+      "figure": "cube",
+      "metric": "Rims + matching",
+      "caption": "A cube as two four-cycles connected by four spokes; a conceptual instance of the display."
+    },
+    {
+      "title": "A five-chromatic unit-distance graph",
+      "author": "Wicoff · December",
+      "url": "https://hexagonmath.org/pdf/2612.09079v1",
+      "status": "Computational preprint",
+      "body": "A preprint reports 439 points and 2,103 unit-distance edges, with certificates of five-chromaticity and vertex-criticality. Its source was unavailable during archive preparation. No independent execution of those certificates was performed. Since a simple planar graph on 439 vertices has at most 1,311 edges, this graph is not planar.",
+      "figure": "bounds",
+      "metric": "2,103 > 1,311",
+      "caption": "Reported edges exceed the planar upper bound 3V−6."
+    },
+    {
+      "title": "A sphere, zones and gaps",
+      "author": "Ian D’Ambrosio · December",
+      "url": "https://hexagonmath.org/pdf/2612.09548v1",
+      "status": "Preprint",
+      "body": "The manuscript claims an inequality relating total zone widths and inradii of complementary spherical gaps, with equality cases. This is spherical geometry, not a graph-coloring theorem.",
+      "figure": "sphere",
+      "metric": "2Σβ + Σγ ≥ π",
+      "caption": "Conceptual equatorial zone; the formula concerns all zones and complementary gaps."
+    }
+  ],
+  "focus": {
+    "title": "Global circuits as candidate selectors",
+    "body": "The removable-circuit paper is particularly relevant to the public wave-reduction proposal because it chooses edges by a global pattern, not solely by a local face type. But its operation preserves vertices rather than suppressing degree-two endpoints. A test must compare the exact inverse operation and check whether it has a compatible Tait coloring; structural connectivity and color extension are separate obligations.",
+    "steps": "Start from graphs that actually admit the required two-rim display.|Check whether a proposed circuit induces a valid legal reduction sequence in the simulator, then independently verify extension of every inverse move.",
+    "figure": "cube",
+    "caption": "A cube display. Spokes form a perfect matching; alternating circuit removal has different semantics from a single edge fusion."
+  }
+}

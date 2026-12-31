@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-26",
+  "title": "Resistance, recoloring and constraints",
+  "summary": "Planar graph homomorphisms, saturation, reconfiguration, resistance curvature and a new number-theory manuscript.",
+  "stories": [
+    {
+      "title": "Universal targets for signed planar graphs",
+      "author": "Cyril Pujol · 24 Dec",
+      "url": "https://arxiv.org/abs/2612.41257",
+      "status": "Preprint",
+      "body": "The paper improves universal target bounds for two-edge-colored and signed planar graphs, including 40 to 16 and 80 to 32 in the respective settings discussed. It also studies an inversion diameter of six. These signed-homomorphism problems differ from proper Tait edge coloring.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "A saturation conjecture meets a counterexample",
+      "author": "Yilin Pan, Mei Lu and Haixiang Zhang · 24 Dec",
+      "url": "https://arxiv.org/abs/2612.41430",
+      "status": "Preprint",
+      "body": "The authors describe a counterexample to Tuza’s saturation conjecture using a graph on 111 vertices. Their result concerns maximal forbidden-subgraph-free graphs, not a counterexample to four-colorability.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "A threshold for changing vertex colors",
+      "author": "Wouter Cames van Batenburg · 24 Dec",
+      "url": "https://arxiv.org/abs/2612.41364",
+      "status": "Preprint",
+      "body": "The paper studies when proper vertex colorings can be reconfigured stably, with a threshold involving max(Δ+2, 2Δ−1). Moving one vertex color at a time is not the same operation as swapping a two-color Kempe component.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "Effective resistance as graph curvature",
+      "author": "Wenhuang Chen and Bobo Hua · 24 Dec",
+      "url": "https://arxiv.org/abs/2612.40625",
+      "status": "Preprint",
+      "body": "The authors develop a conformal curvature flow using effective resistance, a global electrical-network quantity. Resistance curvature should not be confused with the combinatorial facial curvature in Euler’s formula.",
+      "figure": "resistance",
+      "metric": "R = 1/2",
+      "caption": "Two unit resistors in parallel have equivalent resistance 1/2; alternative paths change resistance."
+    },
+    {
+      "title": "From abc to many terms",
+      "author": "Andrew Granville with Claude · 24 Dec",
+      "url": "https://hexagonmath.org/pdf/2612.06917v1",
+      "status": "Preprint · depends on prior claimed result",
+      "body": "The manuscript derives many-term Diophantine inequalities and finiteness statements from the recently announced Vojta result. It reports Lean formalization. Separate the validity of the deductions from the status of the underlying result; finiteness does not mean no solutions.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    }
+  ],
+  "focus": {
+    "title": "Could resistance guide edge selection?",
+    "body": "Effective resistance suggests a color-independent way to rank an edge before reducing it. Unlike face degree, it reflects alternate paths throughout the graph. That makes it a plausible experimental feature, not a sufficient invariant: two Tait colorings of the same graph have identical resistance but can have different Kempe cycles.",
+    "steps": "Compute R_eff(u,v) on unit-conductance graphs, comparing it with face sizes and parity for the same legal candidates.|Evaluate the selector on held-out precolored maps without using their colors during selection; measure inverse-extension success and compare against a simple baseline.",
+    "figure": "resistance",
+    "caption": "The direct edge and the alternate route carry current together. The original paper is about resistance curvature, not a four-color reduction theorem."
+  }
+}

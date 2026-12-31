@@ -8,7 +8,8 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
 
 const linkedPages = [...read('index.html').matchAll(/<a\b[^>]*\bhref="([\w.-]+\.html)"/g)].map((match) => match[1]);
 
-for (const page of ['index.html', ...new Set(linkedPages)]) {
+// The static editorial archive and its standalone issues have no seasonal animation.
+for (const page of ['index.html', ...new Set(linkedPages)].filter(p => p !== 'news.html')) {
   test(`${page} has the snow and a button to stop it`, () => {
     const html = read(page);
     const buttons = [...html.matchAll(/<button\b[^>]*\bdata-snow="([^"]*)"[^>]*>/g)];

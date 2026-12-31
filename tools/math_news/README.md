@@ -1,0 +1,8 @@
+# Math Morning / News from the Web
+The public archive is `news.html`; each issue at `news/YYYY-MM-DD.html` is a standalone HTML document with inline styling and original SVG diagrams. The date is the edition date in Europe/Rome, not necessarily the submission date.
+
+* Add a new issue JSON together with the existing issue files in `tools/math_news/issues/`. See the most recent file for the schema.
+* Run `python3 tools/math_news/generate.py` from the checkout. This generates all issues, the archive, and updates news URLs in sitemap.xml. Do not edit the generated HTML by hand.
+* Use honest, sourced reporting. Check primary publications and distinguish submitted preprints, conditional results, author-side formalization and independent verification. Never imply that a conjecture is settled by a preprint alone. Do not quote lengthy passages or publish private notes, private datasets or unpublished results. Use the public research notes at https://four-color-theorem.com/ and the public simulators to explain possible connections, with hypotheses clearly marked.
+* Each issue can contain a research note and original educational figures. Use only accurate graphs or clearly labeled conceptual diagrams. Keep titles, descriptions, URLs and dated issue history stable. Do not repeat earlier articles without a material update.
+* Run `python3 tools/math_news/generate.py --check` and `npm test`. Preview the archive, fresh issue and homepage on phone and desktop. Publish via the usual PR and Vercel release workflow; verify the exact live issue, archive and sitemap on both site domains. No edits to existing app algorithms or unrelated content.

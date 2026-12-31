@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-30",
+  "title": "The pentagon that resists",
+  "summary": "Persistent Kempe classes, a proposed generalization of Tait coloring, disk-fullerenes, the Penrose–Kauffman polynomial and prime gaps.",
+  "stories": [
+    {
+      "title": "Persistent pentagonal Kempe classes",
+      "author": "Shinnosuke Ueno · 29 Dec",
+      "url": "https://arxiv.org/abs/2612.46238v1",
+      "status": "Preprint · independent computational report",
+      "body": "Deleting a degree-five vertex from a triangulation leaves a pentagonal boundary. A coloring extends to the deleted vertex exactly if one of the four colors is absent on that boundary. Some Kempe classes never reach such a boundary: Ueno reports verifying Righi’s examples, each with 480 labeled colorings (20 modulo color permutation), all using four boundary colors. A proposed gap inequality remains open.",
+      "figure": "pentagon",
+      "metric": "480 / 480 full",
+      "caption": "Two hypothetical proper boundary words. Only the three-color word permits adding a vertex of the unused fourth color."
+    },
+    {
+      "title": "Seymour’s conjecture for planar regular graphs",
+      "author": "Ping Jiang, Yulai Ma and Yongtang Shi · 27 Dec",
+      "url": "https://arxiv.org/abs/2612.43924v1",
+      "status": "Preprint · proof audit pending",
+      "body": "The authors claim that a loopless planar r-regular multigraph with at least r edges across every odd vertex cut decomposes into r perfect matchings. The r=3 case is Tait’s reformulation of the four-color theorem; the novelty concerns larger r.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "Minimal disk-fullerenes with a prescribed large face",
+      "author": "Zhe Zhang and Renwen Tian · 25 Dec",
+      "url": "https://arxiv.org/abs/2612.41764v1",
+      "status": "Preprint · construction checked, theorem not audited",
+      "body": "For simple 3-connected cubic plane graphs with one h-gon and other faces pentagons or hexagons, Euler gives F5=h+6. The paper claims a unique extremal graph with six hexagons for each h≥12. For h=130 the construction has 136 pentagons, six hexagons and one 130-gon (282 vertices, 423 edges). It contains other positive-curvature vertex types; it is not a sole-(5,6,6) example.",
+      "figure": "faces",
+      "metric": "136 × F5 + 6 × F6 + F130",
+      "caption": "Counts in the proposed extremal construction; not a drawing of its topology."
+    },
+    {
+      "title": "A polynomial that counts Tait colorings",
+      "author": "Louis H. Kauffman, Daniel S. Silver and Susan G. Williams · revision 26 Dec",
+      "url": "https://arxiv.org/abs/2604.16635v2",
+      "status": "Revised preprint",
+      "body": "The Penrose–Kauffman polynomial is a sum of chromatic polynomials of state graphs derived by resolving matching edges. At q=3 it counts proper three-edge-colorings in the relevant cubic setting. New examples in the revision contradict particular coefficient conjectures of Aigner, not the four-color theorem.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    },
+    {
+      "title": "Normalized prime gaps under Elliott–Halberstam",
+      "author": "Cheuk Fung Lau · 28 Dec",
+      "url": "https://arxiv.org/abs/2612.45187v1",
+      "status": "Conditional on Elliott–Halberstam · preprint",
+      "body": "The manuscript claims every nonnegative finite real number is a limit point of consecutive prime gaps divided by log p, under a consequence of Elliott–Halberstam. This is a conditional existence and frequency statement, not an unconditional prime-gap theorem.",
+      "figure": "",
+      "metric": "",
+      "caption": ""
+    }
+  ],
+  "focus": {
+    "title": "A pentagon can block a Kempe class",
+    "body": "The pentagonal obstruction directly addresses a central difficulty of reconstruction: the existence of a coloring of the original graph is weaker than extendability from a particular reduced coloring by a specified set of Kempe moves. Ueno studies vertex-color Kempe components of triangulated disks. A Tait edge swap on a reduced cubic map is not automatically one of those moves. To apply the result, the map between states and allowed transitions must be established explicitly. The Penrose–Kauffman state-sum viewpoint also suggests examining complete interface states rather than just the cycle count.",
+    "steps": "Use the public Righi examples as a regression suite for the dual vertex-color problem; verify the exact relationship to the cubic edge operation before interpreting failures.|Classify the boundary pairings that admit the inverse move, and which of them can be reached by allowed switches without disturbing protected regions.",
+    "figure": "pentagon",
+    "caption": "Illustration of the necessary and sufficient extension test for a new vertex at the center of a properly colored five-cycle; not the published persistent example."
+  }
+}
