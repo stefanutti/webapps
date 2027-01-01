@@ -81,6 +81,35 @@ def graph(kind):
   return svg('<path class="line" d="M45 105H435M240 14V196"/><ellipse cx="240" cy="105" rx="179" ry="89" fill="#28484e" fill-opacity=".72" stroke="#99cfba" stroke-width="4"/>'+label(240,85,'x²/4 + y² = 1')+label(240,125,'f = h on the boundary')+label(240,151,'Δh = 0'), 'Ellipse with data equality on its boundary and a harmonic interior polynomial')
  if kind=='sphere':
   return svg('<circle cx="240" cy="105" r="87" fill="#28484e" stroke="#97b4ca" stroke-width="2"/><ellipse cx="240" cy="105" rx="87" ry="31" class="d" opacity=".8"/><path d="M153 105Q240 160 327 105" fill="none" stroke="#f4cd72" stroke-width="3"/>'+label(240,22,'Spherical zone (schematic)'),'Conceptual spherical equatorial band')
+ if kind=='terminalcounts':
+  b=''
+  for y,ends,choices in [(55,('a','a'),('b','d')),(150,('a','b'),('d',))]:
+   b+=line((70,y),(180,y))+line((180,y),(290,y))+circle(70,y,ends[0],14)+circle(290,y,ends[1],14)+circle(180,y,'muted',14)
+   for j,c in enumerate(choices):b+=circle(365+j*36,y,c,12)
+   b+=label(382,y+35,f'{len(choices)} choices')
+  return svg(b,'Two-edge paths with fixed equal or distinct terminal colors and their possible middle colors')
+ if kind=='normball':
+  b='<rect x="55" y="30" width="155" height="155" fill="#28484e" stroke="#99cfba" stroke-width="3"/><circle cx="355" cy="107.5" r="77.5" fill="#28484e" stroke="#89bbe7" stroke-width="3"/>'
+  b+=label(132,111,'max norm')+label(355,111,'Euclidean')+label(132,205,'Square')+label(355,205,'Circle')
+  return svg(b,'Square maximum-norm unit ball and circular Euclidean unit ball')
+ if kind=='girthbound':
+  levels=[[(240,28)],[(110,85),(240,85),(370,85)],[(48,155),(144,155),(199,155),(281,155),(336,155),(432,155)]]
+  b=''.join(line(levels[0][0],p) for p in levels[1])+''.join(line(levels[1][i],p) for i in range(3) for p in levels[2][2*i:2*i+2])
+  b+=''.join(circle(*p,'c' if i==0 or i==2 else 'muted',12) for i,l in enumerate(levels) for p in l)
+  return svg(b+label(240,198,'A radius-two tree neighborhood'),'Tree neighborhood with an illustrative independent set highlighted')
+ if kind=='criticalstrip':
+  b='<rect x="115" y="15" width="250" height="166" fill="#28484e"/><path class="line" d="M115 15V181M365 15V181"/><path d="M240 15V181" stroke="#f4cd72" stroke-width="3" stroke-dasharray="6 5"/>'
+  return svg(b+label(115,201,'0')+label(240,201,'½')+label(365,201,'1')+label(240,40,'Critical line')+label(395,180,'Re(s)'),'Critical strip from zero to one with critical line at one half; no zeros plotted')
+ if kind=='blowup':
+  pts=[(55+i*3,170-16*((1-(i/120))**(-.5))) for i in range(119)]
+  b='<path class="line" d="M55 20V180H445"/><path d="M415 15V180" stroke="#97b4ca" stroke-dasharray="6 5" fill="none"/><polyline points="'+' '.join(f'{x:.2f},{max(10,y):.2f}' for x,y in pts)+'" fill="none" stroke="#f4cd72" stroke-width="4"/>'
+  return svg(b+label(415,203,'T')+label(445,199,'t')+label(130,20,'Schematic'), 'Illustrative growth as time approaches T, not computed fluid data')
+ if kind=='kempeclasses':
+  b='<rect x="15" y="18" width="280" height="173" rx="12" fill="#28484e" stroke="#99cfba" stroke-width="2"/><rect x="312" y="18" width="153" height="173" rx="12" fill="#322b37" stroke="#e58b93" stroke-width="2"/>'
+  for j in range(36):b+=circle(35+(j%12)*21,68+(j//12)*25,'c' if j<12 else 'b',7)
+  for j in range(12):b+=circle(335+(j%4)*33,68+(j//4)*25,'a',7)
+  b+=label(155,43,'36 colorings')+label(388,43,'12 colorings')+label(155,157,'12 fillable · 24 one swap away')+label(388,157,'0 fillable')+label(240,208,'No full-cycle swap joins these classes')
+  return svg(b,'Count diagram of two Kempe classes, one with 36 states including 12 fillable, the other with 12 states and none fillable')
  if kind in ('','bounds'):return ''
  raise ValueError(f'Unknown figure {kind}')
 def figure(item):
