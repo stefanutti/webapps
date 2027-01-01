@@ -45,3 +45,18 @@ test('each archive edition has a distinct illustrated cover, date and one link',
  assert.equal((archive.match(/class="latest">Latest/g)||[]).length,1);
  assert.equal(new Set(cards.map(c=>c[2].match(/class="cover-label">([^<]+)/)[1])).size>=Math.min(8,issues.length),true);
 });
+test('archive header has only Home and cover captions occupy their own row',()=>{
+ const archive=read('news.html');
+ assert.match(archive,/<header><nav aria-label="Site navigation"><a href="\/">Home<\/a><\/nav><\/header>/);
+ assert.equal((archive.match(/<div class="cover"><span class="cover-label">[^<]+<\/span><svg class="cover-art"/g)||[]).length,issues.length);
+ assert.doesNotMatch(archive,/\.cover-label\{[^}]*position:absolute/);
+});
+test('Mathematics morning uses sentence case in the archive and all editions',()=>{
+ assert.match(read('index.html'),/<h3>Mathematics morning<\/h3>/);
+ for (const file of ['news.html', ...issues.map(i=>'news/'+i.date+'.html')]){
+  const page=read(file);
+  assert.match(page,/<p class="kicker">Mathematics morning ·/);
+  assert.match(page,/\.kicker\{text-transform:none\}/);
+  assert.doesNotMatch(page,/Mathematics Morning/);
+ }
+});
