@@ -1,0 +1,68 @@
+{
+  "date": "2027-01-01",
+  "title": "When Kempe loops cannot reach a coloring",
+  "summary": "The January 1 arXiv listing contains 666 new mathematics submissions among 1,100 entries. Today: boundary-state counting, vector flows, high-girth graphs and two major, unchecked proof claims from OpenAI. An exact dodecahedron experiment exposes a reconstruction obstruction.",
+  "stories": [
+    {
+      "title": "Chromatic roots and two-terminal states",
+      "author": "Yiheng Fang · 1 Jan · Hexagon preprint",
+      "url": "https://hexagonmath.org/2701.00056v1",
+      "status": "AI-assisted preprint · no independent proof audit",
+      "body": "For fixed maximum degree Δ≥3, put k=Δ−1. For simple K4-minor-free graphs of girth at least g, the author claims that the supremum of |q−1| over roots q of their chromatic polynomials is √k+Θ(k^(−g/8)), with constants depending on Δ. A useful part of the proof architecture is to summarize a two-terminal graph by the extension counts A(q) and B(q) with fixed equal or distinct terminal colors. Series composition multiplies the color-indexed matrices, whereas parallel composition multiplies corresponding entries. This is vertex coloring of series-parallel graphs, not a general Tait-coloring extension theorem. The author reports reviewing the statement and architecture, with AI-assisted technical proof; full independent verification is still needed.",
+      "figure": "terminalcounts",
+      "metric": "A(3)=2 · B(3)=1",
+      "caption": "For a two-edge path, fixing equal endpoint colors leaves two choices for the middle vertex; fixing different endpoint colors leaves one. The resulting 3×3 extension matrix has diagonal 2 and off-diagonal 1."
+    },
+    {
+      "title": "The shape of a norm changes the flow problem",
+      "author": "Bobby Miraftab and Nikolay Ulyanov · 31 Dec · listed 1 Jan",
+      "url": "https://arxiv.org/abs/2612.50831v1",
+      "status": "Preprint · AI assistance disclosed",
+      "body": "A unit-sphere flow assigns a unit vector to every oriented edge with incoming and outgoing sums balanced at each vertex. The authors characterize cubic graphs that admit such a flow in a normed plane: bipartite graphs for a unit ball other than a parallelogram, and precisely the properly three-edge-colorable graphs for a parallelogram. They also claim a unit-sphere flow on the Petersen graph for every norm on three-dimensional real space. Thus two-dimensional vector constraints can encode Tait colorability in a suitable norm, but Euclidean vector equilibrium alone is not equivalent to it. The paper does not solve color-independent edge selection or F5 restoration. Its mathematical claims have not been independently audited here.",
+      "figure": "normball",
+      "metric": "Two norms, different constraints",
+      "caption": "A square and a circle represent the unit balls of the maximum norm and Euclidean norm. K4 admits a Tait coloring and a square-unit-ball flow, but is not bipartite. This is a geometric illustration, not a drawing of the flow itself."
+    },
+    {
+      "title": "Larger independent sets in high-girth subcubic graphs",
+      "author": "Endre Csóka and Balázs Gerencsér · 31 Dec · listed 1 Jan",
+      "url": "https://arxiv.org/abs/2612.50097v1",
+      "status": "Preprint · computational certificate not replayed",
+      "body": "The authors claim a local randomized construction on the infinite cubic tree with independent-set density greater than 22/49. It implies a fractional chromatic number below 49/22 for finite simple subcubic graphs of sufficiently large girth. The calculation uses messages describing local states and a rational certificate. This is a result about independent sets and fractional vertex coloring. It cannot be directly applied to finite planar cubic maps of arbitrarily large girth: Euler's formula forces a face of size at most five in a bridgeless cubic plane graph. Local tree-like neighborhoods and globally short faces are different things.",
+      "figure": "girthbound",
+      "metric": "χf(G) < 49/22 ≈ 2.2273",
+      "caption": "Conceptual tree neighborhood. A local rule can examine nearby vertices in graphs without short cycles; the bound is not on the number of Tait colors."
+    },
+    {
+      "title": "Grand Riemann hypothesis: a new major proof claim",
+      "author": "OpenAI · manuscript 30 Dec · public release 31 Dec",
+      "url": "https://github.com/openai/math/blob/a2bbc6fd79ca/preprints/The-arithmetic-tensor-curve-December-30-2026/VII/paper.pdf",
+      "status": "Author-posted proof claim · unchecked",
+      "body": "Paper VII of the arithmetic tensor curve series claims the critical-line property for completed standard L-functions of unitary cuspidal representations of general linear groups over number fields, together with the generalized Ramanujan conjecture. The proposed machinery encodes zeros using harmonic one-forms with coefficients on an arithmetic tensor curve. The repository lists accompanying Lean challenges, but its own formalization catalog marks the review unchecked. The published GrandRiemannHypothesis declaration uses an incomplete L-function and an existential atlas construction, so establishing the precise correspondence to the conventional conjecture is essential. Neither independent proof verification nor a resolution of the classical Riemann hypothesis is established by this report.",
+      "figure": "criticalstrip",
+      "metric": "Re(s) = 1/2",
+      "caption": "The critical strip and critical line, shown schematically; no computed zeros or proof of their location are depicted."
+    },
+    {
+      "title": "An unforced Navier–Stokes blowup claim",
+      "author": "OpenAI · manuscript 28 Dec · public release 31 Dec",
+      "url": "https://github.com/openai/math/blob/a2bbc6fd79ca/preprints/Robust-blowup-in-unforced-3D-Navier-Stokes-IV-Stability-of-a-self-sustaining-cascade-December-28-2026/paper.pdf",
+      "status": "Author-posted proof claim · unchecked",
+      "body": "Paper IV claims finite-time breakdown for the unforced incompressible three-dimensional Navier–Stokes equations on R³ for every positive viscosity, stable on open sets around a smooth compactly supported divergence-free initial velocity. The proposed cascade produces a single first singular site and a Type I rate proportional to (T−t)^(−1/2). Unlike a forced example, this would address the zero-forcing version of the whole-space problem if verified. The author provides an associated Lean declaration using defined breakdown predicates, but no independent build, dependency audit or specialist acceptance has been established here. This is a new claim, not an accepted solution of the Millennium problem.",
+      "figure": "blowup",
+      "metric": "‖u(t)‖∞ ≍ (T−t)^(−1/2)",
+      "caption": "A symbolic asymptotic scale law, not a numerical solution. The curve illustrates an exponent only; the manuscript claims comparability rather than a specific constant."
+    }
+  ],
+  "focus": {
+    "title": "Research note: a pentagon and two disconnected Tait Kempe classes",
+    "body": "Original AI-generated educational computation, independently reproduced by two enumeration methods; not a new paper or a claim of novelty. Take the standard dodecahedron G(10,2), with outer vertices i and inner vertices 10+i for i=0,…,9. Its edges are outer i–(i+1), spokes i–(10+i), and inner (10+i)–(10+((i+2) mod 10)), with outer indices modulo 10. Delete 10–12 and suppress its endpoints, inserting shortcuts 0–18 and 2–14. The reduced graph is bridgeless, cubic and planar, with 18 vertices and 27 edges. Exhaustive proper three-edge-color enumeration gives 48 labeled colorings. Join two colorings when one full connected alternating two-color cycle swap transforms one into the other. The resulting state graph has two components: 36 and 12 colorings. Read the five external pentagon-spoke colors in order from reduced edges 0–18, 2–14, 4–14, 6–16, 8–18; normalize the repeated color to A and the two singleton colors to B and C in order of appearance. The 36-state component contains 12 BCAAA, 12 BACAA and 12 ABAAC words. The 12 BCAAA states admit a filling of the restored pentagon with all five outside spoke colors fixed; the other 24 are one full swap from such a state. The second component has only AABAC states and none admit that relaxed filling. To check a word, encode A=1, B=2, C=3. Choose an incoming boundary-edge color x∈{1,2,3}, propagate x XOR the next spoke color around the pentagon, and require every result nonzero and the final color equal to x. The prefix XOR set for BCAAA is {0,1,2}, leaving x=3; for AABAC it is {0,1,2,3}, leaving no choice. This obstruction even allows reassignment of all pentagon cycle edges, including those already present in the reduced graph, so it is stronger than failure with every surviving cycle edge frozen. It does not show that partial or half-cycle moves fail, that the original graph is uncolorable, or that a different reduction could not work. The research lesson for the public wave-based approach is that counts of individually possible boundary colors and lengths of even contours do not, on their own, encode which joint states are reachable. Fang's extension-count matrices illustrate why exact interface state information matters, but his series-parallel vertex-coloring result is a different setting.",
+    "steps": [
+      "Reproduce the enumeration from the stated edge list: assign distinct 1, 2 and 3 at each vertex, construct connected components using complete two-color cycle swaps, and test fixed-spoke XOR fillings. Record component sizes, not just the global fraction of fillable states.",
+      "For a proposed topology-only reduction selector, score candidate edges before seeing any coloring. On public or synthetic precolored oracle maps, compare multiple Tait states of the same reduced graph and distinguish direct, reachable and trapped classes. Treat even the successful cases as computational evidence, not a universal proof.",
+      "Compare a joint boundary-state signature with independent per-edge summaries and with loop length alone. Separate F2–F4 inverse guarantees from F5 obligations; assess partial-color and half-cycle rules separately from full-cycle swaps."
+    ],
+    "figure": "kempeclasses",
+    "caption": "A count diagram, not a drawing of all 48 states. Each component is internally connected by full two-color cycle swaps; there is no such transition between the 36- and 12-state components. A filling need not retain the old interior cycle colors."
+  }
+}
