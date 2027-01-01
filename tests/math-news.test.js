@@ -60,3 +60,13 @@ test('Mathematics morning uses sentence case in the archive and all editions',()
   assert.doesNotMatch(page,/Mathematics Morning/);
  }
 });
+test('theta illustration leaves a clear zone for the vertex/edge/face caption in the archive and edition',()=>{
+ for (const page of [read('news.html'),read('news/2026-12-25.html')]){
+  assert.match(page,/M100 92Q240 222 380 92/);
+  assert.match(page,/y="198" text-anchor="middle">2 vertices · 3 edges · 3 faces/);
+  // For a symmetric quadratic, y(1/2) is the lowest point of the arc.
+  const arcMaxY=(92+222)/2;
+  const captionTop=198-16;
+  assert.ok(captionTop-(arcMaxY+3.5)>=20);
+ }
+});
