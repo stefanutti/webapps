@@ -60,5 +60,10 @@
     "steps": "Preserve cyclic orders and boundary incidence in exported maps.|Use nonplanar examples only as clearly labeled negative controls when comparing matching defects.",
     "figure": "genus",
     "caption": "Exact small graph example: different cyclic orders can produce different genera even for the same abstract graph."
+  },
+  "cover": {
+    "figure": "genus",
+    "label": "Graph embeddings",
+    "theme": 3
   }
 }

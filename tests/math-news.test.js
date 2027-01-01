@@ -32,3 +32,16 @@ test('every issue renders reading content, sources, research hypotheses and inli
   for(const s of issue.stories) assert.ok(page.includes(s.url.replaceAll('&','&amp;')),s.url);
  }
 });
+test('each archive edition has a distinct illustrated cover, date and one link',()=>{
+ const archive=read('news.html');
+ const cards=[...archive.matchAll(/<a class="issue-card" href="\/news\/(\d{4}-\d{2}-\d{2})\.html"[^>]*>(.*?)<\/a>/gs)];
+ assert.equal(cards.length,issues.length);
+ for(const c of cards){
+  assert.match(c[2],/<svg class="cover-art"[^>]*role="img"[^>]*aria-label="[^"]+"/);
+  assert.ok(c[2].includes(`<time datetime="${c[1]}">`));
+  assert.match(c[2],/Read edition/);
+  assert.equal((archive.match(new RegExp(`href="/news/${c[1]}\\.html"`,'g'))||[]).length,1);
+ }
+ assert.equal((archive.match(/class="latest">Latest/g)||[]).length,1);
+ assert.equal(new Set(cards.map(c=>c[2].match(/class="cover-label">([^<]+)/)[1])).size>=Math.min(8,issues.length),true);
+});

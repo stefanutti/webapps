@@ -60,5 +60,10 @@
     "steps": "Use the public Righi examples as a regression suite for the dual vertex-color problem; verify the exact relationship to the cubic edge operation before interpreting failures.|Classify the boundary pairings that admit the inverse move, and which of them can be reached by allowed switches without disturbing protected regions.",
     "figure": "pentagon",
     "caption": "Illustration of the necessary and sufficient extension test for a new vertex at the center of a properly colored five-cycle; not the published persistent example."
+  },
+  "cover": {
+    "figure": "pentagon",
+    "label": "Pentagonal boundaries",
+    "theme": 1
   }
 }

@@ -60,5 +60,10 @@
     "steps": "Compute R_eff(u,v) on unit-conductance graphs, comparing it with face sizes and parity for the same legal candidates.|Evaluate the selector on held-out precolored maps without using their colors during selection; measure inverse-extension success and compare against a simple baseline.",
     "figure": "resistance",
     "caption": "The direct edge and the alternate route carry current together. The original paper is about resistance curvature, not a four-color reduction theorem."
+  },
+  "cover": {
+    "figure": "resistance",
+    "label": "Effective resistance",
+    "theme": 2
   }
 }

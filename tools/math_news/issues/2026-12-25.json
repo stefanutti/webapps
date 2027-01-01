@@ -60,5 +60,10 @@
     "steps": "Record legal moves and inverse boundary states separately; distinguish the proof obligation from finite test evidence.|Use the colorable theta graph as a terminal check, not as evidence that every reduction sequence extends.",
     "figure": "theta",
     "caption": "Theta: two vertices and three differently colored parallel edges, the terminal map in the reduction experiment."
+  },
+  "cover": {
+    "figure": "theta",
+    "label": "Graph topology",
+    "theme": 0
   }
 }

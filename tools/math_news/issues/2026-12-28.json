@@ -60,5 +60,10 @@
     "steps": "Start from graphs that actually admit the required two-rim display.|Check whether a proposed circuit induces a valid legal reduction sequence in the simulator, then independently verify extension of every inverse move.",
     "figure": "cube",
     "caption": "A cube display. Spokes form a perfect matching; alternating circuit removal has different semantics from a single edge fusion."
+  },
+  "cover": {
+    "figure": "cube",
+    "label": "Removable circuits",
+    "theme": 5
   }
 }
