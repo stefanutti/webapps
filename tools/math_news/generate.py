@@ -126,8 +126,32 @@ def meta(title,description,path,issue=None):
  if issue:
   schema.update(datePublished=max(issue['date'],LAUNCH),image=img)
  return '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+f'<title>{esc(title)}</title><meta name="description" content="{esc(description)}"><link rel="canonical" href="{esc(url)}"><meta name="robots" content="index, follow, max-image-preview:large"><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/favicon.svg">'+''.join(f'<meta property="{k}" content="{esc(v)}">' for k,v in tags.items())+''.join(f'<meta name="{k}" content="{esc(v)}">' for k,v in tw.items())+'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')+'</script><style>'+CSS+'</style>'+ANALYTICS
+ARCHIVE_CSS="""
+/* News archive: a cover-led, scan-friendly edition shelf. */
+body.archive-page header,body.archive-page main,body.archive-page footer{width:min(1180px,calc(100% - 40px))}
+body.archive-page header{padding:17px 0;gap:8px 20px}body.archive-page header nav{gap:7px 17px}body.archive-page header nav a{font-size:13px}
+body.archive-page main{padding:22px 0 56px}.archive-page .notice{font-size:12px;padding:10px 13px;margin:0 0 23px;border-color:#446062;background:#152b34}
+.archive-page .hero{padding:0 0 22px}.archive-page .hero h1{font-size:clamp(35px,5.8vw,64px);margin-top:5px}.archive-page .lead{font-size:clamp(14px,1.8vw,18px);margin:9px 0 0;max-width:740px}.archive-page .meta{font-size:12px}.archive-page .hero .kicker{font-size:11px}
+.archive-page .archive-head{margin:0 0 13px;align-items:center;justify-content:space-between;flex-direction:row;gap:8px}.archive-page .archive-head h2{font:650 16px/1.3 system-ui;letter-spacing:0}.archive-page .archive{margin:0;gap:22px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.archive-page .issue-card{padding:0;display:flex;flex-direction:column;position:relative;background:#17283a;border:1px solid #53677d;border-radius:13px;overflow:hidden;box-shadow:0 8px 18px #0003;transition:border-color .15s,background .15s}
+.archive-page .issue-card:hover{border-color:var(--cover-accent);background:#20374a}.archive-page .issue-card:focus-visible{outline:3px solid #ffdf91;outline-offset:3px}
+.archive-page .issue-card:first-child{grid-column:1/-1;display:grid;grid-template-columns:1.04fr 1fr;border-color:var(--cover-accent);background:#1b3042}
+.archive-page .issue-card:first-child h3{font-size:clamp(27px,3vw,39px)}
+.archive-page .cover{position:relative;display:block;min-width:0;background:#1a293a;overflow:hidden;aspect-ratio:2.08/1;border-bottom:1px solid #ffffff25}.archive-page .issue-card:first-child .cover{aspect-ratio:auto;min-height:248px;border-bottom:0;border-right:1px solid #ffffff25}
+.archive-page .cover-art{width:100%;height:100%;display:block;object-fit:cover}.archive-page .cover-label{position:absolute;left:14px;top:12px;background:#0d1724dc;color:#e7edf5;font-size:10px;font-weight:650;letter-spacing:.11em;text-transform:uppercase;padding:4px 8px;border:1px solid #ffffff36;border-radius:5px}
+.archive-page .issue-body{padding:17px 21px 19px;display:flex;flex:1;flex-direction:column;min-width:0}.archive-page .issue-card:first-child .issue-body{justify-content:center;padding:26px 30px}.archive-page .edition-date{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--cover-accent)}.archive-page .edition-date time{color:#f2f6fc;font-weight:700;letter-spacing:.01em}.archive-page .edition-date .n{font-size:10px;text-transform:uppercase;letter-spacing:.09em;border:1px solid #ffffff30;padding:3px 6px;border-radius:4px}.archive-page .edition-date .latest{border:0;background:var(--cover-accent);color:#0d1724;padding:3px 6px;border-radius:4px;text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+.archive-page .issue-card h3{font-size:clamp(23px,2.4vw,30px);margin:0;line-height:1.14;text-wrap:pretty}.archive-page .issue-card p{font-size:14px;line-height:1.45;margin:9px 0 14px;color:#c0cfda}.archive-page .issue-card .read{display:flex;align-items:center;justify-content:space-between;margin-top:auto;border-top:1px solid #ffffff20;padding-top:12px;font-size:13px;color:var(--cover-accent);font-weight:750}.archive-page .read svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor}
+@media(max-width:720px){body.archive-page header,body.archive-page main,body.archive-page footer{width:calc(100% - 28px)}body.archive-page header{padding:12px 0}body.archive-page header strong{font-size:10px}body.archive-page header nav{gap:3px 13px}body.archive-page header nav a{font-size:12px}body.archive-page main{padding-top:14px}.archive-page .notice{font-size:11px;margin-bottom:17px;padding:8px 10px}.archive-page .hero{padding-bottom:18px}.archive-page .hero .kicker{font-size:10px;letter-spacing:.09em}.archive-page .archive{grid-template-columns:1fr;gap:21px}.archive-page .issue-card:first-child{display:flex;grid-column:auto}.archive-page .issue-card:first-child .cover{min-height:0;aspect-ratio:2.08/1;border-right:0;border-bottom:1px solid #ffffff25}.archive-page .issue-card:first-child .issue-body,.archive-page .issue-body{padding:14px 15px 15px}.archive-page .issue-card:first-child h3{font-size:26px}.archive-page .issue-card p{font-size:13px;margin:7px 0 11px}.archive-page .archive-head h2{font-size:15px}.archive-page .cover-label{left:10px;top:9px;font-size:9px}}
+"""
 def frame(title,description,path,content,issue=None):
- return '<!DOCTYPE html>\n<html lang="en"><head>'+meta(title,description,path,issue)+'</head><body><header><strong>Interactive Math &amp; Web Apps</strong><nav aria-label="Site navigation"><a href="/">Home</a><a href="/news.html">News from the Web</a><a href="/split_and_bridge.html">Split &amp; Bridge</a><a href="https://four-color-theorem.com/">Research blog</a></nav></header><main><aside class="notice" aria-label="AI disclosure"><b>AI-generated content.</b> '+esc(NOTICE.removeprefix('AI-generated content. '))+'</aside>'+content+'</main><footer><p>News from the Web · Mathematics Morning · AI-generated summaries, primary source links and original educational illustrations.</p><a href="/news.html">All editions</a><a href="/">WebApps homepage</a><a href="https://four-color-theorem.com/">Four Color Theorem blog</a></footer></body></html>\n'
+ metadata=meta(title,description,path,issue)
+ notice=NOTICE.removeprefix('AI-generated content. ')
+ body='<body>'
+ if path=='/news.html':
+  metadata=metadata.replace('</style>',ARCHIVE_CSS+'</style>',1)
+  body='<body class="archive-page">'
+  notice='Summaries and illustrations are not peer-reviewed research. Check the original sources; research suggestions are hypotheses, not established results.'
+ return '<!DOCTYPE html>\n<html lang="en"><head>'+metadata+'</head>'+body+'<header><strong>Interactive Math &amp; Web Apps</strong><nav aria-label="Site navigation"><a href="/">Home</a><a href="/news.html">News from the Web</a><a href="/split_and_bridge.html">Split &amp; Bridge</a><a href="https://four-color-theorem.com/">Research blog</a></nav></header><main><aside class="notice" aria-label="AI disclosure"><b>AI-generated content.</b> '+esc(notice)+'</aside>'+content+'</main><footer><p>News from the Web · Mathematics Morning · AI-generated summaries, primary source links and original educational illustrations.</p><a href="/news.html">All editions</a><a href="/">WebApps homepage</a><a href="https://four-color-theorem.com/">Four Color Theorem blog</a></footer></body></html>\n'
 def human(d):return date.fromisoformat(d).strftime('%B %d, %Y').replace(' 0',' ')
 def path(d):return '/news/'+d+'.html'
 def article(s,idx,lead=False):
@@ -149,15 +173,32 @@ def edition(d,idx,all_issues):
  if idx+1<len(all_issues):links+=f'<a href="{path(all_issues[idx+1]["date"])}">Next · {human(all_issues[idx+1]["date"])} →</a>'
  links+='</div>'
  return frame(d['title']+' | Mathematics Morning | News from the Web',d['summary'],path(d['date']),hero+toc+latest+focus_html(d['focus'])+more+links,d)
+COVER_THEMES=[('#163d45','#0c1e39','#9de5cb'),('#46263e','#1c1938','#f4b4d2'),('#543521','#222a46','#ffcf87'),('#253661','#101f37','#a5ccff'),('#3e244c','#192d39','#d5a5f1'),('#244b3b','#172b47','#a8e7ae'),('#662e39','#24213f','#ffc1b3'),('#1c4268','#14253a','#9bd7ff')]
+def cover_art(issue):
+ # Select a topical illustration; a new edition can explicitly choose a cover.
+ # No external image dependency, and all mathematical figures retain their original labels.
+ cover=issue.get('cover',{})
+ candidates=[issue['focus'],*issue['stories']]
+ kind=cover.get('figure') or next((x.get('figure') for x in candidates if x.get('figure') not in ('','bounds',None)),'')
+ image=graph(kind) if kind else ''
+ theme=cover.get('theme',date.fromisoformat(issue['date']).toordinal()%len(COVER_THEMES))
+ if not isinstance(theme,int) or not 0<=theme<len(COVER_THEMES):raise ValueError('Invalid cover theme')
+ a,b,accent=COVER_THEMES[theme]; ident='c'+issue['date'].replace('-','')
+ # The neutral graphic is decorative, not a purported graph or mathematical result.
+ if not image:image=svg('<circle cx="240" cy="105" r="78" fill="none" stroke="#b5eddb" stroke-width="3"/><path class="line" d="M80 105H400M240 15V195"/><ellipse cx="240" cy="105" rx="115" ry="44" fill="none" stroke="#89bbe7" stroke-width="3" transform="rotate(-28 240 105)"/>','Abstract mathematical illustration')
+ image=image.replace('<svg class="svgfig"','<svg x="65" y="39" width="470" height="206" class="svgfig"',1)
+ bg=f'<defs><linearGradient id="{ident}" x2="1" y2="1"><stop stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient><pattern id="{ident}g" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#fff" stroke-opacity=".065"/></pattern></defs><rect width="600" height="288" fill="url(#{ident})"/><rect width="600" height="288" fill="url(#{ident}g)"/><circle cx="565" cy="30" r="100" fill="none" stroke="{accent}" opacity=".17" stroke-width="25"/><circle cx="40" cy="265" r="70" fill="none" stroke="{accent}" opacity=".17" stroke-width="2"/><path d="M0 282H600" stroke="{accent}" stroke-width="6"/>'
+ return f'<div class="cover"><svg class="cover-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 288" role="img" aria-label="{esc(cover.get("label", "Illustration for "+issue["title"]))}">{bg}{image}</svg><span class="cover-label">{esc(cover.get("label","Mathematical research"))}</span></div>',accent
+
 def archive(issues):
  d=issues[-1];desc='Daily AI-generated mathematical news, with primary sources, accessible illustrations and a research lens on planar graph coloring, Tait colorings and Kempe chains.'
- lead=f'<div class="hero"><p class="kicker">Mathematics Morning · An illustrated research digest</p><h1>News from the Web</h1><p class="lead">{esc(desc)}</p><p class="meta">{len(issues)} editions · latest {human(d["date"])}</p></div>'
- img=figure(d['stories'][0] if d['stories'] else d['focus'])
- feature=f'<section class="feature"><div><p class="eyebrow">Latest edition · <time datetime="{d["date"]}">{human(d["date"])}</time></p><h2>{esc(d["title"])}</h2><p>{esc(d["summary"])}</p><p><strong>Research lens:</strong> {esc(d["focus"]["title"])}</p><a class="button" style="margin-top:20px" href="{path(d["date"])}">Read today’s edition →</a></div>{img}</section>'
- cards='<div class="archive-head"><h2>Edition archive</h2><p class="meta">Newest first · all in English</p></div><div class="archive">'
+ lead='<div class="hero"><p class="kicker">Mathematics Morning · Research digest</p><h1>News from the Web</h1><p class="lead">Daily mathematical discoveries, original illustrations and a four-color-theorem research lens.</p></div>'
+ cards=f'<div class="archive-head"><h2>Latest editions</h2><p class="meta">{len(issues)} issues · Newest first</p></div><div class="archive">'
  for n,i in reversed(list(enumerate(issues,1))):
-  cards+=f'<a class="issue-card" href="{path(i["date"])}"><span class="tag">Edition {n:02d} · <time datetime="{i["date"]}">{human(i["date"])}</time></span><h3>{esc(i["title"])}</h3><p>{esc(i["summary"])}</p><span class="read">Read edition →</span></a>'
- return frame('News from the Web | Mathematics Morning | Mario Stefanutti',desc,'/news.html',lead+feature+cards+'</div>')
+  art,accent=cover_art(i)
+  stamp=f'<div class="edition-date"><time datetime="{i["date"]}">{human(i["date"])}</time><span class="n">No. {n:02d}</span>'+('<span class="latest">Latest</span>' if i is d else '')+'</div>'
+  cards+=f'<a class="issue-card" href="{path(i["date"])}" style="--cover-accent:{accent}">{art}<div class="issue-body">{stamp}<h3>{esc(i["title"])}</h3><p>{esc(i["summary"])}</p><span class="read">Read edition <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>'
+ return frame('News from the Web | Mathematics Morning | Mario Stefanutti',desc,'/news.html',lead+cards+'</div>')
 def sitemap(issues):
  p=ROOT/'sitemap.xml';s=p.read_text();ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
  root=ET.fromstring(s)

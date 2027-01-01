@@ -64,5 +64,10 @@
     ],
     "figure": "kempeclasses",
     "caption": "A count diagram, not a drawing of all 48 states. Each component is internally connected by full two-color cycle swaps; there is no such transition between the 36- and 12-state components. A filling need not retain the old interior cycle colors."
+  },
+  "cover": {
+    "figure": "kempeclasses",
+    "label": "Tait coloring classes",
+    "theme": 7
   }
 }

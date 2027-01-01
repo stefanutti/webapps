@@ -60,5 +60,10 @@
     "steps": "For a legal reduction, record joint boundary states and component pairings rather than only per-edge color frequencies.|Compare the achievable interface state set with the inverse gadget’s extension set. Test failed intersections using maps whose original colorings are held out during selection.",
     "figure": "cut",
     "caption": "Four cut edges connect two shores. A matching trace may be empty or a pair under the proposed law; Tait coloring needs simultaneous compatibility across all three colors."
+  },
+  "cover": {
+    "figure": "cut",
+    "label": "Matching traces",
+    "theme": 4
   }
 }

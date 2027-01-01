@@ -60,5 +60,10 @@
     "steps": "Specify the actual reduced interface and what remains fixed, using the dual to describe protected faces and the cubic graph to describe edge endpoints. Enumerate reachable joint interface signatures and classify which support the exact inverse operation.|Select a legal edge using only topology, face sizes and nonlocal structural statistics on precolored oracle graphs; reveal the original coloring only afterward. Compare outcomes for multiple colorings of the same graph and record failures, not just averages.|Compare with a no-fixed-boundary baseline, and with an approach that records joint matching traces rather than each edge independently. Separate proof obligations from empirical evidence: a successful test set does not establish a deterministic guarantee.",
     "figure": "path",
     "caption": "Conceptual fixed boundary A and a path from t. This illustrates the question raised by Theorem A; it is not a proof diagram or a Tait edge reinsertion."
+  },
+  "cover": {
+    "figure": "path",
+    "label": "Kempe interchanges",
+    "theme": 6
   }
 }
