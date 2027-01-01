@@ -24,10 +24,10 @@ def pent(cx,cy,r,cols,letters):
  return ''.join(line(pts[k],pts[(k+1)%5]) for k in range(5))+''.join(circle(x,y,c,15)+label(x,y+5,v,'label') for (x,y),c,v in zip(pts,cols,letters))
 def graph(kind):
  if kind=='theta':
-  return svg('<path d="M100 105Q240 -65 380 105" stroke="#e58b93" fill="none" stroke-width="7"/><path d="M100 105H380" stroke="#f4cd72" stroke-width="7"/><path d="M100 105Q240 275 380 105" stroke="#89bbe7" fill="none" stroke-width="7"/>'+circle(100,105,r=13)+circle(380,105,r=13)+label(240,198,'2 vertices · 3 edges · 3 faces'), 'Properly edge-colored theta graph')
+  return svg('<path d="M100 92Q240 -38 380 92" stroke="#e58b93" fill="none" stroke-width="7"/><path d="M100 92H380" stroke="#f4cd72" stroke-width="7"/><path d="M100 92Q240 222 380 92" stroke="#89bbe7" fill="none" stroke-width="7"/>'+circle(100,92,r=13)+circle(380,92,r=13)+label(240,198,'2 vertices · 3 edges · 3 faces'), 'Properly edge-colored theta graph')
  if kind=='path':
   pts=[(55,150),(130,100),(210,125),(286,70),(378,97)]
-  return svg('<rect x="345" y="20" width="118" height="164" rx="13" fill="#28484e" stroke="#99cfba" stroke-dasharray="6 4"/>'+''.join(line(pts[i],pts[i+1]) for i in range(4))+''.join(circle(*p,c,14) for p,c in zip(pts,['a','b','a','c','b']))+circle(407,54,'c',10)+circle(421,143,'d',10)+label(54,181,'t')+label(405,199,'Fixed set A')+label(220,28,'Path with at most three colors'), 'Conceptual three-color path to a fixed vertex set')
+  return svg('<rect x="345" y="36" width="118" height="138" rx="13" fill="#28484e" stroke="#99cfba" stroke-dasharray="6 4"/>'+''.join(line(pts[i],pts[i+1]) for i in range(4))+''.join(circle(*p,c,14) for p,c in zip(pts,['a','b','a','c','b']))+circle(407,54,'c',10)+circle(421,143,'d',10)+label(54,181,'t')+label(405,201,'Fixed set A')+label(183,22,'Path with at most three colors'), 'Conceptual three-color path to a fixed vertex set')
  if kind=='pentagon':
   return svg(pent(125,94,60,['a','b','a','c','d'],['A','B','A','C','D'])+pent(355,94,60,['a','b','a','b','c'],['A','B','A','B','C'])+label(125,182,'Four colors: no extension')+label(355,182,'Three colors: D is available'), 'Two proper pentagonal boundary colorings with four and three colors')
  if kind=='oddcycle':
@@ -36,7 +36,7 @@ def graph(kind):
   # Connected shores conceptual, four labelled cut edges and distinct interior vertices.
   b='<rect x="16" y="25" width="130" height="160" rx="60" fill="#28484e" stroke="#99cfba"/><rect x="334" y="25" width="130" height="160" rx="60" fill="#28484e" stroke="#99cfba"/><path d="M240 12V198" stroke="#89bbe7" stroke-width="2" stroke-dasharray="5 6"/>'
   for i,y in enumerate([49,86,123,160]):
-   b+=line((130,y),(350,y),'accent' if i in (0,2) else 'line')+circle(130,y)+circle(350,y)+label(240,y-8,str(i+1))
+   b+=line((130,y),(350,y),'accent' if i in (0,2) else 'line')+circle(130,y)+circle(350,y)+label(257,y-9,str(i+1))
   b+=label(80,105,'shore S')+label(400,105,'shore T')
   return svg(b,'Conceptual four-edge cut with edges one and three marked as a possible two-edge trace')
  if kind=='cube':
@@ -44,7 +44,7 @@ def graph(kind):
   b=''.join(line(s[i],s[(i+1)%4]) for s in [outer,inner] for i in range(4))+''.join(line(a,b,'accent') for a,b in zip(outer,inner))+''.join(circle(*p) for p in outer+inner)
   return svg(b,'Planar drawing of the cube with four highlighted spokes forming a perfect matching')
  if kind=='resistance':
-  b='<path d="M75 105V55H155l9 -12 12 24 12 -24 12 24 12 -24 12 12H405V105 M75 105V155H155l9 -12 12 24 12 -24 12 24 12 -24 12 12H405V105" class="line"/>'+circle(75,105)+circle(405,105)+label(240,35,'1 Ω')+label(240,195,'1 Ω')+label(75,85,'u')+label(405,85,'v')
+  b='<path d="M75 105V55H155l9 -12 12 24 12 -24 12 24 12 -24 12 12H405V105 M75 105V155H155l9 -12 12 24 12 -24 12 24 12 -24 12 12H405V105" class="line"/>'+circle(75,105)+circle(405,105)+label(240,30,'1 Ω')+label(240,201,'1 Ω')+label(58,110,'u',anchor='end')+label(422,110,'v',anchor='start')
   return svg(b,'Two unit-resistance parallel paths between u and v')
  if kind=='biclique':
   l=[(110,y) for y in [40,105,170]];r=[(370,y) for y in [40,105,170]]
@@ -66,10 +66,10 @@ def graph(kind):
  if kind=='faces':
   return svg('<rect x="25" y="35" width="430" height="66" rx="8" class="a"/><rect x="25" y="116" width="190" height="60" rx="8" class="c"/><rect x="230" y="116" width="225" height="60" rx="8" class="d"/>'+label(240,76,'136 pentagons','label')+label(120,151,'6 hexagons','label')+label(343,151,'1 face of 130 sides','label'), 'Inventory of faces, not a graph drawing or scaled bar chart')
  if kind=='vectors':
-  b=circle(240,115,'dot',8)
+  b=circle(240,99,'dot',8)
   for ang,c in [(0,'#e58b93'),(120,'#f4cd72'),(240,'#89bbe7')]:
-   rad=math.radians(ang);x=240+95*math.cos(rad);y=115+95*math.sin(rad)
-   b+=f'<path d="M240 115L{x} {y}" fill="none" stroke="{c}" stroke-width="5"/><circle cx="{x}" cy="{y}" r="6" fill="{c}"/>'
+   rad=math.radians(ang);x=240+79*math.cos(rad);y=99+79*math.sin(rad)
+   b+=f'<path d="M240 99L{x} {y}" fill="none" stroke="{c}" stroke-width="5"/><circle cx="{x}" cy="{y}" r="6" fill="{c}"/>'
   return svg(b+label(240,202,'120° between each pair'), 'Three equal-length vectors with pairwise angles of 120 degrees')
  if kind=='totient':
   b=''
@@ -78,9 +78,9 @@ def graph(kind):
    b+=f'<rect x="{x}" y="{y}" width="62" height="57" rx="9" class="{c}"/>'+label(x+31,y+35,n,'label' if c=='c' else 'small')
   return svg(b+label(240,199,'Green: gcd(n,12)=1'),'Numbers one through twelve, highlighting 1, 5, 7 and 11')
  if kind=='ellipse':
-  return svg('<path class="line" d="M45 105H435M240 14V196"/><ellipse cx="240" cy="105" rx="179" ry="89" fill="#28484e" fill-opacity=".72" stroke="#99cfba" stroke-width="4"/>'+label(240,85,'x²/4 + y² = 1')+label(240,125,'f = h on the boundary')+label(240,151,'Δh = 0'), 'Ellipse with data equality on its boundary and a harmonic interior polynomial')
+  return svg('<path class="line" d="M45 105H61M419 105H435M240 8V16M240 194V202"/><ellipse cx="240" cy="105" rx="179" ry="89" fill="#28484e" fill-opacity=".72" stroke="#99cfba" stroke-width="4"/>'+label(240,85,'x²/4 + y² = 1')+label(240,125,'f = h on the boundary')+label(240,151,'Δh = 0'), 'Ellipse with data equality on its boundary and a harmonic interior polynomial')
  if kind=='sphere':
-  return svg('<circle cx="240" cy="105" r="87" fill="#28484e" stroke="#97b4ca" stroke-width="2"/><ellipse cx="240" cy="105" rx="87" ry="31" class="d" opacity=".8"/><path d="M153 105Q240 160 327 105" fill="none" stroke="#f4cd72" stroke-width="3"/>'+label(240,22,'Spherical zone (schematic)'),'Conceptual spherical equatorial band')
+  return svg('<circle cx="240" cy="119" r="76" fill="#28484e" stroke="#97b4ca" stroke-width="2"/><ellipse cx="240" cy="119" rx="76" ry="27" class="d" opacity=".8"/><path d="M164 119Q240 167 316 119" fill="none" stroke="#f4cd72" stroke-width="3"/>'+label(240,21,'Spherical zone (schematic)'),'Conceptual spherical equatorial band')
  if kind=='terminalcounts':
   b=''
   for y,ends,choices in [(55,('a','a'),('b','d')),(150,('a','b'),('d',))]:
@@ -89,8 +89,8 @@ def graph(kind):
    b+=label(382,y+35,f'{len(choices)} choices')
   return svg(b,'Two-edge paths with fixed equal or distinct terminal colors and their possible middle colors')
  if kind=='normball':
-  b='<rect x="55" y="30" width="155" height="155" fill="#28484e" stroke="#99cfba" stroke-width="3"/><circle cx="355" cy="107.5" r="77.5" fill="#28484e" stroke="#89bbe7" stroke-width="3"/>'
-  b+=label(132,111,'max norm')+label(355,111,'Euclidean')+label(132,205,'Square')+label(355,205,'Circle')
+  b='<rect x="62.5" y="30" width="140" height="140" fill="#28484e" stroke="#99cfba" stroke-width="3"/><circle cx="355" cy="100" r="70" fill="#28484e" stroke="#89bbe7" stroke-width="3"/>'
+  b+=label(132,105,'max norm')+label(355,105,'Euclidean')+label(132,195,'Square')+label(355,195,'Circle')
   return svg(b,'Square maximum-norm unit ball and circular Euclidean unit ball')
  if kind=='girthbound':
   levels=[[(240,28)],[(110,85),(240,85),(370,85)],[(48,155),(144,155),(199,155),(281,155),(336,155),(432,155)]]
@@ -99,16 +99,16 @@ def graph(kind):
   return svg(b+label(240,198,'A radius-two tree neighborhood'),'Tree neighborhood with an illustrative independent set highlighted')
  if kind=='criticalstrip':
   b='<rect x="115" y="15" width="250" height="166" fill="#28484e"/><path class="line" d="M115 15V181M365 15V181"/><path d="M240 15V181" stroke="#f4cd72" stroke-width="3" stroke-dasharray="6 5"/>'
-  return svg(b+label(115,201,'0')+label(240,201,'½')+label(365,201,'1')+label(240,40,'Critical line')+label(395,180,'Re(s)'),'Critical strip from zero to one with critical line at one half; no zeros plotted')
+  return svg(b+label(115,201,'0')+label(240,201,'½')+label(365,201,'1')+label(252,40,'Critical line',anchor='start')+label(395,180,'Re(s)'),'Critical strip from zero to one with critical line at one half; no zeros plotted')
  if kind=='blowup':
   pts=[(55+i*3,170-16*((1-(i/120))**(-.5))) for i in range(119)]
   b='<path class="line" d="M55 20V180H445"/><path d="M415 15V180" stroke="#97b4ca" stroke-dasharray="6 5" fill="none"/><polyline points="'+' '.join(f'{x:.2f},{max(10,y):.2f}' for x,y in pts)+'" fill="none" stroke="#f4cd72" stroke-width="4"/>'
   return svg(b+label(415,203,'T')+label(445,199,'t')+label(130,20,'Schematic'), 'Illustrative growth as time approaches T, not computed fluid data')
  if kind=='kempeclasses':
-  b='<rect x="15" y="18" width="280" height="173" rx="12" fill="#28484e" stroke="#99cfba" stroke-width="2"/><rect x="312" y="18" width="153" height="173" rx="12" fill="#322b37" stroke="#e58b93" stroke-width="2"/>'
+  b='<rect x="15" y="18" width="280" height="160" rx="12" fill="#28484e" stroke="#99cfba" stroke-width="2"/><rect x="312" y="18" width="153" height="160" rx="12" fill="#322b37" stroke="#e58b93" stroke-width="2"/>'
   for j in range(36):b+=circle(35+(j%12)*21,68+(j//12)*25,'c' if j<12 else 'b',7)
   for j in range(12):b+=circle(335+(j%4)*33,68+(j//4)*25,'a',7)
-  b+=label(155,43,'36 colorings')+label(388,43,'12 colorings')+label(155,157,'12 fillable · 24 one swap away')+label(388,157,'0 fillable')+label(240,208,'No full-cycle swap joins these classes')
+  b+=label(155,43,'36 colorings')+label(388,43,'12 colorings')+label(155,157,'12 fillable · 24 one swap away')+label(388,157,'0 fillable')+label(240,200,'No full-cycle swap joins these classes')
   return svg(b,'Count diagram of two Kempe classes, one with 36 states including 12 fillable, the other with 12 states and none fillable')
  if kind in ('','bounds'):return ''
  raise ValueError(f'Unknown figure {kind}')
