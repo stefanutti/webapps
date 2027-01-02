@@ -110,6 +110,37 @@ def graph(kind):
   for j in range(12):b+=circle(335+(j%4)*33,68+(j//4)*25,'a',7)
   b+=label(155,43,'36 colorings')+label(388,43,'12 colorings')+label(155,157,'12 fillable · 24 one swap away')+label(388,157,'0 fillable')+label(240,200,'No full-cycle swap joins these classes')
   return svg(b,'Count diagram of two Kempe classes, one with 36 states including 12 fillable, the other with 12 states and none fillable')
+ if kind=='factorparity':
+  def ring(cx,cy,r,n,color):
+   pts=[(round(cx+r*math.cos(-math.pi/2+2*math.pi*i/n),2),round(cy+r*math.sin(-math.pi/2+2*math.pi*i/n),2)) for i in range(n)]
+   return ''.join(f'<path d="M{x} {y}L{u} {v}" stroke="{color}" stroke-width="3" fill="none"/>' for (x,y),(u,v) in zip(pts,pts[1:]+pts[:1]))+''.join(circle(x,y,'dot',3.3) for x,y in pts)+label(cx,cy+5,str(n))
+  b=label(117,21,'Two odd cycles')+label(366,21,'All even')
+  b+=ring(65,105,46,10,'#99cfba')+ring(175,63,29,5,'#e58b93')+ring(175,147,29,5,'#e58b93')+ring(366,105,68,20,'#99cfba')
+  b+='<path stroke="#37515d" stroke-width="2" d="M240 34V181"/>'
+  b+=label(117,202,'10 + 5 + 5')+label(366,202,'20')
+  return svg(b,'Two possible 2-factors in the dodecahedron, one has lengths 10, 5 and 5, the other length 20')
+ if kind=='openedpath':
+  b=''
+  colors={'1':'a','2':'b','3':'d'}
+  for y,word,heading in [(51,'11312','Before: fixed spokes'),(151,'11132','After: opened-path inverse')]:
+   b+=label(240,y-23,heading)
+   for i,c in enumerate(word):
+    x=99+i*57
+    b+=f'<rect x="{x}" y="{y}" width="46" height="38" rx="6" class="{colors[c]}"/>'
+    b+=label(x+23,y+25,c,'label')
+    if i in (2,3):b+=f'<rect x="{x-3}" y="{y-3}" width="52" height="44" rx="8" fill="none" stroke="#f4cd72" stroke-width="2"/>'
+  return svg(b,'Five external spoke colors before and after the opened half-loop swap; third and fourth positions change')
+ if kind=='forestpentagon':
+  pts=[(240,22),(324,83),(292,151),(188,151),(156,83)]
+  b=''.join(f'<path d="M{x} {y}L{u} {v}" stroke="{'#f4cd72' if i==4 else '#99cfba'}" stroke-width="5" fill="none" stroke-linecap="round"/>' for i,((x,y),(u,v)) in enumerate(zip(pts,pts[1:]+pts[:1])))
+  b+=''.join(circle(x,y) for x,y in pts)+label(240,195,'A tree and one remaining edge')
+  return svg(b,'Pentagon split into four green spanning tree edges and one yellow forest edge')
+ if kind=='primepairs':
+  b=''
+  for y,expr,value in [(16,'1 × 3 + 1','4 = 2²'),(76,'1 × 5 + 1','6 = 2 × 3'),(136,'3 × 5 + 1','16 = 2⁴')]:
+   b+=f'<rect x="28" y="{y}" width="424" height="48" rx="7" fill="#28484e" stroke="#37515d"/>'
+   b+=label(130,y+30,expr)+label(349,y+30,value)
+  return svg(b,'Three pairwise products for 1, 3, 5 with only primes two and three')
  if kind in ('','bounds'):return ''
  raise ValueError(f'Unknown figure {kind}')
 def figure(item):
