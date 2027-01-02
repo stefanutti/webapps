@@ -150,13 +150,18 @@
   "regions": [
     [
       "class PlaneMap {",
-      "function findCrossing(",
-      "8117b3fa15d46c592b7af6b57db9554e742b426045f8442deb4871a5b00eba3c"
+      "function routeWall(",
+      "602442586607777f2ae8499ec773ec0cec8870c8e548b5d0f7c9bf9848acc7d9"
     ],
     [
       "function orientCells(",
-      "function findCrossing(",
-      "a3ad9cdda53889103401352697644ea3f627d42d3314bd4b23b28beb4e1d5f9d"
+      "function routeWall(",
+      "804d3ef8cf3b17e142ce876f9cf13f2e5f3e4bddd0ff6f6c05aa022ebb3ce5cb"
+    ],
+    [
+      "function taut(",
+      "function hug(",
+      "038aa16d5fa30cdbbf350db47d158062b5cbeac6d3175ab3f7ebcd70e5d07849"
     ],
     [
       "// Recover damaged drawing coordinates",

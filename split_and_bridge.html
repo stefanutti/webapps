@@ -1117,7 +1117,11 @@ function routeWall(m, f, A, B, open) {
   if (fits(straight) && (out || roomy(straight))) return { path: straight, side: closes(straight) };
   if (!out) { let path = sleeve(poly, 0, iB); if (path) path = trimEnds(poly, path, a, b); return { path: path && good(path) ? path : straight, side: 1 }; }
   /* Outside: cut a slit from the foam to a big ring, on the stretch that stays open, and what is left is an ordinary polygon. */
-  const c = polyCentroid(poly), along = polyLength(poly.slice(0, 2 * iB + 2)), total = polyLength(poly.concat(a)); let R = 0;
+  const c = polyCentroid(poly), along = polyLength(poly.slice(0, 2 * iB + 2)), total = polyLength(poly.concat(a));
+  // Long exterior closures otherwise leave a ribbon much narrower than a typical cell.
+  // Reserve extra clearance from the existing coastline, not from the viewport.
+  const coastGap = m.F.length >= 300 ? clamp((Math.min(along, total - along) - 8) * .04, 0, 1.1) : 0;
+  let R = 0;
   for (let k = 0; k < poly.length; k += 2) R = Math.max(R, Math.hypot(poly[k] - c[0], poly[k + 1] - c[1])); R *= 1.3;
   const slits = [null, null];
   for (let k = 0; k < 90; k++) {
@@ -1137,7 +1141,7 @@ function routeWall(m, f, A, B, open) {
     const tip = Math.atan2(fy + reach * uy, fx + reach * ux), eps = 1e-3, K = 40;
     for (let k = 0; k <= K; k++) { const q = tip + eps + (2 * Math.PI - 2 * eps) * k / K; walls.push(c[0] + 2 * R * Math.cos(q), c[1] + 2 * R * Math.sin(q)); }
     let path = sleeve(walls, pos[0], pos[iB]);
-    if (path) path = hug(path, a, b, poly, c) || taut(walls, path, a, b);
+    if (path) path = hug(path, a, b, poly, c, coastGap, pts => fits(pts) && closes(pts) === side) || taut(walls, path, a, b);
     if (path && good(path)) return { path, side: closes(path) };
   }
   return { path: straight, side: first };
@@ -1156,17 +1160,20 @@ function trimEnds(walls, path, a, b) {      // leave each edge at a good angle r
   while (path.length > 2 && near(path.length - 2, b) && clearLine(walls, [path[path.length - 4], path[path.length - 3], ...b])) path = path.slice(0, -2);
   return path;
 }
-function hug(path, a, b, poly, c) {      // same way round as the detour, but close to the foam
+function hug(path, a, b, poly, c, extraGap = 0, acceptWide = () => true) {      // same way round as the detour, but close to the foam
   const ang = (x, y) => Math.atan2(y - c[1], x - c[0]), full = [...a, ...path, ...b]; let sweep = 0;
   for (let i = 2; i < full.length; i += 2) { let d = ang(full[i], full[i + 1]) - ang(full[i - 2], full[i - 1]); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; sweep += d; }
   const t0 = ang(...a), bins = new Float64Array(72);
   for (let i = 0; i < poly.length; i += 2) { const k = Math.floor((ang(poly[i], poly[i + 1]) + Math.PI) / (2 * Math.PI) * 72) % 72, r = Math.hypot(poly[i] - c[0], poly[i + 1] - c[1]); if (r > bins[k]) bins[k] = r; }
   const env = (t, w) => { const k = Math.floor((((t + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 72); let m = 0; for (let j = -w; j <= w; j++) m = Math.max(m, bins[(k + j + 72) % 72]); return m; };
   const steps = Math.max(8, Math.ceil(Math.abs(sweep) / .12));
-  for (const [w, gap] of [[3, .3], [5, .3], [9, .35], [36, .3], [36, .9]]) {
+  const normal = [[3, .3], [5, .3], [9, .35], [36, .3], [36, .9]];
+  // A wider route is preferred, but never required if it would hit a wall.
+  const candidates = extraGap ? normal.map(([w, gap]) => [w, gap + extraGap, true]).concat(normal) : normal;
+  for (const [w, gap, wide] of candidates) {
     const q = []; for (let k = 0; k <= steps; k++) { const t = t0 + sweep * k / steps, r = env(t, w) + gap; q.push(c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)); }
     for (let pass = 0; pass < 3; pass++) for (let i = 2; i < q.length - 2; i += 2) { q[i] = (q[i - 2] + 2 * q[i] + q[i + 2]) / 4; q[i + 1] = (q[i - 1] + 2 * q[i + 1] + q[i + 3]) / 4; }
-    if (clearLine(poly, [...a, ...q, ...b])) return q;
+    if (clearLine(poly, [...a, ...q, ...b]) && (!wide || acceptWide(q))) return q;
   }
   return null;
 }
@@ -1207,6 +1214,15 @@ function findCrossing(m) {          // invalid wall geometry: crossing, contact 
    foam that has already settled, and nothing ever has to be untangled.
    ===================================================================== */
 const cellTarget = (n, p = 1) => 2.6 * Math.pow(clamp(n, 2, 14) / 6, p);
+// A long thin cell can exceed its ordinary area target while opposite walls almost
+// touch. Blend in an area floor proportional to perimeter (2A/L measures its
+// effective width). Normal compact cells and small maps retain the original target.
+function foamCellTarget(n, p, perimeter, large) {
+  const target = cellTarget(n, p);
+  if (!large) return target;
+  const blend = clamp((perimeter / Math.sqrt(target) - 6) / 4, 0, 1);
+  return target + blend * Math.max(0, .85 * perimeter / 2 - target);
+}
 class Recipe {
   constructor(target, random = Math.random) {
     const m = target.clone(), weight = []; for (const e of m.E) weight[e] = 1;
@@ -1321,7 +1337,7 @@ class Foam {
     this.head = new Int32Array(slots); this.link = new Int32Array(n); this.own = new Int32Array(n); this.pos = mk(); this.CX = new Int32Array(n); this.CY = new Int32Array(n);
     this.pull(); if (!keep) this.sway = null; if (sway) this.sway = this.carry(sway); this.vel = true;
     this.fi = []; m.F.forEach((f, i) => this.fi[f] = i);
-    this.P = new Float64Array(m.F.length); this.A = new Float64Array(m.F.length);
+    this.P = new Float64Array(m.F.length); this.A = new Float64Array(m.F.length); this.L = new Float64Array(m.F.length);
     this.rows = m.E.map(e => ({ a: idx[m.org[2 * e]], b: idx[m.org[2 * e + 1]], s: this.ei[e], k: m.pts[e].length / 2, l: this.fi[m.face[2 * e]], r: this.fi[m.face[2 * e + 1]], T: 0 }));
     // Only the three tangent directions at vertices on the outside boundary.
     // Interior junctions keep their existing physical model.
@@ -1370,13 +1386,13 @@ class Foam {
   }
   step(dt = .16) {
     const { X, Y, VX, VY, FX, FY, P, A, m, rows, opt } = this, n = this.n, out = this.fi[m.outer];
-    FX.fill(0); FY.fill(0); A.fill(0);
+    FX.fill(0); FY.fill(0); A.fill(0); this.L.fill(0);
     for (const r of rows) {
       let i = r.a, len = 0;
       for (let k = 0; k <= r.k; k++) { const j = k === r.k ? r.b : r.s + k, c = (X[i] * Y[j] - X[j] * Y[i]) / 2; A[r.l] += c; A[r.r] -= c; len += Math.hypot(X[j] - X[i], Y[j] - Y[i]); i = j; }
-      r.len = len;
+      r.len = len; this.L[r.l] += len; this.L[r.r] += len;
     }
-    m.F.forEach((f, i) => { P[i] = i === out ? 0 : opt.pressure * clamp(cellTarget(m.sides[f], opt.bySides) / Math.max(A[i], .02) - 1, -.9, 6); });
+    m.F.forEach((f, i) => { P[i] = i === out ? 0 : opt.pressure * clamp(foamCellTarget(m.sides[f], opt.bySides, this.L[i], m.F.length >= 300) / Math.max(A[i], .02) - 1, -.9, 6); });
     for (const r of rows) {
       const segs = r.k + 1, T = opt.tension * (.55 + .5 * r.len), q = segs * T / Math.max(r.len, .05), dp = (P[r.l] - P[r.r]) / 2; r.q = q;
       let i = r.a;
