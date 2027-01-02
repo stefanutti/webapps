@@ -1,0 +1,73 @@
+{
+  "date": "2027-01-02",
+  "title": "Long cycles are not necessarily even cycles",
+  "summary": "Five mathematical preprints, including new claims about restricted 2-factors and vector flows. An exact example on the dodecahedron separates cycle length from parity, and a pentagon restoration shows why opening a Kempe loop matters. The latest arXiv listing remains January 1 (666 new mathematics submissions); the two-prime, restricted-factor and balance-rank papers appeared on Hexagon today.",
+  "stories": [
+    {
+      "title": "Finding 2-factors without triangles or squares",
+      "author": "Tobias Mömke · 2 Jan · Hexagon preprint",
+      "url": "https://hexagonmath.org/pdf/2701.01158v1#page=1",
+      "status": "AI-assisted preprint · author-reported formalization",
+      "body": "Cunningham's algorithmic conjecture asks for efficient restricted matching methods. Mömke claims a deterministic polynomial-time procedure for a finite simple graph, prescribed forbidden triangles and squares, and vertex degree bounds b(v)∈{0,1,2}. Setting b(v)=2 and forbidding all short cycles asks for a spanning 2-factor whose cycles have length at least five. The proof uses degree exchanges and small covers of overlapping short cycles, then linear-programming and satisfiability-based augmentation. The author describes a Lean release for the principal algorithmic claim; it has not been independently built or audited here. A crucial distinction for cubic graphs: a 2-factor leaves a perfect matching, but alternating the remaining two Tait colors is possible precisely when every component is even. A minimum length of five does not enforce that property. The example below is an independent elementary calculation, not an execution of the paper's algorithm. Neither multigraph reductions nor a universal F5 inverse follow from the claim.",
+      "figure": "factorparity",
+      "metric": "10 + 5 + 5 versus 20",
+      "caption": "Two spanning 2-factors of the standard dodecahedron G(10,2). Choosing every spoke as the matching leaves the outer 10-cycle and two inner 5-cycles. A Hamilton cycle also exists, so another factor permits alternation. These are isolated component diagrams, not geometric embeddings of the whole graph. With outer vertices 0–9 and inner vertices 10–19, one Hamilton circuit follows 0,1,2,3,4,5,6,7,17,15,13,11,19,9,8,18,16,14,12,10,0."
+    },
+    {
+      "title": "When balance rank forces a 4-flow",
+      "author": "Amir Jafari · 2 Jan · Hexagon preprint",
+      "url": "https://hexagonmath.org/pdf/2701.01223v1#page=2",
+      "status": "Primarily AI-generated preprint · not independently audited",
+      "body": "In a unit-vector flow, every oriented edge carries a unit vector obeying conservation at vertices. Group antipodal directions together, then record the signed incidence totals of each direction at each vertex in a matrix H. The rank measures independent balance equations, not the dimension of physical space. Jafari claims that for cubic graphs rank at most four suffices for a nowhere-zero 4-flow in any real normed space, and rank at most five suffices under strict convexity. A nowhere-zero 4-flow is equivalent to Tait colorability for cubic graphs. Unlike the choice of a particular norm discussed yesterday, this criterion concerns the algebraic dependencies of a flow already found. It does not show how to obtain a low-rank flow from uncolored face lengths.",
+      "figure": "vectors",
+      "metric": "Balance rank ≠ ambient dimension",
+      "caption": "Three equal-length vectors 120 degrees apart sum to zero. This single local equation illustrates conservation; the rank of the full matrix requires all vertex equations, not just this configuration."
+    },
+    {
+      "title": "Two forests in planar graphs of girth at least five",
+      "author": "Ilkyoo Choi, Hojin Chu, Jeong Han Kim and Kamil Sieniawski · 31 Dec · listed 1 Jan",
+      "url": "https://arxiv.org/html/2612.50482v1",
+      "status": "Preprint · not independently audited",
+      "body": "The authors claim the remaining case of a problem of He and collaborators: every simple planar graph of girth at least five can split its edges into two acyclic subgraphs, with the second having maximum degree three. For connected plane graphs, the first may be a spanning tree including all edges incident to two specified vertices on the same face. A forest partition is not a Tait coloring: even a subcubic forest can contain branching vertices. Moreover, minimum facial size five is weaker than girth five because a short cycle may surround other faces. The prescribed-tree condition nevertheless suggests studying global constraints that can be chosen before colors are known.",
+      "figure": "forestpentagon",
+      "metric": "E = T ∪ H",
+      "caption": "Elementary example: four green edges form a spanning tree of the pentagon. The remaining yellow edge forms a second forest; no alternating cycle is implied."
+    },
+    {
+      "title": "Riemann–Roch on a metric graph",
+      "author": "Matthew Baker · 30 Dec · listed 1 Jan",
+      "url": "https://arxiv.org/html/2612.49202v1",
+      "status": "Preprint · not independently audited",
+      "body": "Baker gives a cohomological interpretation of the graph version of Riemann–Roch. For a divisor D on a compact connected metric graph, the evaluation dimension of its tropical module of sections equals r(D)+1. A construction using principal parts and a pairing with residues yields tropical Serre duality and the familiar difference formula h⁰(D)−h¹(D)=deg(D)+1−g. Here g counts independent cycles of the graph, not handles of its embedding. For the theta graph it is two, despite three faces in a plane drawing. The question of which evaluations suffice to determine inequalities is a useful analogy for compressing joint coloring-interface information, not an established Tait criterion or a result about the zeta-function Riemann hypothesis.",
+      "figure": "theta",
+      "metric": "g = E − V + 1 = 2",
+      "caption": "The theta graph has two vertices joined by three edges. With positive edge lengths it has metric-graph genus two; its planar embedding has genus zero."
+    },
+    {
+      "title": "Can four integers share only two prime factors?",
+      "author": "Zhaopeng Ding · 2 Jan · Hexagon preprint",
+      "url": "https://hexagonmath.org/pdf/2701.01207v1#page=1",
+      "status": "AI-assisted preprint · not independently audited",
+      "body": "Given a set of distinct positive integers, form xy+1 for each unordered pair. Ding claims that for four integers the resulting products must collectively involve at least three different prime divisors, settling a strengthened form of a conjecture from 2013. The paper goes further: for a<b<c<d, take ad+1, bd+1, cd+1 and bc+1, divide each by an arbitrary shared positive divisor, and the product still has at least three distinct prime factors. The argument compares valuations at the two hypothetical primes and derives incompatible inequalities. This is a prime-support restriction, not a result about twin primes or prime gaps; the proof remains to be independently checked.",
+      "figure": "primepairs",
+      "metric": "{2, 3} works for three integers",
+      "caption": "Direct calculation for 1, 3, 5: the three pairwise factors are 4, 6 and 16. Their only prime divisors are 2 and 3. The claimed obstruction begins with four distinct positive integers."
+    }
+  ],
+  "focus": {
+    "title": "Research note: opening a loop can escape the fixed-boundary trap",
+    "body": "Original AI-generated educational calculation on the standard public dodecahedron, continuing yesterday's example; not a new paper. Yesterday's enumeration found a twelve-coloring component of the reduced graph from which no full Kempe-cycle swaps allow a fixed-spoke pentagon filling. Here is a positive control for a different operation. Delete 10–12 and suppress its endpoints as before, replacing them by shortcuts 0–18 and 2–14. Label the three Tait colors 1, 2, 3. A reproducible trapped coloring is 321332121322313131233221211 in edge order 0–1, 1–2, 1–11, 11–13, 2–3, 3–4, 3–13, 13–15, 4–5, 4–14, 14–16, 5–6, 5–15, 15–17, 6–7, 6–16, 16–18, 7–8, 7–17, 17–19, 8–9, 8–18, 9–0, 9–19, 19–11, 0–18, 2–14. Its five spoke colors, read at pentagon vertices 10,12,14,16,18, are 1,1,3,1,2. Splitting the shortcuts and temporarily leaving the missing edges open creates a path alternating between colors 1 and 3: 10–18–16–6–7–8–9–19–17–15–5–4–14–12. Swap 1 and 3 along these thirteen edges. Complete the inverse by adding 10–0 and 12–2 with color 1, and 10–12 with color 2. The spoke word is now 1,1,1,3,2; the five pentagon edges in order 10–12, 12–14, 14–16, 16–18, 18–10 have colors 2,3,2,1,3. A direct check gives three distinct colors at every one of the twenty vertices. This is not a full-cycle swap on the reduced graph: it changes two of the five external spoke colors, which were frozen in yesterday's obstruction. The distinction matters for wave-based reduction to theta. A contour of even face length does not imply an all-even spanning 2-factor, and a trapped full-loop state does not imply failure of an opened-path inverse. The public half-loop reconstruction routine motivates testing actual allowable inverse moves, not identifying failure from the full-cycle state graph alone. This is one checked witness, not a claim about all F5 configurations or a proof of a safe selector.",
+    "steps": [
+      "Reproduce the two 2-factors from the explicit dodecahedron construction and record their odd-component counts before considering their use as a colorability certificate.",
+      "Use the same reduced graph and compare full-cycle swaps, fixed-spoke XOR extension, and opened-path restoration independently. Log every changed exterior edge and check the final graph and all twenty Tait vertices.",
+      "In the public wave-based strategy, choose edges using only uncolored topology; test F5 inverse behavior on multiple independently colored synthetic or public oracle maps. Track joint boundary states and opened-path connectivity separately from face parity and cycle lengths. Use F2–F4 guarantees where applicable; one successful witness is not a universal bound."
+    ],
+    "figure": "openedpath",
+    "caption": "The five exterior spoke colors before and after the inverse. The highlighted third and fourth spokes change, so the fixed-boundary obstruction is not contradicted. The exact thirteen-edge alternating path is specified in the text."
+  },
+  "cover": {
+    "figure": "factorparity",
+    "label": "Cycle length and parity",
+    "theme": 2
+  }
+}
